@@ -1,5 +1,5 @@
 import "./App.css";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { Home } from "./pages/Home";
@@ -8,9 +8,7 @@ import { VehicleDetails } from "./pages/VehicleDetails";
 import { Financing } from "./pages/Financing";
 import { Evaluation } from "./pages/Evaluation";
 import { Contact } from "./pages/Contact";
-import { AdminLogin } from "./pages/AdminLogin";
 import { AdminDashboard } from "./pages/AdminDashboard";
-import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Toaster } from "./components/ui/sonner";
 import React, { useEffect, useState } from "react";
 import { SplashScreen } from "./components/SplashScreen";
@@ -37,8 +35,8 @@ function AppContent() {
           <Route path="/financiamento" element={<Financing />} />
           <Route path="/avaliacao" element={<Evaluation />} />
           <Route path="/contato" element={<Contact />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
       {!isAdminRoute && <Footer />}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, LogOut, Search, Car as CarIcon } from 'lucide-react';
+import { Plus, Edit, Trash2, ArrowLeft, Search, Car as CarIcon } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -9,14 +9,14 @@ import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 import { useToast } from '../hooks/use-toast';
-import { marcas, combustiveis, cambios } from '../mock/vehicleData';
-import axios from 'axios';
+import { mockVehicles, marcas, combustiveis, cambios } from '../mock/vehicleData';
 
 export const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Demo panel: there is no backend yet, so changes live in memory and vanish on reload.
+  const [vehicles, setVehicles] = useState(mockVehicles);
+  const loading = false;
   const [searchTerm, setSearchTerm] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
@@ -38,31 +38,6 @@ export const AdminDashboard = () => {
     imagens: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800'
   });
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminAuth');
-    navigate('/admin/login');
-  };
-
-  // Load vehicles from backend on component mount
-  useEffect(() => {
-    loadVehicles();
-  }, []);
-
-  const loadVehicles = async () => {
-    try {
-      setLoading(true);
-      const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/vehicles`);
-      setVehicles(response.data);
-    } catch (error) {
-      toast({
-        title: 'Erro ao carregar veículos',
-        description: 'Não foi possível carregar os veículos do servidor.',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredVehicles = vehicles.filter(v => 
     v.marca.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -100,7 +75,7 @@ export const AdminDashboard = () => {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     
     const vehicleData = {
@@ -113,59 +88,20 @@ export const AdminDashboard = () => {
       imagens: [formData.imagens, formData.imagens]
     };
 
-    try {
-      if (editingVehicle) {
-        // Update existing vehicle
-        const response = await axios.put(
-          `${process.env.REACT_APP_BACKEND_URL}/vehicles/${editingVehicle.id}`,
-          vehicleData
-        );
-        setVehicles(vehicles.map(v => 
-          v.id === editingVehicle.id ? response.data : v
-        ));
-        toast({
-          title: "Veículo atualizado!",
-          description: "As informações foram atualizadas com sucesso.",
-        });
-      } else {
-        // Add new vehicle
-        const response = await axios.post(
-          `${process.env.REACT_APP_BACKEND_URL}/vehicles`,
-          vehicleData
-        );
-        setVehicles([...vehicles, response.data]);
-        toast({
-          title: "Veículo adicionado!",
-          description: "O veículo foi adicionado ao estoque.",
-        });
-      }
-      
-      setIsDialogOpen(false);
-    } catch (error) {
-      toast({
-        title: "Erro ao salvar veículo",
-        description: "Não foi possível salvar as alterações. Tente novamente.",
-        variant: "destructive",
-      });
+    if (editingVehicle) {
+      setVehicles(vehicles.map(v => v.id === editingVehicle.id ? { ...v, ...vehicleData } : v));
+      toast({ title: 'Veículo atualizado', description: 'Só nesta demonstração: some ao recarregar.' });
+    } else {
+      setVehicles([...vehicles, { ...vehicleData, id: String(Date.now()) }]);
+      toast({ title: 'Veículo adicionado', description: 'Só nesta demonstração: some ao recarregar.' });
     }
+    setIsDialogOpen(false);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Tem certeza que deseja excluir este veículo?')) {
-      try {
-        await axios.delete(`${process.env.REACT_APP_BACKEND_URL}/vehicles/${id}`);
-        setVehicles(vehicles.filter(v => v.id !== id));
-        toast({
-          title: "Veículo removido!",
-          description: "O veículo foi removido do estoque.",
-        });
-      } catch (error) {
-        toast({
-          title: "Erro ao remover veículo",
-          description: "Não foi possível remover o veículo. Tente novamente.",
-          variant: "destructive",
-        });
-      }
+      setVehicles(vehicles.filter(v => v.id !== id));
+      toast({ title: 'Veículo removido', description: 'Só nesta demonstração: volta ao recarregar.' });
     }
   };
 
@@ -183,15 +119,15 @@ export const AdminDashboard = () => {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-4xl font-bold text-slate-900 mb-2">Painel Administrativo</h1>
-            <p className="text-slate-600">Gerencie o estoque de veículos</p>
+            <p className="text-slate-600">Demonstração do painel de estoque. Nada aqui é salvo.</p>
           </div>
           <Button
-            onClick={handleLogout}
+            onClick={() => navigate('/')}
             variant="outline"
             className="border-red-300 text-red-600 hover:bg-red-50"
           >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sair
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Voltar ao site
           </Button>
         </div>
 

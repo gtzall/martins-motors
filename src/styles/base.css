@@ -1,0 +1,341 @@
+@import "@fontsource-variable/archivo/wdth.css";
+
+:root {
+  --chalk: #e8e4dc;
+  --paper: #f3f0ea;
+  --ink: #171614;
+  --ink-2: #3b3934;
+  --mute: #6b675f;
+  --line: #c9c3b7;
+  --line-strong: #171614;
+  --signal: #c8361a;
+  --signal-ink: #fff6f1;
+  --ok: #2f6b3a;
+  --warn: #8a5a00;
+  --asphalt: #1f1e1b;
+
+  --font: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --pad: clamp(1rem, 3.2vw, 2.5rem);
+  --max: 1440px;
+  --nav-h: 64px;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--nav-h) + 1rem);
+}
+
+body {
+  margin: 0;
+  background: var(--chalk);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--chalk);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--chalk);
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.display {
+  font-variation-settings: "wdth" 62;
+  font-weight: 820;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.82;
+}
+
+.page {
+  padding-top: calc(var(--nav-h) + clamp(2rem, 6vw, 5rem));
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+  min-height: 70dvh;
+}
+
+.page-title {
+  font-size: clamp(3rem, 11vw, 9.5rem);
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+
+.lede {
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  max-width: 46ch;
+  color: var(--ink-2);
+}
+
+.prose {
+  max-width: 68ch;
+  display: grid;
+  gap: 1rem;
+  color: var(--ink-2);
+}
+.prose h2 {
+  font-size: 1.4rem;
+  color: var(--ink);
+  margin-top: 1.5rem;
+}
+
+/* Buttons: rectangular, two weights. No pills, no arrows. */
+.btn {
+  --bg: var(--ink);
+  --fg: var(--chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 1.5px solid var(--bg);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 620;
+  font-variation-settings: "wdth" 92;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.btn:hover {
+  --bg: var(--asphalt);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn--signal {
+  --bg: var(--signal);
+  --fg: var(--signal-ink);
+}
+.btn--signal:hover {
+  --bg: #a92c13;
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.btn--ghost:hover {
+  background: var(--ink);
+  color: var(--chalk);
+}
+.btn--small {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  font-size: 0.9rem;
+}
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+}
+.link:hover {
+  text-decoration-color: var(--signal);
+}
+
+/* Form fields */
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.field > span,
+.field > label,
+.label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 2px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.input:hover {
+  border-color: var(--ink-2);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--signal);
+}
+textarea.input {
+  min-height: 120px;
+  resize: vertical;
+}
+.hint {
+  font-size: 0.82rem;
+  color: var(--mute);
+}
+.error-text {
+  color: var(--signal);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* States */
+.state {
+  border: 1px solid var(--line);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  background: var(--paper);
+}
+.state h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #ddd8ce 0%, #e9e5dd 40%, #ddd8ce 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.tag--vendido {
+  color: var(--signal);
+}
+.tag--reservado {
+  color: var(--warn);
+}
+.tag--rascunho {
+  color: var(--mute);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

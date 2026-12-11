@@ -1,23 +1,30 @@
 # Martins Motors
 
-Site de uma loja de veículos: catálogo com filtros, página de cada carro, simulação de financiamento, avaliação de usado, contato e um painel administrativo para cadastrar veículos.
+Site da MM Martins Multimarcas, loja de carros usados em Guarulhos: estoque com filtros, página de cada carro com galeria e simulação de parcelas, avaliação do seu carro pelo WhatsApp, contato e um painel para a loja cadastrar e editar os carros.
 
 Site: https://mm-ten-blond.vercel.app
 
 ## Stack
 
-- React 19 com Create React App e CRACO
-- React Router
-- Tailwind CSS e componentes Radix
-- React Hook Form com Zod
-- Axios para a API de veículos do painel
+- Vite, React 19 e TypeScript
+- three.js com @react-three/fiber e drei no carro 3D da página inicial (carregado sob demanda, com imagem estática para quem prefere menos movimento)
+- Funções da Vercel em `api/` e um Vercel Blob privado como banco chave/valor (`server/store.ts`)
+- Vitest para os testes
 
 ## Rodando localmente
 
 ```bash
 npm install
-cp .env.example .env   # REACT_APP_BACKEND_URL aponta para a API do painel
-npm start
+npm run dev        # http://localhost:5182, com a API funcionando
+npm run verify     # typecheck, lint, testes e build
 ```
 
-O catálogo usa os dados de `src/mock/vehicleData.js`. O painel administrativo usa a API definida em `REACT_APP_BACKEND_URL`.
+Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (fora do git). Na primeira leitura, o estoque real de `src/mock/vehicleData.js` é importado para o banco.
+
+## Painel
+
+Abra `/admin`. Enquanto não existir administrador, a tela pede para criar a senha; depois disso só a senha cadastrada entra. Os dados do administrador ficam criptografados (AES-256-GCM) no Blob, a senha usa scrypt e a sessão é um cookie HttpOnly assinado, válido por 7 dias.
+
+## Créditos
+
+Modelo 3D "Car Concept" de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, licença CC BY 4.0, via Khronos glTF Sample Assets. Comprimido com gltf-transform (meshopt e WebP) e com a placa trocada.

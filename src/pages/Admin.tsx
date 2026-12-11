@@ -236,7 +236,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <ul className="admin__rows">
             {shown.map((v) => (
               <li key={v.id} className={`admin__row ${v.id === selected ? "admin__row--on" : ""}`}>
-                <button className="admin__row-main" onClick={() => setSelected(v.id)} aria-current={v.id === selected}>
+                <button className="admin__row-main" onClick={() => {
+                  setSelected(v.id);
+                  if (window.innerWidth < 860) requestAnimationFrame(() => document.getElementById("editor")?.scrollIntoView());
+                }} aria-current={v.id === selected}>
                   {v.imagens[0] ? <img src={v.imagens[0]} alt="" /> : <span className="admin__nothumb" />}
                   <span>
                     <strong>{v.marca || "Sem marca"} {v.modelo}</strong>
@@ -373,7 +376,7 @@ function Editor({
   };
 
   return (
-    <div className="admin__editor">
+    <div className="admin__editor" id="editor">
       <section className="admin__form" aria-label="Editar veículo">
         <div className="admin__form-head">
           <h2>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Novo veículo"}</h2>

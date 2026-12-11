@@ -77,6 +77,18 @@ function Car({ motion, onReady }: { motion: MutableRefObject<Motion>; onReady: (
   );
 }
 
+/** Pulls the camera back on narrow screens so the whole car stays in frame. */
+function Rig() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / size.height;
+    const z = Math.max(10, 4.9 / (0.536 * aspect));
+    camera.position.set(0, 1.9 * (z / 10), z);
+    camera.lookAt(0, aspect < 1 ? 1.5 : 0.95, 0);
+  }, [camera, size]);
+  return null;
+}
+
 function Studio() {
   return (
     <Environment resolution={256} frames={1}>
@@ -122,8 +134,8 @@ export default function HeroCanvas({ onReady }: { onReady: () => void }) {
         dpr={[1, 1.75]}
         camera={{ position: [0, 1.9, 10], fov: 30 }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: false }}
-        onCreated={({ camera }) => camera.lookAt(0, 0.95, 0)}
       >
+        <Rig />
         <Studio />
         <Car motion={motion} onReady={onReady} />
         <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={12} blur={2.4} far={3} resolution={512} color="#2a2520" />

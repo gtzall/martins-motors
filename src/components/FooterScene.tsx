@@ -61,6 +61,10 @@ export function FooterScene() {
         <rect x="646" y="250" width="6" height="40" />
       </g>
 
+      <text className="scene__word" x="800" y="420" textAnchor="middle" fontSize="430">
+        MARTINS
+      </text>
+
       <g>
         {HOUSES.map((h, i) => (
           <g key={i}>

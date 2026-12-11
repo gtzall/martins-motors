@@ -189,7 +189,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       setVehicles((list) => list?.filter((x) => x.id !== v.id) ?? list);
       setSelected((s) => (s === v.id ? null : s));
       showToast({
-        text: `${v.marca} ${v.modelo} excluído.`.trim(),
+        text: v.marca || v.modelo ? `${v.marca} ${v.modelo} excluído.`.replace(/\s+/g, " ").trim() : "Veículo excluído.",
         undo: async () => {
           const { vehicle } = await api<{ vehicle: Vehicle }>(`/api/vehicles?restore=${v.id}`, { method: "POST" });
           setVehicles((list) => [vehicle, ...(list ?? [])]);

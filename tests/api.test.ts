@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import auth from "../api/auth";
+import image from "../api/image";
+import upload from "../api/upload";
+import vehicles from "../api/vehicles";
+
+const ORIGIN = "http://localhost:5182";
+let ipCounter = 0;
+
+function req(path: string, init: { method?: string; body?: unknown; cookie?: string; origin?: string | null; ip?: string; raw?: BodyInit; type?: string } = {}) {
+  const headers = new Headers({ host: "localhost:5182", "x-real-ip": init.ip ?? `10.0.0.${++ipCounter}` });
+  if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
+  if (init.cookie) headers.set("cookie", init.cookie);
+  let body: BodyInit | undefined = init.raw;
+  if (init.body !== undefined) {
+    headers.set("content-type", "application/json");
+    body = JSON.stringify(init.body);
+  } else if (init.type) headers.set("content-type", init.type);
+  return new Request(ORIGIN + path, { method: init.method ?? "GET", headers, body });
+}
+
+const cookieFrom = (res: Response) => res.headers.get("set-cookie")!.split(";")[0];
+const PASSWORD = `pw-${Math.random().toString(36).slice(2)}-local-test`;
+
+describe("admin setup and login", () => {
+  let cookie = "";
+
+  it("starts with no admin and opens setup once", async () => {
+    expect(await (await auth.fetch(req("/api/auth"))).json()).toEqual({ adminExists: false, authenticated: false });
+    const short = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "setup", password: "short" } }));
+    expect(short.status).toBe(400);
+    const ok = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "setup", password: PASSWORD } }));
+    expect(ok.status).toBe(201);
+    const set = ok.headers.get("set-cookie")!;
+    expect(set).toMatch(/HttpOnly/);
+    expect(set).toMatch(/Secure/);
+    expect(set).toMatch(/SameSite=Lax/);
+    cookie = cookieFrom(ok);
+    const again = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "setup", password: "attacker-password-123" } }));
+    expect(again.status).toBe(409);
+  });
+
+  it("logs in with the right password only", async () => {
+    const bad = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "login", password: "wrong-password" } }));
+    expect(bad.status).toBe(401);
+    const good = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "login", password: PASSWORD } }));
+    expect(good.status).toBe(200);
+    const status = await (await auth.fetch(req("/api/auth", { cookie: cookieFrom(good) }))).json();
+    expect(status.authenticated).toBe(true);
+  });
+
+  it("rate-limits repeated attempts from one IP", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      statuses.push((await auth.fetch(req("/api/auth", { method: "POST", ip: "9.9.9.9", body: { action: "login", password: "nope-nope" } }))).status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
+    expect(statuses[6]).toBe(429);
+  });
+
+  it("rejects cross-site writes", async () => {
+    const res = await auth.fetch(req("/api/auth", { method: "POST", origin: "https://evil.example", body: { action: "login", password: PASSWORD } }));
+    expect(res.status).toBe(403);
+  });
+
+  it("guards vehicle writes", async () => {
+    expect((await vehicles.fetch(req("/api/vehicles", { method: "POST" }))).status).toBe(401);
+    expect((await vehicles.fetch(req("/api/vehicles?id=1", { method: "PATCH", body: { preco: 1 } }))).status).toBe(401);
+    expect((await vehicles.fetch(req("/api/vehicles?id=1", { method: "DELETE" }))).status).toBe(401);
+    expect((await vehicles.fetch(req("/api/vehicles?id=1", { method: "PATCH", cookie: "mm_session=forged.token", body: { preco: 1 } }))).status).toBe(401);
+    expect((await upload.fetch(req("/api/upload", { method: "POST", raw: "x", type: "image/png" }))).status).toBe(401);
+  });
+
+  it("lets the admin edit, validates input, and hides drafts from the public", async () => {
+    const list = await (await vehicles.fetch(req("/api/vehicles"))).json();
+    expect(list.vehicles.map((v: { id: string }) => v.id)).toEqual(["1", "2", "3", "4", "5"]);
+
+    const patched = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { preco: 14900, status: "reservado" } }));
+    expect((await patched.json()).vehicle).toMatchObject({ preco: 14900, status: "reservado" });
+
+    const bad = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { preco: -5 } }));
+    expect(bad.status).toBe(400);
+    const extra = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { id: "hijack" } }));
+    expect(extra.status).toBe(400);
+    const xssImage = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { imagens: ["javascript:alert(1)"] } }));
+    expect(xssImage.status).toBe(400);
+
+    const created = (await (await vehicles.fetch(req("/api/vehicles", { method: "POST", cookie }))).json()).vehicle;
+    expect(created.status).toBe("rascunho");
+    const pub = await (await vehicles.fetch(req("/api/vehicles?all=1"))).json();
+    expect(pub.vehicles.find((v: { id: string }) => v.id === created.id)).toBeUndefined();
+
+    expect((await vehicles.fetch(req(`/api/vehicles?id=${created.id}`, { method: "DELETE", cookie }))).status).toBe(200);
+    const restored = await vehicles.fetch(req(`/api/vehicles?restore=${created.id}`, { method: "POST", cookie }));
+    expect((await restored.json()).vehicle.id).toBe(created.id);
+  });
+
+  it("logout revokes the session", async () => {
+    await auth.fetch(req("/api/auth", { method: "POST", cookie, body: { action: "logout" } }));
+    const status = await (await auth.fetch(req("/api/auth", { cookie }))).json();
+    expect(status.authenticated).toBe(false);
+  });
+});
+
+describe("images", () => {
+  it("only accepts real images and only serves images/ paths", async () => {
+    const login = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "login", password: PASSWORD } }));
+    const cookie = cookieFrom(login);
+    const html = await upload.fetch(req("/api/upload", { method: "POST", cookie, raw: "<script>alert(1)</script>", type: "image/png" }));
+    expect(html.status).toBe(415);
+    const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+    const ok = await upload.fetch(req("/api/upload", { method: "POST", cookie, raw: png, type: "image/png" }));
+    expect(ok.status).toBe(201);
+    const { ref } = await ok.json();
+    const served = await image.fetch(req(ref));
+    expect(served.headers.get("content-type")).toBe("image/png");
+    expect(served.headers.get("x-content-type-options")).toBe("nosniff");
+    for (const p of ["../admin/account.json", "admin/account.json", "images/%2e%2e", "https://evil.example/x.png"]) {
+      expect((await image.fetch(req(`/api/image?p=${encodeURIComponent(p)}`))).status).toBe(404);
+    }
+  });
+});

@@ -42,9 +42,6 @@ export function Footer() {
 
       <div className="footer__stage">
         <FooterScene />
-        <p className="footer__wordmark display" aria-hidden="true">
-          Martins
-        </p>
       </div>
 
       <div className="footer__legal wrap">

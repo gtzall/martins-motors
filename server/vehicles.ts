@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { mockVehicles } from "../src/mock/vehicleData.js";
-import { CAMBIOS, COMBUSTIVEIS, IMAGE_REF, STATUSES, type Vehicle } from "../src/lib/vehicle.js";
+import { CAMBIOS, COMBUSTIVEIS, IMAGE_REF, missingToPublish, STATUSES, type Vehicle } from "../src/lib/vehicle.js";
 import { ConflictError, getJSON, putJSON } from "./store.js";
 
 const KEY = "vehicles/inventory.json";
@@ -108,11 +108,16 @@ export async function createVehicle(): Promise<Vehicle> {
   return vehicle;
 }
 
+/** A listing without brand, model or price may only exist as a draft. */
+export class IncompleteError extends Error {}
+
 export async function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle | null> {
   const inv = await load();
   const idx = inv.vehicles.findIndex((v) => v.id === id);
   if (idx < 0) return null;
   const next = { ...inv.vehicles[idx], ...patch, id, updatedAt: new Date().toISOString() };
+  const missing = next.status === "rascunho" ? [] : missingToPublish(next);
+  if (missing.length) throw new IncompleteError(`Para aparecer no site, falta preencher: ${missing.join(", ")}.`);
   inv.vehicles[idx] = next;
   await save(inv);
   return next;

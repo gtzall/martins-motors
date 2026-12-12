@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { IconPlus, IconTrash, IconUpload, IconChevron } from "../components/Icons";
+import { Logo } from "../components/Logo";
+import { MoneyInput } from "../components/MoneyInput";
 import { StockRow } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
-import { formatPrice } from "../lib/format";
+import { PAINT_NAMES } from "../lib/paint";
 import { useMeta } from "../lib/useMeta";
-import { CAMBIOS, COMBUSTIVEIS, STATUSES, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { CAMBIOS, COMBUSTIVEIS, STATUSES, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 type Auth = { adminExists: boolean; authenticated: boolean };
 type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?: string };
@@ -71,7 +73,7 @@ function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
   return (
     <div className="admin-gate">
       <form className="form admin-gate__form" onSubmit={submit}>
-        <p className="nav__brand"><span className="nav__mm">MM</span><span className="nav__name">Painel da loja</span></p>
+        <p className="nav__brand"><Logo className="nav__mm" /><span className="nav__name">Painel da loja</span></p>
         <h1>{setup ? "Criar administrador" : "Entrar"}</h1>
         {setup && <p className="hint">Primeiro acesso. Escolha a senha do painel. Depois de criada, esta tela some e só essa senha entra.</p>}
         <label className="field">
@@ -86,7 +88,7 @@ function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
           </label>
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
-        <button className="btn btn--signal" disabled={busy}>{busy ? "Aguarde" : setup ? "Criar e entrar" : "Entrar"}</button>
+        <button className="btn btn--ink" disabled={busy}>{busy ? "Aguarde" : setup ? "Criar e entrar" : "Entrar"}</button>
         <Link to="/" className="link hint">Voltar ao site</Link>
       </form>
     </div>
@@ -114,6 +116,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [save, setSave] = useState<Save>({ state: "idle" });
   const [toast, setToast] = useState<Toast>(null);
   const [query, setQuery] = useState("");
+  const listRef = useRef(vehicles);
+  useEffect(() => {
+    listRef.current = vehicles;
+  }, [vehicles]);
   const pending = useRef(new Map<string, { fields: Partial<Vehicle>; timer: number }>());
   const toastTimer = useRef(0);
 
@@ -155,6 +161,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
   const patch = useCallback(
     (id: string, fields: Partial<Vehicle>, delay = 700) => {
+      const before = listRef.current?.find((v) => v.id === id);
+      if (before && fields.status && fields.status !== "rascunho") {
+        const missing = missingToPublish({ ...before, ...fields });
+        if (missing.length) return showToast({ text: `Para aparecer no site, falta preencher: ${missing.join(", ")}.` });
+      }
       setVehicles((list) => list?.map((v) => (v.id === id ? { ...v, ...fields } : v)) ?? list);
       const prev = pending.current.get(id);
       window.clearTimeout(prev?.timer);
@@ -162,7 +173,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       pending.current.set(id, { fields: { ...prev?.fields, ...fields }, timer });
       setSave({ state: "saving" });
     },
-    [flush],
+    [flush, showToast],
   );
 
   useEffect(() => {
@@ -213,11 +224,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="admin">
       <header className="admin__top">
-        <p className="nav__brand"><span className="nav__mm">MM</span><span className="nav__name">Painel</span></p>
+        <p className="nav__brand"><Logo className="nav__mm" /><span className="nav__name">Painel</span></p>
         <SaveStatus save={save} onRetry={() => pending.current.forEach((_, id) => flush(id))} />
         <div className="admin__top-actions">
-          <Link to="/" className="btn btn--ghost btn--small" target="_blank">Ver site</Link>
-          <button className="btn btn--ghost btn--small" onClick={logout}>Sair</button>
+          <Link to="/" className="btn btn--line btn--small" target="_blank">Ver site</Link>
+          <button className="btn btn--line btn--small" onClick={logout}>Sair</button>
         </div>
       </header>
 
@@ -225,7 +236,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <section className="admin__list" aria-label="Veículos">
           <div className="admin__list-head">
             <h1>Veículos {vehicles && <span className="tnum hint">({vehicles.length})</span>}</h1>
-            <button className="btn btn--signal btn--small" onClick={create}><IconPlus size={16} /> Novo</button>
+            <button className="btn btn--ink btn--small" onClick={create}><IconPlus size={16} /> Novo</button>
           </div>
           <input className="input" type="search" placeholder="Buscar marca, modelo ou ano" aria-label="Buscar veículo" value={query} onChange={(e) => setQuery(e.target.value)} />
           {loadError && (
@@ -243,12 +254,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                   {v.imagens[0] ? <img src={v.imagens[0]} alt="" /> : <span className="admin__nothumb" />}
                   <span>
                     <strong>{v.marca || "Sem marca"} {v.modelo}</strong>
-                    <span className="hint tnum">{v.ano} {v.destaque ? " / destaque" : ""}</span>
+                    <span className="hint tnum">{v.ano}{v.destaque ? ", destaque" : ""}</span>
                   </span>
                 </button>
                 <label className="admin__inline">
                   <span className="sr-only">Preço de {v.marca} {v.modelo}</span>
-                  <PriceInput value={v.preco} onChange={(preco) => patch(v.id, { preco })} />
+                  <MoneyInput value={v.preco} onChange={(preco) => patch(v.id, { preco: preco ?? 0 })} />
                 </label>
                 <label className="admin__inline">
                   <span className="sr-only">Situação de {v.marca} {v.modelo}</span>
@@ -291,28 +302,6 @@ function SaveStatus({ save, onRetry }: { save: Save; onRetry: () => void }) {
       )}
       {save.state === "idle" && "Tudo salvo"}
     </p>
-  );
-}
-
-function PriceInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => {
-    setText(String(value));
-  }, [value]);
-  return (
-    <span className="price-input">
-      <span aria-hidden="true">R$</span>
-      <input
-        className="input tnum"
-        inputMode="numeric"
-        value={text}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, "").slice(0, 8);
-          setText(digits);
-          onChange(Number(digits || 0));
-        }}
-      />
-    </span>
   );
 }
 
@@ -381,16 +370,16 @@ function Editor({
         <div className="admin__form-head">
           <h2>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Novo veículo"}</h2>
           <div className="admin__top-actions">
-            {v.status !== "rascunho" && <Link className="btn btn--ghost btn--small" to={vehiclePath(v)} target="_blank">Ver no site</Link>}
-            <button className="btn btn--ghost btn--small" onClick={onDelete}><IconTrash size={16} /> Excluir</button>
+            {v.status !== "rascunho" && <Link className="btn btn--line btn--small" to={vehiclePath(v)} target="_blank">Ver no site</Link>}
+            <button className="btn btn--line btn--small" onClick={onDelete}><IconTrash size={16} /> Excluir</button>
           </div>
         </div>
 
         <fieldset className="admin__fieldset">
           <legend className="label">Situação</legend>
-          <div className="chips">
+          <div className="checks">
             {STATUSES.map((s) => (
-              <label key={s} className="chip">
+              <label key={s} className="check">
                 <input type="radio" name="status" checked={v.status === s} onChange={() => patch({ status: s }, 0)} />
                 <span>{STATUS_LABEL[s]}</span>
               </label>
@@ -409,7 +398,7 @@ function Editor({
         </div>
         <label className="field"><span>Versão</span><input className="input" maxLength={80} {...text("versao")} /></label>
         <div className="form__row">
-          <label className="field"><span>Preço</span><PriceInput value={v.preco} onChange={(preco) => patch({ preco })} /></label>
+          <label className="field"><span>Preço</span><MoneyInput value={v.preco} onChange={(preco) => patch({ preco: preco ?? 0 })} /></label>
           <label className="field"><span>Ano</span><input className="input tnum" type="number" min={1950} max={new Date().getFullYear() + 1} {...int("ano")} /></label>
         </div>
         <div className="form__row">
@@ -420,7 +409,7 @@ function Editor({
               patch({ km: d ? Number(d) : null });
             }} />
           </label>
-          <label className="field"><span>Cor</span><input className="input" maxLength={30} {...text("cor")} /></label>
+          <label className="field"><span>Cor</span><input className="input" maxLength={30} list="cores" {...text("cor")} /><datalist id="cores">{PAINT_NAMES.map((c) => <option key={c} value={c} />)}</datalist><span className="hint">A cor pinta a ficha e a página do carro.</span></label>
         </div>
         <div className="form__row">
           <label className="field"><span>Combustível</span>
@@ -491,7 +480,6 @@ function Editor({
       <aside className="admin__preview" aria-label="Prévia do card">
         <p className="label">Prévia da linha no estoque</p>
         <StockRow v={v} preview />
-        <p className="hint tnum">Preço no site: {formatPrice(v.preco)}</p>
       </aside>
     </div>
   );

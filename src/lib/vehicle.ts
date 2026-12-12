@@ -55,3 +55,12 @@ export function vehiclePath(v: Pick<Vehicle, "id" | "marca" | "modelo" | "ano">)
 export function idFromParam(param: string | undefined) {
   return (param ?? "").split("-")[0];
 }
+
+// These two files came from the old site with an AI editing mark on them. They stay labelled until the shop sends originals.
+const ILLUSTRATIVE = new Set(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
+export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUSTRATIVE.has(src));
+
+/** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
+export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {
+  return [!v.marca.trim() && "marca", !v.modelo.trim() && "modelo", !(v.preco > 0) && "preço"].filter((x): x is string => Boolean(x));
+}

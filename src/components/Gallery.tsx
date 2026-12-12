@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { isIllustrative } from "../lib/vehicle";
 import { IconChevron, IconClose, IconExpand } from "./Icons";
 
 /** Horizontal swipe on touch/pen/mouse drag. Returns pointer handlers. */
@@ -43,12 +44,12 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
     return () => window.removeEventListener("keydown", onKey);
   }, [open, n]);
 
-  if (!n) return <div className="gallery__main card__nophoto">Sem fotos ainda</div>;
+  if (!n) return <div className="gallery__main gallery__main--empty">Sem fotos ainda</div>;
   const alt = (i: number) => `${title}, foto ${i + 1} de ${n}`;
 
   return (
     <div className="gallery">
-      <div className="gallery__main" {...swipe}>
+      <div className={`gallery__main ${isIllustrative(images[index]) ? "is-illustrative" : ""}`} {...swipe}>
         <img src={images[index]} alt={alt(index)} draggable={false} />
         {n > 1 && (
           <>
@@ -63,6 +64,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
         <span className="gallery__count tnum" aria-hidden="true">
           {index + 1}/{n}
         </span>
+        {isIllustrative(images[index]) && <p className="illustrative">Imagem ilustrativa. Peça fotos do carro pelo WhatsApp.</p>}
         <button type="button" className="btn btn--small gallery__open" onClick={() => setOpen(true)}>
           <IconExpand size={16} /> Ampliar
         </button>

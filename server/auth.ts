@@ -89,6 +89,10 @@ export function resetRateLimit(ip: string) {
   attempts.delete(ip);
 }
 
-export function clientIp(req: Request) {
-  return req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+/**
+ * Only the header that Vercel's edge writes itself is trusted: it replaces anything the client sends under that name.
+ * Off Vercel no header proves the address, so every caller shares one bucket.
+ */
+export function clientIp(req: Request, onVercel = Boolean(process.env.VERCEL)) {
+  return (onVercel && req.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim()) || "shared";
 }

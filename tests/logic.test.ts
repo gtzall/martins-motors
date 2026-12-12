@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
 import { applyFilters, filtersToParams, parseFilters } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
+import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
+import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme } from "../src/lib/paint";
+import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
+import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
+
+const stockPhotos = seedFromMock().flatMap((v) => v.imagens);
 
 describe("financing math", () => {
   it("matches the Price table formula", () => {
@@ -20,6 +26,80 @@ describe("financing math", () => {
     const s = simulate(50_000, 15_000, 1.99, 48);
     expect(s.financed).toBe(35_000);
     expect(s.totalCost).toBeCloseTo(s.installment * 48 + 15_000, 6);
+  });
+});
+
+describe("financing math, checked month by month", () => {
+  it.each([12, 24, 36, 48, 60])("pays the balance down to zero in %i months", (months) => {
+    const r = simulate(53_000, 15_900, 1.99, months);
+    let balance = r.financed;
+    let interest = 0;
+    for (let m = 0; m < months; m++) {
+      const due = balance * 0.0199;
+      interest += due;
+      balance += due - r.installment;
+    }
+    expect(balance).toBeCloseTo(0, 4);
+    expect(r.totalInterest).toBeCloseTo(interest, 4);
+    expect(r.totalCost).toBeCloseTo(53_000 + interest, 4);
+  });
+});
+
+describe("paint tint", () => {
+  it.each([...PAINT_NAMES, "Furta-cor", ""])("keeps text readable on %s", (cor) => {
+    const t = paintTheme(cor);
+    expect(contrast(LIGHT, t.ground)).toBeGreaterThanOrEqual(7);
+    expect(contrast(t.onPaint, t.paint)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("matches dealer spellings and prefers the specific name", () => {
+    expect(paintHex("PRETO NINJA")).toBe(paintHex("Preto"));
+    expect(paintHex("Verde limão")).not.toBe(paintHex("Verde"));
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast(INK, INK)).toBe(1);
+  });
+});
+
+describe("footer drive", () => {
+  const run = (r: Road, seconds: number, auto: boolean, rnd: () => number) => {
+    let hits = 0;
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      const next = r.obstacles.find((o) => !o.passed);
+      if (auto && next && next.x - (r.dist + CAR_X) < 70) r = hop(r);
+      const before = r.speed;
+      r = stepRoad(r, 1 / 60, rnd);
+      if (r.speed < before - 1) hits++;
+    }
+    return { r, hits };
+  };
+  it("can be driven for five minutes without touching anything", () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    expect(run(newRoad(), 300, true, rnd).hits).toBe(0);
+  });
+  it("only slows the car down when it hits something", () => {
+    const { r, hits } = run(newRoad(), 20, false, () => 0.5);
+    expect(hits).toBeGreaterThan(2);
+    expect(r.speed).toBeGreaterThan(0);
+  });
+  it("ignores a second hop in the air and keeps obstacles apart", () => {
+    const air = stepRoad(hop(newRoad()), 0.1);
+    expect(hop(air)).toBe(air);
+    const xs = air.obstacles.map((o) => o.x);
+    expect(Math.min(...xs.slice(1).map((x, i) => x - xs[i]))).toBeGreaterThanOrEqual(MIN_GAP);
+  });
+});
+
+describe("appraisal", () => {
+  const ok = { ...EMPTY_APPRAISAL, nome: "Teste", marca: "Fiat", modelo: "Uno", ano: "2014", km: "90000", cor: "Prata" };
+  it("names every missing field and rejects odd years", () => {
+    expect(Object.keys(validateAppraisal(EMPTY_APPRAISAL))).toEqual(["nome", "marca", "modelo", "ano"]);
+    expect(validateAppraisal({ ...ok, ano: "1890" }).ano).toBeTruthy();
+    expect(validateAppraisal(ok)).toEqual({});
+  });
+  it("writes the WhatsApp message", () => {
+    expect(appraisalMessage({ ...ok, objetivo: "Trocar" })).toBe(
+      "Olá! Quero dar meu carro na troca.\nNome: Teste\nCarro: Fiat Uno 2014\nKm: 90.000\nCor: Prata\nCombustível: Flex. Câmbio: Manual.\nPosso mandar as fotos por aqui.",
+    );
   });
 });
 
@@ -42,6 +122,17 @@ describe("catalog filters", () => {
     const f = parseFilters(new URLSearchParams("marca=Fiat,Toyota&precoMin=abc&anoMax=2015&ordem=hack"));
     expect(f).toMatchObject({ marca: ["Fiat", "Toyota"], precoMin: null, anoMax: 2015, ordem: "relevancia" });
     expect(filtersToParams(f).toString()).toBe("marca=Fiat%2CToyota&anoMax=2015");
+  });
+});
+
+describe("listing rules", () => {
+  it("labels the two edited photos and only those", () => {
+    const flagged = stockPhotos.filter(isIllustrative);
+    expect(flagged).toEqual(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
+  });
+  it("lists what a draft still needs", () => {
+    expect(missingToPublish({ marca: " ", modelo: "", preco: 0 })).toEqual(["marca", "modelo", "preço"]);
+    expect(missingToPublish({ marca: "Fiat", modelo: "Uno", preco: 1 })).toEqual([]);
   });
 });
 

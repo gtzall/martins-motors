@@ -1,11 +1,35 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { LoadError, RowSkeleton, StockHead, StockRow } from "../components/VehicleCard";
+import { MoneyInput } from "../components/MoneyInput";
+import { LoadError, RowSkeletons, StockRow } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
+import { BUSINESS, whatsappUrl } from "../lib/site";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+type ListKey = "marca" | "combustivel" | "cambio";
+
+/** Commits only a full four digit year, so typing 2012 does not filter by 2, 20 and 201. */
+function YearInput({ value, label, placeholder, onChange }: { value: number | null; label: string; placeholder: string; onChange: (v: number | null) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      className="input tnum"
+      inputMode="numeric"
+      aria-label={label}
+      placeholder={placeholder}
+      value={draft ?? (value == null ? "" : String(value))}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        const t = e.target.value.replace(/\D/g, "").slice(0, 4);
+        setDraft(t);
+        if (t.length === 4) onChange(Number(t));
+        else if (value != null) onChange(null);
+      }}
+    />
+  );
+}
 
 export default function Estoque() {
   useMeta("Estoque de carros usados", "Todos os carros à venda na MM Martins Multimarcas, em Guarulhos. Filtre por marca, preço, ano, combustível e câmbio.", "/estoque");
@@ -26,17 +50,17 @@ export default function Estoque() {
   const count = activeFilterCount(filters);
 
   const update = (patch: Partial<Filters>) => setParams(filtersToParams({ ...filters, ...patch }), { replace: true });
-  const toggle = (key: "marca" | "combustivel" | "cambio", value: string) =>
+  const toggle = (key: ListKey, value: string) =>
     update({ [key]: filters[key].includes(value) ? filters[key].filter((x) => x !== value) : [...filters[key], value] });
-  const num = (v: string) => (v.trim() === "" ? null : Math.max(0, Math.round(Number(v)) || 0));
+  const clear = () => setParams(filters.ordem === "relevancia" ? {} : { ordem: filters.ordem }, { replace: true });
 
-  const group = (key: "marca" | "combustivel" | "cambio", legend: string) =>
-    options[key].length > 0 && (
-      <fieldset>
-        <legend>{legend}</legend>
-        <div className="chips">
+  const group = (key: ListKey, legend: string) =>
+    options[key].length > 1 && (
+      <fieldset className="lines__row">
+        <legend className="lines__label">{legend}</legend>
+        <div className="checks">
           {options[key].map((o) => (
-            <label key={o} className="chip">
+            <label key={o} className="check">
               <input type="checkbox" checked={filters[key].includes(o)} onChange={() => toggle(key, o)} />
               <span>{o}</span>
             </label>
@@ -47,94 +71,83 @@ export default function Estoque() {
 
   return (
     <div className="page wrap">
-      <h1 className="page-title display">Estoque</h1>
-      <div className="estoque">
-        <aside className={`filters ${open ? "filters--open" : ""}`} id="filtros" aria-label="Filtros">
+      <h1 className="page-title">Estoque</h1>
+
+      <div className="filters paper">
+        <div className="filters__bar">
+          <p className="filters__count tnum" aria-live="polite">
+            {vehicles ? (result.length === 1 ? "1 carro" : `${result.length} carros`) : error ? "Sem resposta" : "Carregando"}
+            {count > 0 && vehicles ? ` de ${vehicles.length}` : ""}
+          </p>
+          <button type="button" className="btn btn--line btn--small filters__toggle" aria-expanded={open} aria-controls="filtros" onClick={() => setOpen((o) => !o)}>
+            Filtrar{count ? ` (${count})` : ""}
+          </button>
+          <label className="filters__sort">
+            <span className="sr-only">Ordenar por</span>
+            <select className="input" value={filters.ordem} onChange={(e) => update({ ordem: e.target.value as SortKey })}>
+              {Object.entries(SORT_LABEL).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div id="filtros" role="group" aria-label="Filtros" className={`lines filters__form ${open ? "is-open" : ""}`}>
           {group("marca", "Marca")}
-          <fieldset>
-            <legend>Preço (R$)</legend>
-            <div className="range">
-              <label className="field">
-                <span>Mínimo</span>
-                <input className="input tnum" inputMode="numeric" type="number" min={0} step={1000} value={filters.precoMin ?? ""} onChange={(e) => update({ precoMin: num(e.target.value) })} />
-              </label>
-              <label className="field">
-                <span>Máximo</span>
-                <input className="input tnum" inputMode="numeric" type="number" min={0} step={1000} value={filters.precoMax ?? ""} onChange={(e) => update({ precoMax: num(e.target.value) })} />
-              </label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Ano</legend>
-            <div className="range">
-              <label className="field">
-                <span>De</span>
-                <input className="input tnum" inputMode="numeric" type="number" min={1950} value={filters.anoMin ?? ""} onChange={(e) => update({ anoMin: num(e.target.value) })} />
-              </label>
-              <label className="field">
-                <span>Até</span>
-                <input className="input tnum" inputMode="numeric" type="number" min={1950} value={filters.anoMax ?? ""} onChange={(e) => update({ anoMax: num(e.target.value) })} />
-              </label>
-            </div>
-          </fieldset>
           {group("combustivel", "Combustível")}
           {group("cambio", "Câmbio")}
-          {count > 0 && (
-            <button type="button" className="btn btn--ghost btn--small" onClick={() => setParams(filters.ordem === "relevancia" ? {} : { ordem: filters.ordem }, { replace: true })}>
-              Limpar filtros ({count})
-            </button>
-          )}
-        </aside>
-
-        <section aria-label="Resultados">
-          <div className="estoque__bar">
-            <p className="estoque__count tnum" aria-live="polite">
-              {vehicles ? `${result.length} ${result.length === 1 ? "carro" : "carros"}` : "Carregando"}
-            </p>
-            <button type="button" className="btn btn--ghost btn--small filters-toggle" aria-expanded={open} aria-controls="filtros" onClick={() => setOpen((o) => !o)}>
-              Filtros{count ? ` (${count})` : ""}
-            </button>
-            <label className="estoque__sort">
-              <span className="label">Ordenar</span>
-              <select className="input" value={filters.ordem} onChange={(e) => update({ ordem: e.target.value as SortKey })}>
-                {Object.entries(SORT_LABEL).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="lines__row" role="group" aria-label="Preço">
+            <span className="lines__label">Preço</span>
+            <span className="range">
+              <MoneyInput aria-label="Preço mínimo" placeholder="de" value={filters.precoMin} onChange={(v) => update({ precoMin: v })} />
+              <MoneyInput aria-label="Preço máximo" placeholder="até" value={filters.precoMax} onChange={(v) => update({ precoMax: v })} />
+            </span>
           </div>
-
-          {error && <LoadError message={error} retry={retry} />}
-          {!vehicles && !error && (
-            <ul className="stock-list" aria-busy="true">
-              {Array.from({ length: 5 }, (_, i) => (
-                <RowSkeleton key={i} />
-              ))}
-            </ul>
+          <div className="lines__row" role="group" aria-label="Ano">
+            <span className="lines__label">Ano</span>
+            <span className="range">
+              <YearInput label="Ano inicial" placeholder="de" value={filters.anoMin} onChange={(v) => update({ anoMin: v })} />
+              <YearInput label="Ano final" placeholder="até" value={filters.anoMax} onChange={(v) => update({ anoMax: v })} />
+            </span>
+          </div>
+          {count > 0 && (
+            <div className="lines__row lines__row--end">
+              <button type="button" className="linkish" onClick={clear}>
+                {count === 1 ? "Limpar o filtro" : `Limpar os ${count} filtros`}
+              </button>
+            </div>
           )}
-          {vehicles && result.length === 0 && (
-            <div className="state">
-              <h2>{vehicles.length ? "Nenhum carro com esses filtros." : "O estoque está vazio no momento."}</h2>
-              <p>{vehicles.length ? "Tire um ou dois filtros, ou chame no WhatsApp: a loja pode ter algo chegando." : "Chame no WhatsApp para saber o que está chegando."}</p>
+        </div>
+      </div>
+
+      <section aria-label="Resultados" aria-busy={!vehicles && !error}>
+        {error && <LoadError message={error} retry={retry} />}
+        {!vehicles && !error && <RowSkeletons />}
+        {vehicles && result.length === 0 && (
+          <div className="state">
+            <h2>{vehicles.length ? "Nenhum carro passa por esses filtros." : "O pátio está vazio no momento."}</h2>
+            <p>{vehicles.length ? "Tire um filtro, ou conte o que procura: a loja pode ter algo chegando." : "Conte o que procura e pergunte o que está chegando."}</p>
+            <div className="state__actions">
               {count > 0 && (
-                <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+                <button type="button" className="btn btn--ink" onClick={clear}>
                   Limpar filtros
                 </button>
               )}
+              <a className="link" href={whatsappUrl("Olá! Não achei no site o carro que procuro. Estou atrás de: ")} target="_blank" rel="noopener noreferrer">
+                Contar no WhatsApp {BUSINESS.phoneDisplay}
+              </a>
             </div>
-          )}
-          {result.length > 0 && (
-            <ul className="stock-list">
-              <StockHead />
-              {result.map((v) => (
-                <StockRow key={v.id} v={v} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          </div>
+        )}
+        {result.length > 0 && (
+          <ul className="stock">
+            {result.map((v) => (
+              <StockRow key={v.id} v={v} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

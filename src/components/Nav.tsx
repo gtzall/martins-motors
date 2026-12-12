@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { BUSINESS, whatsappUrl } from "../lib/site";
+import { BUSINESS, HELLO_URL } from "../lib/site";
 import { IconClose, IconMenu, IconWhatsApp } from "./Icons";
+import { Logo } from "./Logo";
 
 const LINKS = [
   { to: "/estoque", label: "Estoque" },
@@ -36,7 +37,7 @@ export function Nav() {
     <header className={`nav ${scrolled ? "nav--solid" : ""} ${open ? "nav--open" : ""}`}>
       <div className="nav__bar wrap">
         <Link to="/" className="nav__brand" aria-label="MM Martins Multimarcas, página inicial">
-          <span className="nav__mm">MM</span>
+          <Logo className="nav__mm" />
           <span className="nav__name">Martins Multimarcas</span>
         </Link>
         <nav aria-label="Principal" className="nav__links">
@@ -46,7 +47,7 @@ export function Nav() {
             </NavLink>
           ))}
         </nav>
-        <a className="btn btn--small nav__wa" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
+        <a className="nav__wa tnum" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
           <IconWhatsApp size={16} />
           <span>{BUSINESS.phoneDisplay}</span>
         </a>
@@ -71,7 +72,7 @@ export function Nav() {
               {l.label}
             </NavLink>
           ))}
-          <a className="btn btn--signal" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
+          <a className="btn" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
             <IconWhatsApp /> Chamar no WhatsApp
           </a>
         </nav>

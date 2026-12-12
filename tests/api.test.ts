@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import auth from "../api/auth";
+import { clientIp, resetRateLimit } from "../server/auth";
 import image from "../api/image";
 import upload from "../api/upload";
 import vehicles from "../api/vehicles";
 
 const ORIGIN = "http://localhost:5182";
-let ipCounter = 0;
 
-function req(path: string, init: { method?: string; body?: unknown; cookie?: string; origin?: string | null; ip?: string; raw?: BodyInit; type?: string } = {}) {
-  const headers = new Headers({ host: "localhost:5182", "x-real-ip": init.ip ?? `10.0.0.${++ipCounter}` });
+function req(path: string, init: { method?: string; body?: unknown; cookie?: string; origin?: string | null; headers?: Record<string, string>; raw?: BodyInit; type?: string } = {}) {
+  const headers = new Headers({ host: "localhost:5182", ...init.headers });
   if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
   if (init.cookie) headers.set("cookie", init.cookie);
   let body: BodyInit | undefined = init.raw;
@@ -21,6 +21,8 @@ function req(path: string, init: { method?: string; body?: unknown; cookie?: str
 
 const cookieFrom = (res: Response) => res.headers.get("set-cookie")!.split(";")[0];
 const PASSWORD = `pw-${Math.random().toString(36).slice(2)}-local-test`;
+
+beforeEach(() => resetRateLimit("shared"));
 
 describe("admin setup and login", () => {
   let cookie = "";
@@ -49,13 +51,14 @@ describe("admin setup and login", () => {
     expect(status.authenticated).toBe(true);
   });
 
-  it("rate-limits repeated attempts from one IP", async () => {
+  it("rate-limits repeated attempts, even when the client invents a new address each time", async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 7; i++) {
-      statuses.push((await auth.fetch(req("/api/auth", { method: "POST", ip: "9.9.9.9", body: { action: "login", password: "nope-nope" } }))).status);
+      statuses.push((await auth.fetch(req("/api/auth", { method: "POST", headers: { "x-forwarded-for": `9.9.9.${i}`, "x-real-ip": `8.8.8.${i}`, "x-vercel-forwarded-for": `7.7.7.${i}` }, body: { action: "login", password: "nope-nope" } }))).status);
     }
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses[6]).toBe(429);
+    expect(clientIp(req("/", { headers: { "x-forwarded-for": "6.6.6.6", "x-vercel-forwarded-for": "1.2.3.4" } }), true)).toBe("1.2.3.4");
   });
 
   it("rejects cross-site writes", async () => {
@@ -87,6 +90,11 @@ describe("admin setup and login", () => {
 
     const created = (await (await vehicles.fetch(req("/api/vehicles", { method: "POST", cookie }))).json()).vehicle;
     expect(created.status).toBe("rascunho");
+    const empty = await vehicles.fetch(req(`/api/vehicles?id=${created.id}`, { method: "PATCH", cookie, body: { status: "disponivel" } }));
+    expect(empty.status).toBe(400);
+    expect((await empty.json()).error).toContain("marca, modelo, preço");
+    const free = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { preco: 0 } }));
+    expect(free.status).toBe(400);
     const pub = await (await vehicles.fetch(req("/api/vehicles?all=1"))).json();
     expect(pub.vehicles.find((v: { id: string }) => v.id === created.id)).toBeUndefined();
 

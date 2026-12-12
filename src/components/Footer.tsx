@@ -1,63 +1,41 @@
 import { Link } from "react-router-dom";
-import { ADDRESS_LINE, BUSINESS, MAPS_URL, whatsappUrl } from "../lib/site";
-import { FooterScene } from "./FooterScene";
+import { BUSINESS, HELLO_URL } from "../lib/site";
+import { RoadGame } from "./RoadGame";
+
+const LINKS = [
+  ["/estoque", "Estoque"],
+  ["/financiamento", "Financiamento"],
+  ["/avaliacao", "Avalie seu carro"],
+  ["/contato", "Contato"],
+  ["/privacidade", "Privacidade"],
+  ["/termos", "Termos de uso"],
+];
 
 export function Footer() {
   return (
     <footer className="footer">
       <div className="footer__info wrap">
-        <div className="footer__col">
-          <h2 className="footer__head">Passe na loja</h2>
-          <a className="link" href={MAPS_URL} target="_blank" rel="noopener noreferrer">
-            {ADDRESS_LINE}
-          </a>
-          <dl className="footer__hours tnum">
-            {BUSINESS.hours.map((h) => (
-              <div key={h.days}>
-                <dt>{h.days}</dt>
-                <dd>{h.time}</dd>
-              </div>
+        <a className="footer__phone wide tnum" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
+          {BUSINESS.phoneDisplay}
+        </a>
+        <p className="footer__line">
+          WhatsApp e telefone. {BUSINESS.name}, {BUSINESS.city}, {BUSINESS.state}.<br />
+          {BUSINESS.hours.map((h) => `${h.days}: ${h.time.toLowerCase()}`).join(". ")}.
+        </p>
+        <nav aria-label="Rodapé">
+          <ul className="footer__links">
+            {LINKS.map(([to, label]) => (
+              <li key={to}>
+                <Link to={to}>{label}</Link>
+              </li>
             ))}
-          </dl>
-        </div>
-        <div className="footer__col">
-          <h2 className="footer__head">Fale com a gente</h2>
-          <a className="footer__big tnum" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
-            {BUSINESS.phoneDisplay}
-          </a>
-          <p className="hint">WhatsApp e ligação</p>
-        </div>
-        <nav className="footer__col" aria-label="Rodapé">
-          <h2 className="footer__head">Site</h2>
-          <ul className="footer__list">
-            <li><Link to="/estoque">Estoque</Link></li>
-            <li><Link to="/financiamento">Financiamento</Link></li>
-            <li><Link to="/avaliacao">Avalie seu carro</Link></li>
-            <li><Link to="/contato">Contato</Link></li>
-            <li><Link to="/privacidade">Privacidade</Link></li>
-            <li><Link to="/termos">Termos de uso</Link></li>
           </ul>
         </nav>
       </div>
-
-      <div className="footer__stage">
-        <FooterScene />
-      </div>
-
-      <div className="footer__legal wrap">
-        <p>
-          © {new Date().getFullYear()} {BUSINESS.name}. Guarulhos, SP.
-        </p>
-        <p>
-          Modelo 3D da página inicial: “Car Concept” de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH,{" "}
-          <a className="link" href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">
-            CC BY 4.0
-          </a>
-          , via{" "}
-          <a className="link" href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener noreferrer">
-            Khronos glTF Sample Assets
-          </a>
-          . Comprimido e com placa alterada.
+      <RoadGame />
+      <div className="footer__legal">
+        <p className="wrap">
+          © {new Date().getFullYear()} {BUSINESS.name}. O carro em 3D é um desenho próprio deste site e não representa um modelo à venda.
         </p>
       </div>
     </footer>

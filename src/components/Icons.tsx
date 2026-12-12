@@ -17,18 +17,6 @@ export const IconWhatsApp = ({ size, className }: P) => (
     <path d="M9 9.2c0 3 2.6 5.6 5.6 5.6l1.2-1.4-1.8-1-1 .8c-1-.4-1.9-1.3-2.3-2.3l.8-1-1-1.8z" strokeLinejoin="round" strokeWidth={1.2} />
   </svg>
 );
-export const IconPin = ({ size, className }: P) => (
-  <svg {...base(size)} className={className}>
-    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
-    <circle cx="12" cy="10" r="2.2" />
-  </svg>
-);
-export const IconClock = ({ size, className }: P) => (
-  <svg {...base(size)} className={className}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </svg>
-);
 export const IconClose = ({ size, className }: P) => (
   <svg {...base(size)} className={className}>
     <path d="M6 6l12 12M18 6L6 18" />

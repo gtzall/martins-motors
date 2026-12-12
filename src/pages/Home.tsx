@@ -1,81 +1,62 @@
 import { Link } from "react-router-dom";
-import { Hero } from "../components/Hero";
-import { LoadError, RowSkeleton, StockHead, StockRow } from "../components/VehicleCard";
+import { Avenue } from "../components/Avenue";
+import { LoadError, RowSkeletons, StockRow } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { applyFilters, parseFilters } from "../lib/filters";
-import { BUSINESS, whatsappUrl } from "../lib/site";
+import { BUSINESS } from "../lib/site";
 import { useMeta } from "../lib/useMeta";
 
-const SERVICES: { label: string; text: string; to: string; cta: string }[] = [
-  { label: "Compra", text: "Carros usados de várias marcas, cada um com fotos reais e ficha completa.", to: "/estoque", cta: "Ver estoque" },
-  { label: "Venda", text: "Mande os dados e as fotos do seu carro pelo WhatsApp e a loja avalia.", to: "/avaliacao", cta: "Avaliar meu carro" },
-  { label: "Troca", text: "Seu carro pode entrar como parte do pagamento de um carro do estoque.", to: "/avaliacao", cta: "Simular troca" },
-  { label: "Pagamento", text: `Até ${BUSINESS.cardInstallments}x no cartão de crédito, ou financiamento sujeito à análise de crédito.`, to: "/financiamento", cta: "Ver tabela de parcelas" },
+const LANES = [
+  { word: "Compra", to: "/avaliacao", text: "A loja compra o seu carro. Mande os dados dele e peça a avaliação pelo WhatsApp.", cta: "Avaliar meu carro" },
+  { word: "Troca", to: "/avaliacao?objetivo=trocar", text: "Seu carro entra como parte do pagamento de um dos que estão no pátio.", cta: "Dar meu carro na troca" },
+  { word: "Financia", to: "/financiamento", text: `Simule de 12 a 60 parcelas. No cartão, a loja faz em até ${BUSINESS.cardInstallments}x.`, cta: "Ver a tabela de parcelas" },
 ];
 
+const byDefault = parseFilters(new URLSearchParams());
+
 export default function Home() {
-  useMeta("MM Martins Multimarcas | Carros usados em Guarulhos", "Loja de carros usados em Guarulhos. Estoque com fotos reais, compra, venda, troca e financiamento em até 18x no cartão.", "/");
+  useMeta("MM Martins Multimarcas | Carros usados em Guarulhos", "Carros usados em Guarulhos, com foto, preço e ficha de cada um. Compra, venda, troca e financiamento, em até 18x no cartão.", "/");
   const { vehicles, error, retry } = useVehicles();
-  const stock = vehicles ? applyFilters(vehicles, parseFilters(new URLSearchParams())) : [];
-  const available = vehicles?.filter((v) => v.status === "disponivel").length ?? null;
+  const stock = vehicles && applyFilters(vehicles, byDefault);
 
   return (
     <>
-      <Hero stockCount={available} />
+      <Avenue vehicles={stock} error={Boolean(error)} />
 
-      <section className="sheet wrap" aria-labelledby="stock-title">
-        <header className="sheet__side">
-          <h2 id="stock-title" className="sheet__label">
-            No pátio
-          </h2>
-          <p className="sheet__count">{available ?? "..."}</p>
-          <p className="hint">carros disponíveis agora, com preço à vista.</p>
-          <Link to="/estoque" className="link">
-            Filtrar o estoque
-          </Link>
-        </header>
-        <div className="sheet__main">
-          {error && <LoadError message={error} retry={retry} />}
-          <ul className="stock-list" aria-busy={!vehicles}>
-            <StockHead />
-            {!vehicles && !error && [0, 1, 2].map((i) => <RowSkeleton key={i} />)}
+      <section className="yard wrap" aria-labelledby="yard-title" aria-busy={!vehicles && !error}>
+        <h2 id="yard-title" className="yard__title">
+          No pátio hoje
+        </h2>
+        {error && <LoadError message={error} retry={retry} />}
+        {!vehicles && !error && <RowSkeletons />}
+        {stock && stock.length > 0 && (
+          <ul className="stock">
             {stock.map((v) => (
-              <StockRow key={v.id} v={v} giant />
+              <StockRow key={v.id} v={v} as="h3" />
             ))}
           </ul>
-          {vehicles && stock.length === 0 && <p className="state">O estoque está vazio no momento. Chame no WhatsApp para saber o que está chegando.</p>}
-        </div>
+        )}
+        {stock && stock.length === 0 && (
+          <div className="state">
+            <p>Nenhum carro no pátio agora. Chame no {BUSINESS.phoneDisplay} para saber o que está chegando.</p>
+          </div>
+        )}
+        <Link to="/estoque" className="link yard__more">
+          Filtrar por marca, preço, ano ou câmbio
+        </Link>
       </section>
 
-      <section className="sheet sheet--narrow wrap perforated" aria-label="O que a loja faz">
-        <dl className="rows rows--services">
-          {SERVICES.map((s) => (
-            <div key={s.label} className="rows__row">
-              <dt>{s.label}</dt>
-              <dd>
-                <p>{s.text}</p>
-                <Link className="link" to={s.to}>
-                  {s.cta}
-                </Link>
-              </dd>
-            </div>
-          ))}
-          <div className="rows__row">
-            <dt>Atendimento</dt>
-            <dd>
-              <p className="tnum">
-                {BUSINESS.hours
-                  .filter((h) => h.time !== "Fechado")
-                  .map((h) => `${h.days}, ${h.time}`)
-                  .join(". ")}
-                .
-              </p>
-              <a className="link" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
-                WhatsApp {BUSINESS.phoneDisplay}
-              </a>
-            </dd>
-          </div>
-        </dl>
+      <section className="lanes" aria-label="O que mais a loja faz">
+        {LANES.map((l) => (
+          <Link key={l.word} to={l.to} className="lane">
+            <span className="lane__word" aria-hidden="true">
+              {l.word}
+            </span>
+            <span className="lane__text">
+              <span>{l.text}</span> <strong>{l.cta}</strong>
+            </span>
+          </Link>
+        ))}
       </section>
     </>
   );

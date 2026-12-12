@@ -3,6 +3,7 @@ import { error, json, readJSON } from "../server/http.js";
 import {
   createVehicle,
   deleteVehicle,
+  IncompleteError,
   listVehicles,
   restoreVehicle,
   updateVehicle,
@@ -43,8 +44,13 @@ export default {
         const issue = parsed.error.issues[0];
         return error(`Campo inválido: ${issue?.path.join(".") || "dados"}`, 400);
       }
-      const vehicle = await updateVehicle(id, parsed.data);
-      return vehicle ? json({ vehicle }) : error("Veículo não encontrado.", 404);
+      try {
+        const vehicle = await updateVehicle(id, parsed.data);
+        return vehicle ? json({ vehicle }) : error("Veículo não encontrado.", 404);
+      } catch (err) {
+        if (err instanceof IncompleteError) return error(err.message, 400);
+        throw err;
+      }
     }
 
     if (req.method === "DELETE") {

@@ -6,14 +6,18 @@ export default function NotFound() {
   return (
     <div className="page wrap">
       <h1 className="page-title display">Rua sem saída</h1>
-      <div className="state">
-        <h2>Esta página não existe.</h2>
-        <p>O link pode estar errado, ou o carro já saiu do site.</p>
-        <div className="hero__actions">
-          <Link to="/estoque" className="btn">Ver estoque</Link>
-          <Link to="/" className="btn btn--ghost">Página inicial</Link>
+      <dl className="rows sheet--narrow">
+        <div className="rows__row">
+          <dt>Situação</dt>
+          <dd>Esta página não existe. O link pode estar errado, ou o carro já saiu do site.</dd>
         </div>
-      </div>
+        <div className="rows__row">
+          <dt>Para onde ir</dt>
+          <dd>
+            <Link to="/estoque" className="link">Ver o estoque</Link>, ou voltar para a <Link to="/" className="link">página inicial</Link>.
+          </dd>
+        </div>
+      </dl>
     </div>
   );
 }

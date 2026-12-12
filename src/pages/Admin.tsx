@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { IconPlus, IconTrash, IconUpload, IconChevron } from "../components/Icons";
-import { VehicleCard } from "../components/VehicleCard";
+import { StockRow } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import { useMeta } from "../lib/useMeta";
@@ -489,8 +489,8 @@ function Editor({
       </section>
 
       <aside className="admin__preview" aria-label="Prévia do card">
-        <p className="label">Prévia no estoque</p>
-        <VehicleCard v={v} preview />
+        <p className="label">Prévia da linha no estoque</p>
+        <StockRow v={v} preview />
         <p className="hint tnum">Preço no site: {formatPrice(v.preco)}</p>
       </aside>
     </div>

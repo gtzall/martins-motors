@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CardSkeleton, LoadError, VehicleCard } from "../components/VehicleCard";
+import { LoadError, RowSkeleton, StockHead, StockRow } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
 import { useMeta } from "../lib/useMeta";
@@ -108,11 +108,11 @@ export default function Estoque() {
 
           {error && <LoadError message={error} retry={retry} />}
           {!vehicles && !error && (
-            <div className="grid-cards" aria-busy="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <CardSkeleton key={i} />
+            <ul className="stock-list" aria-busy="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <RowSkeleton key={i} />
               ))}
-            </div>
+            </ul>
           )}
           {vehicles && result.length === 0 && (
             <div className="state">
@@ -126,11 +126,12 @@ export default function Estoque() {
             </div>
           )}
           {result.length > 0 && (
-            <div className="grid-cards">
+            <ul className="stock-list">
+              <StockHead />
               {result.map((v) => (
-                <VehicleCard key={v.id} v={v} />
+                <StockRow key={v.id} v={v} />
               ))}
-            </div>
+            </ul>
           )}
         </section>
       </div>

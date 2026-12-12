@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BUSINESS, whatsappUrl } from "../lib/site";
-import { IconWhatsApp } from "./Icons";
 
 const HeroCanvas = lazy(() => import("./HeroCanvas"));
 
@@ -67,19 +66,32 @@ export function Hero({ stockCount }: { stockCount: number | null }) {
         )}
       </div>
 
-      <div className="hero__foot wrap">
-        <p className="hero__lede">
-          Multimarcas em Guarulhos. Compra, venda, troca e financiamento em até {BUSINESS.cardInstallments}x no cartão. Cada carro aparece com fotos reais da unidade.
-        </p>
-        <div className="hero__actions">
-          <Link to="/estoque" className="btn btn--signal">
-            Ver o estoque{stockCount ? ` (${stockCount})` : ""}
-          </Link>
-          <a className="btn btn--ghost" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
-            <IconWhatsApp /> Chamar no WhatsApp
-          </a>
+      <dl className="hero__strip wrap">
+        <div>
+          <dt>Loja</dt>
+          <dd>{BUSINESS.name}, {BUSINESS.city} {BUSINESS.state}</dd>
         </div>
-      </div>
+        <div>
+          <dt>Pagamento</dt>
+          <dd>Até {BUSINESS.cardInstallments}x no cartão</dd>
+        </div>
+        <div>
+          <dt>Estoque</dt>
+          <dd>
+            <Link to="/estoque" className="link">
+              {stockCount == null ? "Ver carros" : `${stockCount} carros com fotos reais`}
+            </Link>
+          </dd>
+        </div>
+        <div>
+          <dt>WhatsApp</dt>
+          <dd>
+            <a className="link" href={whatsappUrl("Olá! Vim pelo site da MM Martins.")} target="_blank" rel="noopener noreferrer">
+              {BUSINESS.phoneDisplay}
+            </a>
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 }

@@ -8,22 +8,26 @@ export default function Financiamento() {
   return (
     <div className="page wrap">
       <h1 className="page-title display">Financiamento</h1>
-      <div className="two-col">
-        <div className="prose">
-          <p className="lede">
-            Dá para pagar em até {BUSINESS.cardInstallments}x no cartão de crédito, ou financiar com entrada e parcelas mensais.
-          </p>
-          <h2>Como funciona</h2>
-          <p>
-            Você escolhe o carro, faz a simulação aqui e manda pelo WhatsApp. A loja confere as condições reais com você: a taxa do financiamento depende
-            da análise de crédito, e o parcelamento no cartão depende do limite disponível.
-          </p>
-          <h2>Seu carro pode virar entrada</h2>
-          <p>
-            Se você tem um carro para dar na troca, ele pode entrar como parte do pagamento. <Link className="link" to="/avaliacao">Mande os dados para avaliação</Link>.
-          </p>
+      <div className="sheet sheet--flush">
+        <dl className="sheet__side rows rows--stack">
+          <div className="rows__row">
+            <dt>Cartão</dt>
+            <dd>Até {BUSINESS.cardInstallments}x no cartão de crédito, conforme o limite disponível.</dd>
+          </div>
+          <div className="rows__row">
+            <dt>Financiamento</dt>
+            <dd>Entrada mais parcelas mensais. A taxa depende da análise de crédito; a loja confirma as condições reais com você.</dd>
+          </div>
+          <div className="rows__row">
+            <dt>Troca</dt>
+            <dd>
+              Seu carro pode virar entrada. <Link className="link" to="/avaliacao">Mande os dados para avaliação</Link>.
+            </dd>
+          </div>
+        </dl>
+        <div className="sheet__main">
+          <FinanceSim />
         </div>
-        <FinanceSim />
       </div>
     </div>
   );

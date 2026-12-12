@@ -66,52 +66,64 @@ export default function Veiculo() {
         <span aria-hidden="true">/</span>
         <span>{vehicleTitle(v)}</span>
       </nav>
-      <div className="vd">
-        <aside className="vd__aside">
+      <article className="sticker">
+        <header className="sticker__head">
           <div>
             {v.status !== "disponivel" && <span className={`tag tag--${v.status}`}><span className="dot" />{STATUS_LABEL[v.status]}</span>}
             <h1 className="vd__title display">{vehicleTitle(v)}</h1>
             <p className="vd__version">{[v.versao, v.ano].filter(Boolean).join(", ")}</p>
-            <p className="vd__price tnum">{formatPrice(v.preco)}</p>
           </div>
-          <div className="vd__cta">
+          <p className="vd__price">
+            <span className="rows__label">Preço à vista</span>
+            {formatPrice(v.preco)}
+          </p>
+        </header>
+
+        <div className="sticker__body">
+          <div className="sticker__gallery">
+            <Gallery images={v.imagens} title={name} />
+          </div>
+          <div className="sticker__facts">
+            <table className="specs">
+              <caption className="sr-only">Ficha técnica</caption>
+              <tbody>
+                {specs.map(([k, val]) => (
+                  <tr key={k}><th scope="row">{k}</th><td>{val}</td></tr>
+                ))}
+              </tbody>
+            </table>
             <a className="btn btn--signal" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
-              <IconWhatsApp /> {v.status === "vendido" ? "Perguntar por um parecido" : "Tenho interesse"}
+              <IconWhatsApp /> {v.status === "vendido" ? "Perguntar por um parecido" : "Tenho interesse neste carro"}
             </a>
-            <Link to="/avaliacao" className="btn btn--ghost">Dar meu carro na troca</Link>
+            <p className="hint">
+              Tem um carro para dar na troca? <Link className="link" to="/avaliacao">Mande os dados para avaliação</Link>.
+            </p>
           </div>
-          <table className="specs tnum">
-            <caption className="sr-only">Ficha técnica</caption>
-            <tbody>
-              {specs.map(([k, val]) => (
-                <tr key={k}><th scope="row">{k}</th><td>{val}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </aside>
-        <div className="vd__main">
-          <Gallery images={v.imagens} title={name} />
-          {v.descricao && (
-            <section className="vd__block" aria-labelledby="sobre">
-              <h2 id="sobre">Sobre este carro</h2>
-              <p className="prose">{v.descricao}</p>
-            </section>
-          )}
-          {v.opcionais.length > 0 && (
-            <section className="vd__block" aria-labelledby="itens">
-              <h2 id="itens">Itens</h2>
-              <ul className="opcionais">
-                {v.opcionais.map((o) => <li key={o}>{o}</li>)}
-              </ul>
-            </section>
-          )}
-          <section className="vd__block" aria-labelledby="simular">
-            <h2 id="simular">Simule as parcelas</h2>
-            <FinanceSim price={v.preco} carName={name} />
-          </section>
         </div>
 
-      </div>
+        <dl className="rows rows--sheet perforated">
+          {v.descricao && (
+            <div className="rows__row">
+              <dt>Sobre este carro</dt>
+              <dd><p className="prose">{v.descricao}</p></dd>
+            </div>
+          )}
+          {v.opcionais.length > 0 && (
+            <div className="rows__row">
+              <dt>Itens</dt>
+              <dd>
+                <ul className="opcionais">
+                  {v.opcionais.map((o) => <li key={o}>{o}</li>)}
+                </ul>
+              </dd>
+            </div>
+          )}
+          <div className="rows__row">
+            <dt id="simular">Parcelas</dt>
+            <dd><FinanceSim price={v.preco} carName={name} /></dd>
+          </div>
+        </dl>
+      </article>
     </div>
   );
 }

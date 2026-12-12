@@ -5,6 +5,7 @@ import {
   CanvasTexture,
   Color,
   DirectionalLight,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -73,7 +74,8 @@ function duskEnvironment(renderer: WebGLRenderer) {
   add("#2a3138", 0.35, [0, -0.6, 0], [40, 0.2, 40]);
   add("#e99a5a", 1.5, [0, 1.1, -18], [38, 1.6, 0.2]);
   add("#e99a5a", 0.9, [-18, 1.1, 0], [0.2, 1.6, 38]);
-  add("#9fb6c4", 1.5, [0, 4.2, 18], [38, 5, 0.2]);
+  add("#9fb6c4", 2, [0, 4.4, 18], [38, 5, 0.2]);
+  add("#c7d6df", 2.4, [0, 0.95, 17], [38, 0.7, 0.2]);
   add("#a9c0cd", 2.6, [18, 2.6, 8], [0.2, 2.6, 22]);
   add("#f7b52c", 7, [0, 5, -12], [15, 1.6, 0.2]);
   for (const x of [-9, -3, 3, 9]) add("#ffffff", 14, [x, 7, 3], [2.4, 0.1, 0.5]);
@@ -101,13 +103,13 @@ function shadowTexture() {
 export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: string; pose: CarPose; still: boolean; onLost: () => void }): Promise<CarScene> {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("3d") });
   renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 
   const scene = new Scene();
   scene.environment = duskEnvironment(renderer);
-  scene.add(new AmbientLight("#b9cfdd", 0.5));
-  const key = new DirectionalLight("#ffd9a8", 1.6);
+  scene.add(new AmbientLight("#b9cfdd", 1.5));
+  const key = new DirectionalLight("#fff3e4", 3);
   key.position.set(-4, 5, 6);
   scene.add(key);
 
@@ -133,9 +135,10 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     if (!mesh.isMesh) return;
     const mat = mesh.material as MeshStandardMaterial;
     if (mat.name === "Paint") mesh.material = paint;
-    else if (mat.name === "Lens") {
+    else if (mat.name === "Rim") mat.side = DoubleSide;
+    else if (mat.name === "Bulb") {
       mat.emissive = new Color("#ffe9c4");
-      mat.emissiveIntensity = 0.3;
+      mat.emissiveIntensity = 1.6;
     } else if (mat.name === "Tail") {
       mat.emissive = new Color("#ff2410");
       mat.emissiveIntensity = 0.45;

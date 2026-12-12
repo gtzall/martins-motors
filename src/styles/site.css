@@ -94,6 +94,13 @@
 .nav__sheet .btn {
   margin-top: auto;
 }
+@media (max-width: 480px) {
+  .nav__name {
+    font-size: 0.97rem;
+    font-variation-settings: "wdth" 104;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 1020px) {
   .nav__links,
   .nav__wa {
@@ -302,7 +309,7 @@
   opacity: calc(1 - var(--leave));
 }
 .keys legend {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.9rem;
   font-size: 0.97rem;
 }
 .keys__row {
@@ -354,11 +361,11 @@
     --road-top: 66%;
     --car-shift: 0vw;
     --car-lift: -37dvh;
-    height: 200vh;
+    height: 190vh;
   }
   .avenue__sign {
-    font-size: 33vw;
-    bottom: calc(100% - var(--road-top) + 8vh);
+    font-size: 32.2vw;
+    bottom: calc(100% - var(--road-top) + 2.5vh);
     line-height: 0.8;
   }
   .avenue__letters {
@@ -375,7 +382,7 @@
   }
   .avenue__car {
     width: min(128vw, 900px);
-    bottom: 12.5dvh;
+    bottom: 15dvh;
   }
   .avenue__lamps {
     height: 66%;
@@ -469,10 +476,10 @@
     --road-top: 66dvh;
   }
   .avenue--still .avenue__sign {
-    top: calc(var(--road-top) - 8vh);
+    top: calc(var(--road-top) - 2.5vh);
   }
   .avenue--still .avenue__car {
-    top: 87.5dvh;
+    top: 85dvh;
   }
   .avenue--still .avenue__lamps {
     height: 69dvh;
@@ -595,6 +602,15 @@
   }
   .avenue__arrival .facts tr:nth-child(5) {
     display: none;
+  }
+}
+@media (max-width: 820px) {
+  .avenue:not(.avenue--still) .avenue__arrival :is(.facts tr:first-child, .hint) {
+    display: none;
+  }
+  .avenue__arrival .sticker__photo {
+    width: 104px;
+    min-height: 88px;
   }
 }
 
@@ -819,7 +835,7 @@
   font-family: var(--font-wide);
   font-variation-settings: "wdth" 125;
   font-weight: 860;
-  font-size: clamp(3.6rem, 12.4vw, 12rem);
+  font-size: clamp(3.6rem, 9.6vw, 9.6rem);
   letter-spacing: -0.05em;
   line-height: 1.12;
   text-transform: uppercase;
@@ -1488,8 +1504,10 @@
 }
 
 /* Photos that came edited from the old site are shown whole and labelled. */
+/* Nothing is cropped or covered: the editing mark stays visible. */
 .is-illustrative {
   position: relative;
+  background: var(--ink) !important;
 }
 .is-illustrative img {
   object-fit: contain !important;

@@ -7,7 +7,7 @@ Site: https://mm-ten-blond.vercel.app
 ## Stack
 
 - Vite, React 19 e TypeScript
-- three.js com @react-three/fiber e drei no carro 3D da página inicial (carregado sob demanda, com imagem estática para quem prefere menos movimento)
+- three.js puro no carro 3D da página inicial (carregado depois da primeira pintura, sobre uma imagem estática; com movimento reduzido ele fica parado)
 - Funções da Vercel em `api/` e um Vercel Blob privado como banco chave/valor (`server/store.ts`)
 - Vitest para os testes
 
@@ -25,6 +25,8 @@ Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (fora do git). Na primeira 
 
 Abra `/admin`. Enquanto não existir administrador, a tela pede para criar a senha; depois disso só a senha cadastrada entra. Os dados do administrador ficam criptografados (AES-256-GCM) no Blob, a senha usa scrypt e a sessão é um cookie HttpOnly assinado, válido por 7 dias.
 
-## Créditos
+Um carro só sai de rascunho com marca, modelo e preço preenchidos. A API recusa o resto.
 
-Modelo 3D "Car Concept" de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, licença CC BY 4.0, via Khronos glTF Sample Assets. Comprimido com gltf-transform (meshopt e WebP) e com a placa trocada.
+## Imagens e modelo 3D
+
+Origem e licença de cada arquivo de `public/` estão em `ASSETS.md`. O carro 3D é um hatch sem marca, desenhado para este site por `tools/build-hatch.mjs`.

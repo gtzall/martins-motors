@@ -89,7 +89,7 @@ function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
         <button className="btn btn--ink" disabled={busy}>{busy ? "Aguarde" : setup ? "Criar e entrar" : "Entrar"}</button>
-        <Link to="/" className="link hint">Voltar ao site</Link>
+        <Link to="/" className="link hint" style={{ paddingBlock: 8 }}>Voltar ao site</Link>
       </form>
     </div>
   );

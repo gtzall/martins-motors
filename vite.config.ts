@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), devApi()],
     server: { port: 5182 },
-    build: { chunkSizeWarningLimit: 1200 },
+    build: { chunkSizeWarningLimit: 700 },
     test: { environment: "node", include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"] },
   };
 });

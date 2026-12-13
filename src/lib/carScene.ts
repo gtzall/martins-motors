@@ -75,9 +75,13 @@ function duskEnvironment(renderer: WebGLRenderer) {
   add("#e99a5a", 1.5, [0, 1.1, -18], [38, 1.6, 0.2]);
   add("#e99a5a", 0.9, [-18, 1.1, 0], [0.2, 1.6, 38]);
   add("#9fb6c4", 2, [0, 4.4, 18], [38, 5, 0.2]);
+  add("#dce8ef", 9, [0, 1.5, 17], [38, 0.32, 0.2]); // lit shopfront across the street: the line that draws a dark car
   add("#c7d6df", 2.4, [0, 0.95, 17], [38, 0.7, 0.2]);
   add("#a9c0cd", 2.6, [18, 2.6, 8], [0.2, 2.6, 22]);
   add("#f7b52c", 7, [0, 5, -12], [15, 1.6, 0.2]);
+  // What the near flank and side windows mirror while the car is parked: bright sky between dark roofs.
+  add("#b9cfdb", 2.6, [-18, 5.2, 5], [0.2, 7, 17]);
+  for (const [z, w, h] of [[-2.2, 2.2, 5.4], [0.6, 1.5, 4.2], [2.6, 0.9, 6.6], [4.4, 1.7, 3.8], [6.1, 0.35, 9], [7.8, 2.2, 5], [10.6, 1.6, 6.2]]) add("#16202a", 1, [-17, h / 2, z], [0.2, h, w]);
   for (const x of [-9, -3, 3, 9]) add("#ffffff", 14, [x, 7, 3], [2.4, 0.1, 0.5]);
   add("#ffffff", 5, [0, 8.5, -1], [12, 0.1, 1.2]);
   const pmrem = new PMREMGenerator(renderer);
@@ -113,6 +117,11 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   key.position.set(-4, 5, 6);
   scene.add(key);
 
+  // Rim light from behind, so roof and pillars part from the road even in black.
+  const rim = new DirectionalLight("#ffc98a", 4);
+  rim.position.set(5, 4, -7);
+  scene.add(rim);
+
   const camera = new PerspectiveCamera(18, 2, 0.5, 60);
   camera.position.set(0, 1.2, 8.6);
   camera.lookAt(new Vector3(0, 0.62, 0));
@@ -126,7 +135,7 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   inner.add(body);
   car.add(inner);
 
-  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: 0.25, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: 0.2, roughness: 0.3, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.04 });
   const plate = new MeshStandardMaterial({ map: plateTexture(), roughness: 0.5 });
   const wheels: Object3D[] = [];
   body.traverse((o) => {
@@ -136,6 +145,12 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     const mat = mesh.material as MeshStandardMaterial;
     if (mat.name === "Paint") mesh.material = paint;
     else if (mat.name === "Rim") mat.side = DoubleSide;
+    else if (mat.name === "Glass") {
+      // Tinted glass acts as a dim mirror of the dusk sky and the lamps.
+      mat.color.set("#5b7282");
+      mat.metalness = 0.92;
+      mat.roughness = 0.07;
+    }
     else if (mat.name === "Bulb") {
       mat.emissive = new Color("#ffe9c4");
       mat.emissiveIntensity = 1.6;

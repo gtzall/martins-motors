@@ -121,6 +121,7 @@
   height: 205vh;
 }
 .avenue__stage {
+  container-type: inline-size;
   position: sticky;
   top: 0;
   height: 100dvh;
@@ -176,11 +177,12 @@
 
 .avenue__sign {
   position: absolute;
-  inset: auto 0 calc(100% - var(--road-top) + 12vh);
+  inset: auto 0 calc(100% - var(--road-top) + 19vh);
   height: auto;
   margin: 0;
   text-align: center;
-  font-size: 16.7vw;
+  /* 5.788em is the drawn width of the word, so both sides keep exactly the page margin. */
+  font-size: min(calc((100cqi - 2 * var(--pad)) / 5.788), 36dvh);
   line-height: 0.74;
   letter-spacing: -0.055em;
   transform: translate3d(calc(var(--drive) * -86vw), 0, 0);
@@ -191,19 +193,17 @@
   font-weight: 900;
   color: var(--amber);
   white-space: nowrap;
-  transform: scaleY(1.34);
+  transform: translateX(-0.044em) scaleY(1.34);
   transform-origin: 50% 100%;
-  /* Channel letters: a hard, short return on the sides, lit from inside. */
-  text-shadow: 0.006em 0.004em 0 #a66a0c, 0.012em 0.008em 0 #95600c, 0.018em 0.012em 0 #7d500c, 0.024em 0.016em 0 #5f3e0d;
 }
 /* Steel beam and posts that hold the sign above the roofs. */
 .avenue__sign::after {
   content: "";
   position: absolute;
-  left: 1%;
-  right: 1%;
+  left: calc(var(--pad) * 0.6);
+  right: calc(var(--pad) * 0.6);
   top: calc(100% + 0.005em);
-  height: calc(12vh + 8px);
+  height: calc(19vh + 8px);
   background: linear-gradient(#151e26, #151e26) 0 0 / 100% 9px no-repeat, repeating-linear-gradient(90deg, transparent 0 3.5%, #151e26 3.5% 4.1%, transparent 4.1% 15.4%);
   z-index: -1;
 }
@@ -248,7 +248,7 @@
   height: 74%;
   width: auto;
   max-width: none;
-  transform: translate3d(calc(84vw - var(--drive) * 270vw), 0, 0);
+  transform: translate3d(calc(101vw - var(--drive) * 270vw), 0, 0);
 }
 .avenue__lamps path {
   fill: none;
@@ -264,7 +264,7 @@
   position: absolute;
   left: 50%;
   bottom: -3%;
-  width: min(106vw, 1440px, 142vh);
+  width: min(102vw, 1480px, 138vh);
   aspect-ratio: 2;
   transform: translate3d(calc(-50% - var(--arrive) * var(--car-shift, 21vw)), calc(var(--arrive) * var(--car-lift, 0vh)), 0) scale(calc(1 - var(--arrive) * 0.1));
 }
@@ -364,13 +364,13 @@
     height: 190vh;
   }
   .avenue__sign {
-    font-size: 32.2vw;
-    bottom: calc(100% - var(--road-top) + 2.5vh);
+    font-size: min(calc((100cqi - 2 * var(--pad)) / 2.935), 24dvh);
+    bottom: calc(15dvh + min(128vw, 900px) * 0.36); /* feet of the letters just behind the car's roof */
     line-height: 0.8;
   }
   .avenue__letters {
     display: block;
-    transform: none;
+    transform: translateX(-0.016em);
     white-space: normal;
   }
   .avenue__letters span:nth-child(4)::before {
@@ -379,6 +379,9 @@
   }
   .avenue__letters span {
     display: inline;
+  }
+  .avenue__letters span:first-child {
+    margin-left: -0.042em;
   }
   .avenue__car {
     width: min(128vw, 900px);
@@ -436,7 +439,7 @@
   translate: 0 -100%;
 }
 .avenue--still .avenue__sign {
-  top: calc(var(--road-top) - 12vh);
+  top: calc(var(--road-top) - 19vh);
   translate: 0 -100%;
 }
 .avenue--still .avenue__lamps {
@@ -476,7 +479,7 @@
     --road-top: 66dvh;
   }
   .avenue--still .avenue__sign {
-    top: calc(var(--road-top) - 2.5vh);
+    top: calc(85dvh - min(128vw, 900px) * 0.36);
   }
   .avenue--still .avenue__car {
     top: 85dvh;
@@ -751,7 +754,7 @@
   .row:has(.row__link):hover :is(dt, p, .row__status) {
     color: inherit;
   }
-  .row:has(.row__link):hover .row__photo img {
+  .row:has(.row__link):hover .row__photo:not(.is-illustrative) img {
     transform: scale(1.04);
   }
 }
@@ -1507,10 +1510,16 @@
 /* Nothing is cropped or covered: the editing mark stays visible. */
 .is-illustrative {
   position: relative;
+  padding-bottom: 1.6rem;
   background: var(--ink) !important;
 }
 .is-illustrative img {
   object-fit: contain !important;
+}
+@media (max-width: 1020px) {
+  .row__photo.is-illustrative img {
+    height: calc(100% - 2.8rem);
+  }
 }
 .illustrative {
   position: absolute;
@@ -1522,10 +1531,17 @@
   line-height: 1.35;
   text-align: center;
 }
+.gallery__main.is-illustrative {
+  padding-bottom: 4.4rem;
+}
 .gallery__main .illustrative {
-  inset: auto 0 0 auto;
-  padding: 0.5rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 4.4rem;
+  padding: 0 1rem 0 9rem;
   font-size: 1rem;
+  text-align: right;
 }
 .ptable td.ptable__empty {
   padding: 1.4rem 0.5rem;

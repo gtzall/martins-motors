@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { CarPose, CarScene } from "../lib/carScene";
-import { paintHex, paintVars } from "../lib/paint";
+import { paintHex, paintVars, strongestPaint } from "../lib/paint";
 import { usePaint } from "../lib/usePaint";
 import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 import { Skyline } from "./Skyline";
@@ -46,8 +46,8 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
   const [pick, setPick] = useState<string | null>(null);
 
   const cars = vehicles?.filter((v) => v.status !== "vendido").slice(0, 6) ?? [];
-  const shown = cars.find((v) => v.id === pick) ?? cars[0];
-  const cor = shown?.cor ?? "Preto";
+  const shown = cars.find((v) => v.id === pick) ?? strongestPaint(cars);
+  const cor = shown?.cor ?? "Verde limão"; // same paint as the poster;
   const firstPaint = useRef(paintHex(cor));
   usePaint(cor);
 

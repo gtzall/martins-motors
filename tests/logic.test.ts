@@ -3,7 +3,7 @@ import { installment, simulate } from "../src/lib/finance";
 import { applyFilters, filtersToParams, parseFilters } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
-import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme } from "../src/lib/paint";
+import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
 import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
 import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
 
@@ -142,5 +142,13 @@ describe("first-run import", () => {
     expect(seeded).toHaveLength(5);
     expect(seeded.every((v) => v.status === "disponivel" && v.imagens.every((p) => p.startsWith("/images/")))).toBe(true);
     expect(seeded.find((v) => v.id === "1")).toMatchObject({ marca: "Toyota", modelo: "Corolla", preco: 53000, km: 178207 });
+  });
+});
+
+describe("opening car", () => {
+  it("is the one whose paint parts from the asphalt, and the first on a tie", () => {
+    expect(strongestPaint(seedFromMock())?.modelo).toBe("Uno");
+    expect(strongestPaint([{ cor: "Preto", id: 1 }, { cor: "Preto", id: 2 }])?.id).toBe(1);
+    expect(strongestPaint([])).toBeUndefined();
   });
 });

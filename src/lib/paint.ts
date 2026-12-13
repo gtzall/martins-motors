@@ -67,6 +67,15 @@ export function paintTheme(cor: string) {
   return { paint, onPaint, ground };
 }
 
+/** The car whose paint stands out most from the asphalt (widest spread between channels); the first one wins a tie. */
+export function strongestPaint<T extends { cor: string }>(cars: T[]): T | undefined {
+  const spread = (cor: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(paintHex(cor).slice(i, i + 2), 16));
+    return Math.max(...c) - Math.min(...c);
+  };
+  return cars.reduce<T | undefined>((best, v) => (best && spread(best.cor) >= spread(v.cor) ? best : v), undefined);
+}
+
 export function paintVars(cor: string): CSSProperties {
   const t = paintTheme(cor);
   return { "--paint": t.paint, "--on-paint": t.onPaint, "--ground": t.ground } as CSSProperties;

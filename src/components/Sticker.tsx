@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatKm, formatPrice } from "../lib/format";
 import { paintVars } from "../lib/paint";
+import { Count } from "./Count";
 import { STATUS_LABEL, type Vehicle } from "../lib/vehicle";
 
 type Facts = Pick<Vehicle, "marca" | "modelo" | "versao" | "ano" | "km" | "cambio" | "combustivel" | "cor">;
@@ -43,8 +44,24 @@ export function Sticker({
   children?: ReactNode;
   className?: string;
 }) {
+  // Rows print in once, top to bottom, the first time the sticker is seen.
+  const ref = useRef<HTMLElement>(null);
+  const [print, setPrint] = useState<"" | "is-pending" | "is-printed">("");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setPrint("is-pending");
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      requestAnimationFrame(() => setPrint("is-printed"));
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <article className={`sticker ${className}`} style={paintVars(cor)}>
+    <article ref={ref} className={`sticker ${print} ${className}`} style={paintVars(cor)}>
       <header className="sticker__head">
         <Title className="sticker__title">
           <span className="sticker__brand">{brand}</span> <span className="sticker__model">{model}</span>
@@ -60,12 +77,12 @@ export function Sticker({
               <td>{STATUS_LABEL[status]}</td>
             </tr>
           )}
-          {rows.map(([k, val]) => (
-            <tr key={k}>
+          {rows.map(([k, val], i) => (
+            <tr key={k} style={{ "--row": i } as CSSProperties}>
               <th scope="row">{k}</th>
               <td>
                 {k === "Cor" && cor && <span className="swatch" aria-hidden="true" />}
-                {val}
+                {k === "Ano" || k === "Quilometragem" ? <Count text={val} /> : val}
               </td>
             </tr>
           ))}
@@ -74,7 +91,7 @@ export function Sticker({
       {price != null && (
         <p className="sticker__price">
           <span>{priceLabel}</span>
-          <strong>{price > 0 ? formatPrice(price) : "Consultar"}</strong>
+          <strong>{price > 0 ? <Count text={formatPrice(price)} /> : "Consultar"}</strong>
         </p>
       )}
       {children}

@@ -1255,8 +1255,29 @@
 .ptable tbody tr:hover {
   background: #eef2f5;
 }
-.ptable tbody tr.is-on {
+/* The chosen term is struck with an amber marker, drawn from left to right. */
+.ptable tbody tr {
+  position: relative;
+  isolation: isolate;
+}
+.ptable tbody th::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0 4px;
+  z-index: -1;
   background: var(--amber);
+  clip-path: polygon(0.6% 14%, 30% 4%, 71% 8%, 99.4% 0, 100% 78%, 98.6% 92%, 62% 96%, 24% 91%, 0 100%);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.22s var(--ease);
+}
+.ptable tbody tr.is-on th::before {
+  transform: none;
+  transform-origin: 0 50%;
+  transition-duration: 0.5s;
+}
+.ptable tbody tr.is-on:hover {
+  background: none;
 }
 .ptable .is-on .ptable__pmt {
   font-weight: 780;
@@ -1626,4 +1647,67 @@
 }
 .count {
   font-variant-numeric: tabular-nums;
+}
+
+/* Odometer digits: each one is a strip of 0 to 9 behind a one line window. */
+.roll__face {
+  display: inline-flex;
+  white-space: pre;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.roll__digit {
+  height: 1lh;
+  overflow: hidden;
+}
+.roll__digit > span {
+  display: block;
+  transition: translate 0.55s var(--ease);
+}
+
+/* A row lifts off the sheet like a sticker: the corner curls and shows its grey back. */
+.results {
+  min-height: 60dvh;
+}
+.stock > .row {
+  transition: background-size 0.55s var(--ease), color 0.25s, translate 0.35s var(--ease), box-shadow 0.35s;
+}
+.row::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 54px;
+  aspect-ratio: 1;
+  background: linear-gradient(315deg, var(--ground) 49.5%, rgb(12 17 22 / 0.42) 50%, #cfd7dc 56%, #f4f7f8 72%, #dfe5e8 100%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 0);
+  border-top-left-radius: 10px;
+  box-shadow: -6px -6px 14px rgb(12 17 22 / 0.28);
+  scale: 0;
+  transform-origin: 100% 100%;
+  transition: scale 0.4s var(--ease);
+  pointer-events: none;
+}
+.row:has(.row__link:is(:focus-visible, :active))::after {
+  scale: 1;
+}
+@media (hover: hover) {
+  .stock > .row:has(.row__link):hover {
+    z-index: 2;
+    translate: 0 -4px;
+    box-shadow: 0 14px 28px -10px rgb(6 10 14 / 0.6);
+  }
+  .row:has(.row__link):hover::after {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll__digit > span,
+  .ptable tbody th::before,
+  .stock > .row,
+  .row::after {
+    transition: none;
+  }
+  .stock > .row:has(.row__link):hover {
+    translate: none;
+  }
 }

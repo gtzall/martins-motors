@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MoneyInput } from "../components/MoneyInput";
+import { Roll } from "../components/Roll";
 import { LoadError, RowSkeletons, StockRow } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
+import { useFlip } from "../lib/useFlip";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -48,6 +50,8 @@ export default function Estoque() {
   );
   const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters) : []), [vehicles, filters]);
   const count = activeFilterCount(filters);
+  const list = useRef<HTMLUListElement>(null);
+  useFlip(list, result.map((v) => v.id).join());
 
   const update = (patch: Partial<Filters>) => setParams(filtersToParams({ ...filters, ...patch }), { replace: true });
   const toggle = (key: ListKey, value: string) =>
@@ -76,7 +80,7 @@ export default function Estoque() {
       <div className="filters paper">
         <div className="filters__bar">
           <p className="filters__count tnum" aria-live="polite">
-            {vehicles ? (result.length === 1 ? "1 carro" : `${result.length} carros`) : error ? "Sem resposta" : "Carregando"}
+            {vehicles ? <Roll text={result.length === 1 ? "1 carro" : `${result.length} carros`} /> : error ? "Sem resposta" : "Carregando"}
             {count > 0 && vehicles ? ` de ${vehicles.length}` : ""}
           </p>
           <button type="button" className="btn btn--line btn--small filters__toggle" aria-expanded={open} aria-controls="filtros" onClick={() => setOpen((o) => !o)}>
@@ -121,7 +125,7 @@ export default function Estoque() {
         </div>
       </div>
 
-      <section aria-label="Resultados" aria-busy={!vehicles && !error}>
+      <section className="results" aria-label="Resultados" aria-busy={!vehicles && !error}>
         {error && <LoadError message={error} retry={retry} />}
         {!vehicles && !error && <RowSkeletons />}
         {vehicles && result.length === 0 && (
@@ -141,7 +145,7 @@ export default function Estoque() {
           </div>
         )}
         {result.length > 0 && (
-          <ul className="stock">
+          <ul ref={list} className="stock">
             {result.map((v) => (
               <StockRow key={v.id} v={v} />
             ))}

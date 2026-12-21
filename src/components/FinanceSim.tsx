@@ -5,6 +5,7 @@ import { BUSINESS, whatsappUrl } from "../lib/site";
 import { vehicleTitle, type Vehicle } from "../lib/vehicle";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
+import { Roll } from "./Roll";
 
 const TERMS = [12, 24, 36, 48, 60];
 // Example rate from the previous site; the visitor can change it. Real rates depend on credit approval.
@@ -88,7 +89,7 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
         </label>
         <p className="lines__row">
           <span className="lines__label">Valor financiado</span>
-          <strong>{tooMuch ? "Confira a entrada" : formatMoney(chosen.financed)}</strong>
+          <strong>{tooMuch ? "Confira a entrada" : <Roll text={formatMoney(chosen.financed)} />}</strong>
         </p>
         <p id={`${id}-note`} className={`sim__note ${tooMuch ? "error-text" : "hint"}`} role="status">
           {tooMuch ? `A entrada (${formatPrice(entry ?? 0)}) é maior que o valor do carro (${formatPrice(price ?? 0)}).` : covered ? "A entrada cobre o valor todo: não sobra nada para financiar." : "A taxa é um exemplo. Troque pela que o seu banco passou."}
@@ -124,9 +125,15 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
                       {t}x
                     </label>
                   </th>
-                  <td className="ptable__pmt">{formatMoney(r.installment)}</td>
-                  <td>{formatMoney(r.totalInterest)}</td>
-                  <td className="ptable__opt">{formatMoney(r.totalCost)}</td>
+                  <td className="ptable__pmt">
+                    <Roll text={formatMoney(r.installment)} />
+                  </td>
+                  <td>
+                    <Roll text={formatMoney(r.totalInterest)} />
+                  </td>
+                  <td className="ptable__opt">
+                    <Roll text={formatMoney(r.totalCost)} />
+                  </td>
                 </tr>
               );
             })}

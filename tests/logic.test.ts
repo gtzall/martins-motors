@@ -4,6 +4,7 @@ import { applyFilters, filtersToParams, parseFilters } from "../src/lib/filters"
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
+import { MAX_COMPARE, parseSaved, toggled } from "../src/lib/saved";
 import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
 import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
 
@@ -122,6 +123,35 @@ describe("catalog filters", () => {
     const f = parseFilters(new URLSearchParams("marca=Fiat,Toyota&precoMin=abc&anoMax=2015&ordem=hack"));
     expect(f).toMatchObject({ marca: ["Fiat", "Toyota"], precoMin: null, anoMax: 2015, ordem: "relevancia" });
     expect(filtersToParams(f).toString()).toBe("marca=Fiat%2CToyota&anoMax=2015");
+  });
+});
+
+describe("search by text", () => {
+  const stock = seedFromMock();
+  const find = (query: string, favs?: string[]) => applyFilters(stock, parseFilters(new URLSearchParams(query)), favs).map((v) => v.modelo).sort();
+  it("needs every word, in any field, without accents", () => {
+    expect(find("q=fiat 2012")).toEqual(["Freemont"]);
+    expect(find("q=AUTOMATICO")).toEqual(["Corolla", "Freemont"]);
+    expect(find("q=verde limao")).toEqual(["Uno"]);
+    expect(find("q=ferrari")).toEqual([]);
+    expect(find("q=%20")).toHaveLength(5);
+  });
+  it("shows only saved cars when asked, and keeps both in the URL", () => {
+    expect(find("favoritos=1", ["2", "gone"])).toEqual(["Uno"]);
+    expect(find("favoritos=1")).toEqual([]);
+    expect(filtersToParams(parseFilters(new URLSearchParams("favoritos=1&q=uno"))).toString()).toBe("q=uno&favoritos=1");
+  });
+});
+
+describe("saved cars in the browser", () => {
+  it("survives junk in storage", () => {
+    for (const raw of [null, "", "nope", "null", "[]", '{"favs":"x"}']) expect(parseSaved(raw)).toEqual({ favs: [], compare: [] });
+    expect(parseSaved('{"favs":["1","1",2,"<b>"],"compare":["1","2","3","4"]}')).toEqual({ favs: ["1"], compare: ["1", "2", "3"] });
+  });
+  it("adds, removes and stops at the limit", () => {
+    expect(toggled(["1"], "1")).toEqual([]);
+    expect(toggled(["1", "2", "3"], "4", MAX_COMPARE)).toEqual(["1", "2", "3"]);
+    expect(toggled(["1", "2", "3"], "2", MAX_COMPARE)).toEqual(["1", "3"]);
   });
 });
 

@@ -29,7 +29,7 @@ export const INK = "#12171c";
 export const LIGHT = "#f3f7f9";
 const ASPHALT = "#34404a";
 
-const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function paintHex(cor: string): string {
   const name = fold(cor);

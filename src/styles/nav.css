@@ -1,0 +1,374 @@
+/* The bar is an overpass of the same avenue: asphalt, a kerb, lane marks, and one amber mark that drives.
+   It gets thinner with transforms only, so scrolling never shifts the layout. */
+.nav {
+  --thin: 0px;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: var(--nav-h);
+  pointer-events: none;
+}
+.nav > * {
+  pointer-events: auto;
+}
+.nav--small {
+  --thin: 12px;
+}
+.nav__road {
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(var(--thin) * -1);
+  background: url("/asphalt.webp") 0 0 / 320px, #1b242c;
+  border-bottom: 4px solid color-mix(in srgb, var(--ground) 55%, #aebac2);
+  box-shadow: 0 10px 18px -8px rgb(6 10 14 / 0.55);
+  transition: translate 0.35s var(--ease);
+}
+.nav__road::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(18 25 31 / 0.55);
+}
+.nav__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.2vw, 2.2rem);
+  width: 100%;
+  max-width: var(--max);
+  height: calc(var(--nav-h) - 4px);
+  margin-inline: auto;
+  padding: 0 var(--pad) 6px;
+  translate: 0 calc(var(--thin) * -0.4);
+  transition: translate 0.35s var(--ease);
+}
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+.nav__mm {
+  width: 54px;
+  height: auto;
+  color: var(--amber);
+}
+.nav__name {
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 112;
+  font-weight: 640;
+  white-space: nowrap;
+}
+.nav__links {
+  display: flex;
+  align-self: stretch;
+  gap: clamp(1rem, 1.9vw, 1.9rem);
+  margin-left: auto;
+}
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 560;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nav__link.is-here {
+  font-weight: 700;
+}
+/* The plate with the number of cars keeps its width while the stock loads. */
+.nav__count {
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding-inline: 0.35rem;
+  border-radius: 3px;
+  background: var(--light);
+  color: var(--ink);
+  font-size: 0.93rem;
+  font-weight: 760;
+  line-height: 1.45rem;
+  text-align: center;
+}
+.nav__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.nav__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.nav__icon:hover {
+  color: var(--amber);
+}
+.nav__badge {
+  position: absolute;
+  right: -2px;
+  top: 1px;
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 4px;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 760;
+  line-height: 19px;
+  text-align: center;
+  animation: badge-in 0.4s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+@keyframes badge-in {
+  from {
+    scale: 0.4;
+  }
+}
+.nav__wa {
+  margin-left: 0.5rem;
+  transform-origin: 100% 50%;
+}
+.nav--small .nav__wa {
+  transform: scale(0.88);
+}
+.nav__toggle {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0 0 0.4rem;
+  border: 0;
+  background: none;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+/* Worn white marks along the lane; the amber one is the car in this lane. */
+.nav__lane {
+  position: absolute;
+  inset: auto 0 5px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, rgb(243 247 249 / 0.2) 0 26px, transparent 26px 48px) var(--pad) 0 / calc(100% - 2 * var(--pad)) 100% no-repeat;
+  translate: 0 calc(var(--thin) * -0.6);
+  transition: translate 0.35s var(--ease);
+  pointer-events: none;
+}
+.nav__dash {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100px;
+  background: var(--amber);
+  box-shadow: 0 0 0 2px #1b242c;
+  transform-origin: 0 50%;
+  transition: translate 0.55s cubic-bezier(0.34, 1.42, 0.5, 1), scale 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+/* ---------- Search in the bar ---------- */
+.nav--search :is(.nav__links, .nav__tools) {
+  visibility: hidden;
+}
+.search {
+  position: absolute;
+  left: calc(var(--pad) + 300px);
+  right: var(--pad);
+  top: 0;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  animation: search-in 0.35s var(--ease);
+}
+@keyframes search-in {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+.search__icon {
+  flex: none;
+}
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none; /* the amber mark under the whole field shows the focus */
+  background: none;
+  font-size: 1.15rem;
+}
+.search__input::placeholder {
+  color: var(--light-2);
+  opacity: 1;
+}
+.suggest {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  max-height: calc(100dvh - var(--nav-h) - 1rem);
+  overflow-y: auto;
+  border-radius: 0 0 12px 12px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 24px 40px -16px rgb(6 10 14 / 0.7);
+}
+.suggest__status {
+  padding: 0.7rem 1rem 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+.suggest__item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-right: 1rem;
+  border-top: 1px solid var(--rule);
+  cursor: pointer;
+}
+.suggest__item.is-on {
+  background: var(--amber);
+}
+.suggest__photo {
+  height: 72px;
+  background: #0f151a;
+}
+.suggest__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+.suggest__name {
+  display: grid;
+  line-height: 1.3;
+}
+.suggest__name strong {
+  font-size: 1.1rem;
+}
+.suggest__name span {
+  color: var(--ink-2);
+}
+.suggest__item.is-on .suggest__name span {
+  color: var(--ink);
+}
+.suggest__price {
+  font-family: var(--font-wide);
+  font-weight: 720;
+}
+.suggest__all {
+  grid-column: 1 / -1;
+  padding: 0.85rem 1rem;
+  font-weight: 680;
+}
+
+/* ---------- Full screen menu ---------- */
+.nav__sheet {
+  position: absolute;
+  top: calc(var(--nav-h) - 1px);
+  left: 0;
+  right: 0;
+  height: calc(100dvh - var(--nav-h) + 1px);
+  overflow-y: auto;
+  background: url("/asphalt.webp") 0 0 / 320px, #1b242c;
+  animation: sheet-in 0.4s var(--ease);
+}
+@keyframes sheet-in {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.nav__sheet nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0.4rem var(--pad) max(1.4rem, env(safe-area-inset-bottom));
+}
+.nav__sheet li {
+  animation: lane-in 0.5s var(--ease) calc(var(--i) * 45ms) backwards;
+}
+@keyframes lane-in {
+  from {
+    opacity: 0;
+    translate: -48px 0;
+  }
+}
+.nav__sheet li + li {
+  border-top: 5px solid transparent;
+  border-image: repeating-linear-gradient(90deg, rgb(243 247 249 / 0.32) 0 34px, transparent 34px 62px) 5;
+}
+.nav__big {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: clamp(0.55rem, 1.9dvh, 1.1rem);
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 122;
+  font-weight: 760;
+  font-size: clamp(1.7rem, 8.4vw, 3.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+.nav__big:is([aria-current="page"], :active) {
+  color: var(--amber);
+}
+.nav__quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: auto;
+  padding-top: 1.4rem;
+}
+.nav__quick p {
+  grid-column: 1 / -1;
+  color: var(--light-2);
+}
+
+@media (max-width: 1280px) {
+  .nav__name span {
+    display: none;
+  }
+  .search {
+    left: calc(var(--pad) + 170px);
+  }
+}
+@media (max-width: 1020px) {
+  .nav__links,
+  .nav__wa {
+    display: none;
+  }
+  .nav__tools {
+    margin-left: auto;
+  }
+  .nav__toggle {
+    display: inline-flex;
+  }
+}
+@media (max-width: 720px) {
+  .nav--search .nav__brand {
+    visibility: hidden;
+  }
+  .search {
+    left: var(--pad);
+  }
+  .suggest {
+    left: calc(var(--pad) * -1);
+    right: calc(var(--pad) * -1);
+    border-radius: 0;
+  }
+  .suggest__item {
+    gap: 0.8rem;
+  }
+}

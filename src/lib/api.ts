@@ -19,6 +19,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 let cache: Vehicle[] | null = null;
+// The bar and the page ask for the stock at the same time: one request serves both.
+let inflight: Promise<Vehicle[]> | null = null;
+const fetchVehicles = () =>
+  (inflight ??= api<{ vehicles: Vehicle[] }>("/api/vehicles")
+    .then((d) => (cache = d.vehicles))
+    .finally(() => (inflight = null)));
 
 export function useVehicles() {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(cache);
@@ -26,11 +32,8 @@ export function useVehicles() {
 
   const load = useCallback(() => {
     setError(null);
-    api<{ vehicles: Vehicle[] }>("/api/vehicles")
-      .then((d) => {
-        cache = d.vehicles;
-        setVehicles(d.vehicles);
-      })
+    fetchVehicles()
+      .then(setVehicles)
       .catch((e: Error) => setError(e.message));
   }, []);
 

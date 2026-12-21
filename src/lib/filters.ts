@@ -1,3 +1,4 @@
+import { fold } from "./paint";
 import type { Vehicle } from "./vehicle";
 
 export type SortKey = "relevancia" | "menor-preco" | "maior-preco" | "mais-novo" | "menor-km";
@@ -11,6 +12,9 @@ export const SORT_LABEL: Record<SortKey, string> = {
 };
 
 export type Filters = {
+  q: string;
+  /** Only the cars the visitor saved. */
+  favoritos: boolean;
   marca: string[];
   combustivel: string[];
   cambio: string[];
@@ -33,6 +37,8 @@ const toList = (params: URLSearchParams, key: string) =>
 export function parseFilters(params: URLSearchParams): Filters {
   const ordem = params.get("ordem") as SortKey | null;
   return {
+    q: (params.get("q") ?? "").slice(0, 60),
+    favoritos: params.get("favoritos") === "1",
     marca: toList(params, "marca"),
     combustivel: toList(params, "combustivel"),
     cambio: toList(params, "cambio"),
@@ -46,6 +52,8 @@ export function parseFilters(params: URLSearchParams): Filters {
 
 export function filtersToParams(f: Filters): URLSearchParams {
   const p = new URLSearchParams();
+  if (f.q.trim()) p.set("q", f.q);
+  if (f.favoritos) p.set("favoritos", "1");
   for (const key of ["marca", "combustivel", "cambio"] as const) if (f[key].length) p.set(key, f[key].join(","));
   for (const key of ["precoMin", "precoMax", "anoMin", "anoMax"] as const) if (f[key] != null) p.set(key, String(f[key]));
   if (f.ordem !== "relevancia") p.set("ordem", f.ordem);
@@ -54,14 +62,22 @@ export function filtersToParams(f: Filters): URLSearchParams {
 
 export function activeFilterCount(f: Filters) {
   return (
-    f.marca.length + f.combustivel.length + f.cambio.length +
+    Number(Boolean(f.q.trim())) + Number(f.favoritos) + f.marca.length + f.combustivel.length + f.cambio.length +
     [f.precoMin, f.precoMax, f.anoMin, f.anoMax].filter((v) => v != null).length
   );
 }
 
-export function applyFilters(vehicles: Vehicle[], f: Filters): Vehicle[] {
+/** Every word typed must appear somewhere in the listing's own fields, accents and case aside. */
+export function matchesText(v: Vehicle, q: string) {
+  const text = fold([v.marca, v.modelo, v.versao, v.ano, v.cor, v.combustivel, v.cambio, ...v.opcionais].join(" "));
+  return fold(q).split(/\s+/).every((word) => text.includes(word));
+}
+
+export function applyFilters(vehicles: Vehicle[], f: Filters, favs: string[] = []): Vehicle[] {
   const out = vehicles.filter(
     (v) =>
+      matchesText(v, f.q.trim()) &&
+      (!f.favoritos || favs.includes(v.id)) &&
       (!f.marca.length || f.marca.includes(v.marca)) &&
       (!f.combustivel.length || f.combustivel.includes(v.combustivel)) &&
       (!f.cambio.length || f.cambio.includes(v.cambio)) &&

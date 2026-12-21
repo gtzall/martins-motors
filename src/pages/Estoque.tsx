@@ -7,6 +7,7 @@ import { useVehicles } from "../lib/api";
 import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { useFlip } from "../lib/useFlip";
+import { useSaved } from "../lib/saved";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -38,6 +39,7 @@ export default function Estoque() {
   const { vehicles, error, retry } = useVehicles();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(false);
+  const { favs } = useSaved();
   const filters = useMemo(() => parseFilters(params), [params]);
 
   const options = useMemo(
@@ -48,7 +50,7 @@ export default function Estoque() {
     }),
     [vehicles],
   );
-  const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters) : []), [vehicles, filters]);
+  const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters, favs) : []), [vehicles, filters, favs]);
   const count = activeFilterCount(filters);
   const list = useRef<HTMLUListElement>(null);
   useFlip(list, result.map((v) => v.id).join());

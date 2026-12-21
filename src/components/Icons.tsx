@@ -47,6 +47,16 @@ export const IconUpload = ({ size, className }: P) => (
     <path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5" />
   </svg>
 );
+export const IconSearch = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.5 15.5L20.5 20.5" />
+  </svg>
+);
+export const IconHeart = ({ size, className, filled = false }: P & { filled?: boolean }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M12 20L4.4 12.2A4.7 4.7 0 0 1 11 5.5l1 1 1-1a4.7 4.7 0 0 1 6.6 6.7z" strokeLinejoin="round" fill={filled ? "currentColor" : "none"} />
+  </svg>
+);
 export const IconExpand = ({ size, className }: P) => (
   <svg {...base(size)} className={className}>
     <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />

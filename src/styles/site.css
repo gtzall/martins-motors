@@ -1568,3 +1568,62 @@
     font-size: 0.9rem;
   }
 }
+
+/* Drag to turn the car: vertical swipes still scroll the page. */
+.avenue--live .avenue__canvas {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.avenue--live .avenue__canvas:active {
+  cursor: grabbing;
+}
+.avenue__intro {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+}
+@media (max-width: 820px) {
+  .avenue__intro {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+.avenue__turn {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, #0c0f12 55%, transparent);
+  color: #f3efe6;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.2s;
+}
+.avenue__turn:hover {
+  background: color-mix(in srgb, #0c0f12 75%, transparent);
+}
+.avenue__turn:active {
+  transform: scale(0.94);
+}
+.avenue__turn:focus-visible {
+  outline: 2px solid var(--paint, #f7b52c);
+  outline-offset: 3px;
+}
+
+/* Printed form: each ruled line draws left to right, then its row inks in. */
+.sticker.is-pending .facts :is(th, td),
+.sticker.is-printed .facts :is(th, td) {
+  border-bottom-color: transparent;
+  background: linear-gradient(var(--rule), var(--rule)) left bottom / 0% 1px no-repeat;
+  transition: background-size 0.5s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--row, 0) * 70ms), opacity 0.35s ease calc(var(--row, 0) * 70ms + 0.15s);
+}
+.sticker.is-pending .facts :is(th, td) {
+  opacity: 0.15;
+}
+.sticker.is-printed .facts :is(th, td) {
+  background-size: 100% 1px;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}

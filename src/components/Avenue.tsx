@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "react-router-dom";
 import type { CarPose, CarScene } from "../lib/carScene";
 import { paintHex, paintVars, strongestPaint } from "../lib/paint";
@@ -44,6 +44,29 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
   const [live, setLive] = useState(false);
   const [parked, setParked] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
+  const grab = useRef<{ x: number; t: number; r: number; v: number } | null>(null);
+
+  // Drag turns the car a full circle across the canvas width; the scene springs it back on release.
+  const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!scene.current || still) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    grab.current = { x: e.clientX, t: e.timeStamp, r: 0, v: 0 };
+  };
+  const onDrag = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const g = grab.current;
+    if (!g || !scene.current) return;
+    const r = ((e.clientX - g.x) / e.currentTarget.clientWidth) * Math.PI * 2;
+    const dt = Math.max(1, e.timeStamp - g.t) / 1000;
+    g.v = g.v * 0.6 + ((r - g.r) / dt) * 0.4;
+    g.r = r;
+    g.t = e.timeStamp;
+    scene.current.drag(r);
+  };
+  const onUp = () => {
+    if (grab.current) scene.current?.release(grab.current.v);
+    grab.current = null;
+  };
+  const turn = (v: number) => scene.current?.nudge(still ? 0 : v);
 
   const cars = vehicles?.filter((v) => v.status !== "vendido").slice(0, 6) ?? [];
   const shown = cars.find((v) => v.id === pick) ?? strongestPaint(cars);
@@ -150,7 +173,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
 
         <div className="avenue__car" aria-hidden="true">
           <img className="avenue__poster" src="/hero-poster.webp" alt="" width={1600} height={800} fetchPriority="high" />
-          <canvas ref={canvas} className="avenue__canvas" />
+          <canvas ref={canvas} className="avenue__canvas" onPointerDown={onDown} onPointerMove={onDrag} onPointerUp={onUp} onPointerCancel={onUp} />
         </div>
 
         <div className="avenue__arrival" inert={!parked && !still}>
@@ -190,7 +213,24 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
         </div>
 
         <div className="avenue__foot wrap">
-          <p className="avenue__lede">Carros usados em Guarulhos. Compra, vende, troca e financia.</p>
+          <div className="avenue__intro">
+            <p className="avenue__lede">Carros usados em Guarulhos. Compra, vende, troca e financia.</p>
+            {live && !still && (
+              <button
+                type="button"
+                className="avenue__turn"
+                onClick={() => turn(7)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    turn(e.key === "ArrowLeft" ? -6 : 6);
+                  }
+                }}
+              >
+                Girar o carro
+              </button>
+            )}
+          </div>
           {cars.length > 1 && (
             <fieldset className="keys">
               <legend>Veja a avenida na cor de um carro do pátio</legend>

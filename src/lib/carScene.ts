@@ -15,6 +15,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  PointLight,
   Scene,
   SRGBColorSpace,
   Vector3,
@@ -34,6 +35,11 @@ export type CarScene = {
   setPaint: (hex: string) => void;
   setPointer: (x: number) => void;
   setVisible: (visible: boolean) => void;
+  /** Turns the car by hand; on release it springs back to the hero angle. */
+  drag: (radians: number) => void;
+  release: (velocity: number) => void;
+  /** A push from a tap or an arrow key: the car swings and springs back. */
+  nudge: (velocity: number) => void;
   dispose: () => void;
 };
 
@@ -108,7 +114,7 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("3d") });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2));
 
   const scene = new Scene();
   scene.environment = duskEnvironment(renderer);
@@ -121,6 +127,10 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   const rim = new DirectionalLight("#ffc98a", 4);
   rim.position.set(5, 4, -7);
   scene.add(rim);
+
+  // Sodium street lamp overhead: it passes along the body as the car drives under the row of lamps.
+  const sodium = new PointLight("#ff9f45", 0, 7, 2);
+  scene.add(sodium);
 
   const camera = new PerspectiveCamera(18, 2, 0.5, 60);
   camera.position.set(0, 1.2, 8.6);
@@ -136,6 +146,21 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   car.add(inner);
 
   const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: 0.2, roughness: 0.3, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.04 });
+  // New paint is laid nose to tail: a soft edge moves along the body, the old colour stays behind it.
+  const sweep = { uOld: { value: new Color(opts.paint) }, uSweep: { value: 1 } };
+  paint.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, sweep);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSweepZ;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSweepZ = position.z;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vSweepZ;\nuniform vec3 uOld;\nuniform float uSweep;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float sweepEdge = mix(1.25, -1.25, uSweep);
+        float sweepNew = smoothstep(sweepEdge - 0.08, sweepEdge + 0.08, vSweepZ);
+        diffuseColor.rgb = mix(uOld, diffuseColor.rgb, sweepNew) + vec3(0.18) * (1.0 - abs(sweepNew * 2.0 - 1.0)) * step(uSweep, 0.999);`,
+      );
+  };
   const plate = new MeshStandardMaterial({ map: plateTexture(), roughness: 0.5 });
   const wheels: Object3D[] = [];
   body.traverse((o) => {
@@ -144,6 +169,10 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     if (!mesh.isMesh) return;
     const mat = mesh.material as MeshStandardMaterial;
     if (mat.name === "Paint") mesh.material = paint;
+    else if (mat.name === "Tire") {
+      mat.roughness = 0.92; // rubber: no shine, only a faint sheen on the shoulder
+      mat.metalness = 0;
+    }
     else if (mat.name === "Rim") mat.side = DoubleSide;
     else if (mat.name === "Glass") {
       // Tinted glass acts as a dim mirror of the dusk sky and the lamps.
@@ -174,15 +203,24 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   let target = { ...opts.pose };
   let pointer = 0;
   const now = { ...opts.pose, pointer: 0, pitch: 0 };
-  const wanted = new Color(opts.paint);
+  // Hand spin and suspension are damped springs, so a release overshoots a little and settles.
+  const spin = { x: 0, v: 0, held: false };
+  const bounce = { x: 0, v: 0 };
+  let sweepT = 1;
   let visible = true;
   let raf = 0;
   let last = 0;
   let dead = false;
 
   const apply = () => {
-    car.rotation.y = now.yaw + now.pointer * 0.09;
-    inner.rotation.x = now.pitch;
+    car.rotation.y = now.yaw + now.pointer * 0.09 + spin.x;
+    inner.rotation.x = now.pitch + bounce.x * 0.6;
+    inner.position.y = -Math.abs(bounce.x) * 0.5;
+    // Lamps every 9 m; the light rides over the roof and fades out between them.
+    const lamp = ((((now.travel * 0.9) % 9) + 9) % 9) - 4.5;
+    sodium.position.set(-lamp * 1.2, 2.6, 0.6);
+    sodium.intensity = 14 * Math.max(0, 1 - Math.abs(lamp) / 3.2) * Math.min(1, now.travel);
+    sweep.uSweep.value = sweepT;
     for (const w of wheels) w.rotation.x = now.travel / WHEEL_RADIUS;
     renderer.render(scene, camera);
   };
@@ -199,14 +237,27 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     // The nose lifts a little while the car gains speed and dips when it brakes.
     const pitch = Math.max(-0.018, Math.min(0.018, -step * 0.012));
     now.pitch += (pitch - now.pitch) * k;
-    paint.color.lerp(wanted, opts.still ? 1 : 1 - Math.exp(-dt * 7));
+    if (!spin.held) {
+      const before = spin.v;
+      spin.v += (-70 * spin.x - 7 * spin.v) * dt;
+      spin.x += spin.v * dt;
+      // When the swing turns round, the body leans on its springs.
+      if (Math.sign(before) !== Math.sign(spin.v) && Math.abs(before) > 0.4) bounce.v += 0.06 * Math.sign(before);
+      if (opts.still) spin.x = spin.v = 0;
+    }
+    bounce.v += (-160 * bounce.x - 9 * bounce.v) * dt;
+    bounce.x += bounce.v * dt;
+    sweepT = opts.still ? 1 : Math.min(1, sweepT + dt / 0.9);
     apply();
     const settled =
       Math.abs(step) < 0.002 &&
       Math.abs(target.yaw - now.yaw) < 0.0005 &&
       Math.abs(pointer - now.pointer) < 0.002 &&
       Math.abs(now.pitch) < 0.0002 &&
-      Math.abs(wanted.r - paint.color.r) + Math.abs(wanted.g - paint.color.g) + Math.abs(wanted.b - paint.color.b) < 0.002;
+      !spin.held &&
+      Math.abs(spin.x) + Math.abs(spin.v) < 0.0005 &&
+      Math.abs(bounce.x) + Math.abs(bounce.v) < 0.0002 &&
+      sweepT >= 1;
     if (settled) last = 0;
     else wake();
   };
@@ -238,7 +289,28 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
       wake();
     },
     setPaint: (hex) => {
-      wanted.set(hex);
+      if (paint.color.getHexString() === new Color(hex).getHexString()) return;
+      // Start from whatever the visitor sees now, even mid-sweep.
+      sweep.uOld.value.copy(sweepT < 0.5 ? sweep.uOld.value : paint.color);
+      paint.color.set(hex);
+      sweepT = 0;
+      wake();
+    },
+    drag: (r) => {
+      spin.held = true;
+      spin.x = r;
+      spin.v = 0;
+      wake();
+    },
+    release: (v) => {
+      spin.held = false;
+      spin.x = ((((spin.x + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI; // the short way home
+      spin.v = Math.max(-12, Math.min(12, v));
+      bounce.v += 0.04;
+      wake();
+    },
+    nudge: (v) => {
+      spin.v += v;
       wake();
     },
     setPointer: (x) => {

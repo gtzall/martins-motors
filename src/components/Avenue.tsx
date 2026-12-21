@@ -4,7 +4,7 @@ import { canRun3D, prefersStill, useCarDrag } from "../lib/carControl";
 import type { CarPose, CarScene } from "../lib/carScene";
 import { paintHex, paintVars, strongestPaint } from "../lib/paint";
 import { usePaint } from "../lib/usePaint";
-import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
+import { carName, isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 import { Skyline } from "./Skyline";
 import { factRows, Sticker } from "./Sticker";
 import { TurnButton } from "./TurnButton";
@@ -152,6 +152,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
               model={shown.modelo}
               cor={shown.cor}
               status={shown.status}
+              askFor={carName(shown)}
               rows={factRows(shown)}
               price={shown.preco}
               photo={

@@ -9,6 +9,8 @@ export type Appraisal = {
   cambio: string;
   objetivo: "Vender" | "Trocar";
   obs: string;
+  /** The car of the shop the visitor wants, when trading for one. */
+  por?: string;
 };
 
 export const EMPTY_APPRAISAL: Appraisal = { nome: "", marca: "", modelo: "", ano: "", km: "", cor: "", combustivel: "Flex", cambio: "Manual", objetivo: "Vender", obs: "" };
@@ -27,7 +29,7 @@ export function validateAppraisal(f: Appraisal, thisYear = new Date().getFullYea
 
 export function appraisalMessage(f: Appraisal) {
   return [
-    `Olá! Quero ${f.objetivo === "Trocar" ? "dar meu carro na troca" : "vender meu carro"}.`,
+    `Olá! Quero ${f.objetivo === "Trocar" ? `dar meu carro na troca${f.por ? ` pelo ${f.por}` : ""}` : "vender meu carro"}.`,
     `Nome: ${f.nome.trim()}`,
     `Carro: ${f.marca.trim()} ${f.modelo.trim()} ${f.ano}`,
     f.km && `Km: ${Number(f.km).toLocaleString("pt-BR")}`,

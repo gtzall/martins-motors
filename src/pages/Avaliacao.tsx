@@ -3,12 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import { IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
 import { factRows, Sticker } from "../components/Sticker";
+import { useVehicles } from "../lib/api";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, type AppraisalErrors } from "../lib/appraisal";
 import { PAINT_NAMES } from "../lib/paint";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
-import { CAMBIOS, COMBUSTIVEIS } from "../lib/vehicle";
+import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
 
 export default function Avaliacao() {
   useMeta("Avalie seu carro", "Mande os dados do seu carro para a MM Martins avaliar, para venda ou troca. A mensagem sai pronta no WhatsApp.", "/avaliacao");
@@ -28,7 +29,10 @@ export default function Avaliacao() {
     if (errors[k]) setErrors({ ...errors, [k]: validateAppraisal(next)[k] });
   };
 
-  const url = whatsappUrl(appraisalMessage(f));
+  const { vehicles } = useVehicles();
+  const wanted = vehicles?.find((v) => v.id === params.get("por") && v.status !== "vendido");
+  const message = appraisalMessage({ ...f, por: wanted && carName(wanted) });
+  const url = whatsappUrl(message);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const found = validateAppraisal(f);
@@ -80,7 +84,7 @@ export default function Avaliacao() {
               {(["Vender", "Trocar"] as const).map((o) => (
                 <label key={o} className="check">
                   <input type="radio" name="objetivo" checked={f.objetivo === o} onChange={() => set("objetivo", o)} />
-                  <span>{o === "Vender" ? "Vender o carro" : "Dar na troca"}</span>
+                  <span>{o === "Vender" ? "Vender o carro" : wanted ? `Dar na troca pelo ${carName(wanted)}` : "Dar na troca"}</span>
                 </label>
               ))}
             </div>
@@ -121,7 +125,7 @@ export default function Avaliacao() {
                   type="button"
                   className="linkish"
                   onClick={() =>
-                    navigator.clipboard.writeText(appraisalMessage(f)).then(
+                    navigator.clipboard.writeText(message).then(
                       () => setCopied(true),
                       () => setCopied(false),
                     )

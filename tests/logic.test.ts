@@ -101,6 +101,8 @@ describe("appraisal", () => {
     expect(appraisalMessage({ ...ok, objetivo: "Trocar" })).toBe(
       "Olá! Quero dar meu carro na troca.\nNome: Teste\nCarro: Fiat Uno 2014\nKm: 90.000\nCor: Prata\nCombustível: Flex. Câmbio: Manual.\nPosso mandar as fotos por aqui.",
     );
+    expect(appraisalMessage({ ...ok, objetivo: "Trocar", por: "Toyota Corolla 2009" })).toMatch(/^Olá! Quero dar meu carro na troca pelo Toyota Corolla 2009\./);
+    expect(appraisalMessage({ ...ok, por: "Toyota Corolla 2009" })).toMatch(/^Olá! Quero vender meu carro\./);
   });
 });
 

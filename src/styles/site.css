@@ -455,7 +455,7 @@
   gap: 0 1rem;
   padding: 0.8rem 1.2rem 0.5rem;
 }
-.sticker__price span {
+.sticker__price > span {
   color: var(--ink-2);
 }
 .sticker__price strong {
@@ -661,7 +661,7 @@
 
 /* ---------- Vehicle ---------- */
 .crumbs {
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.3rem;
 }
 .crumbs a {
   display: inline-block;
@@ -675,28 +675,101 @@
 /* The sticker sits on the glass: it overlaps the photo. */
 .vd__sticker {
   z-index: 2;
-  margin: clamp(1.5rem, 4vw, 4rem) 0 0 -3.5rem;
+  margin: clamp(0.8rem, 1.6vw, 1.6rem) 0 0 -3.5rem;
   transform: rotate(-0.6deg);
 }
-.vd__sticker .sticker__model {
-  font-size: clamp(2.5rem, 4.9vw, 5rem);
+.vd__sticker {
+  display: flex;
+  flex-direction: column;
 }
-.vd__photo-skeleton {
-  height: min(82dvh, 860px);
+.vd__sticker .sticker__head {
+  order: -2;
+}
+/* The price comes first, then what the car is. */
+.vd__sticker .sticker__price {
+  order: -1;
+  align-items: center;
+  padding-block: 0.7rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+.vd__sticker .sticker__title {
+  padding-block: 0.75rem 0.85rem;
+}
+.vd__sticker .sticker__model {
+  font-size: clamp(2.3rem, 3.9vw, 4rem);
+}
+.vd__sticker .facts :is(th, td) {
+  padding-block: 0.36rem;
+}
+.vd__sticker .sticker__foot {
+  padding-top: 0.9rem;
+}
+.vd__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.1rem;
+}
+.similar {
+  padding-top: clamp(2.5rem, 6vw, 5rem);
+}
+.similar h2 {
+  margin-bottom: 1.2rem;
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+}
+.vehicle {
+  padding-top: calc(var(--nav-h) + clamp(0.4rem, 1.4vw, 1.2rem));
+}
+.vd__photo-skeleton,
+.gallery__main {
+  height: min(calc(100dvh - var(--nav-h) - 170px), 860px);
+  min-height: 420px;
+}
+.vd__photo-skeleton,
+.gallery__main,
+.gallery {
+  min-width: 0;
 }
 .gallery__main {
   position: relative;
-  height: min(82dvh, 860px);
   overflow: hidden;
   border-radius: 12px;
   background: #0f151a;
-  touch-action: pan-y;
 }
-.gallery__main img {
-  width: 100%;
+/* The shop's photos are upright: whole ones stand side by side, and the next one shows there is more. */
+.strip {
+  display: flex;
+  gap: 6px;
   height: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  outline-offset: -4px;
+}
+.strip__slide {
+  position: relative;
+  flex: none;
+  height: 100%;
+  margin: 0;
+  scroll-snap-align: start;
+  cursor: zoom-in;
+}
+.strip__slide img {
+  width: auto;
+  max-width: 88vw;
+  height: 100%;
+  aspect-ratio: auto 3 / 4;
   object-fit: cover;
-  object-position: 50% 62%;
+}
+.strip--one {
+  justify-content: center;
+}
+.strip--one .strip__slide.is-illustrative {
+  width: 100%;
+}
+.strip--one .strip__slide.is-illustrative img {
+  margin-inline: auto;
 }
 .gallery__main--empty {
   display: grid;
@@ -739,6 +812,7 @@
   position: absolute;
   left: 0.8rem;
   bottom: 0.8rem;
+  z-index: 1;
 }
 .gallery__thumbs {
   display: flex;
@@ -746,6 +820,7 @@
   margin-top: 0.6rem;
   padding: 4px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 .gallery__thumbs button {
   flex: none;
@@ -814,11 +889,12 @@
     transform: none;
   }
   .vd .gallery__thumbs {
-    padding-bottom: 2.2rem;
+    padding-bottom: 1rem;
   }
   .gallery__main,
   .vd__photo-skeleton {
-    height: min(112vw, 72dvh);
+    height: min(112vw, 58dvh);
+    min-height: 300px;
     margin-inline: calc(var(--pad) * -1);
     border-radius: 0;
   }
@@ -848,6 +924,18 @@
 }
 
 /* ---------- Lightbox ---------- */
+.strip--full {
+  gap: 0;
+}
+.strip--full .strip__slide {
+  width: 100%;
+  cursor: default;
+}
+.lightbox .gallery__thumbs {
+  justify-content: safe center;
+  margin: 0;
+  padding: 10px var(--pad);
+}
 .lightbox {
   position: fixed;
   inset: 0;
@@ -873,17 +961,17 @@
 }
 .lightbox__stage {
   position: relative;
-  display: grid;
-  place-items: center;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
-  touch-action: pan-y;
   user-select: none;
 }
-.lightbox__stage img {
-  /* Out of the grid: a percentage height in an auto row falls back to the photo's own height and crops it. */
+.lightbox__stage .strip {
   position: absolute;
   inset: 0;
+}
+.lightbox__stage img {
+  max-width: none;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1279,7 +1367,7 @@
   line-height: 1.35;
   text-align: center;
 }
-.gallery__main.is-illustrative {
+.strip__slide.is-illustrative {
   padding-bottom: 4.4rem;
 }
 .gallery__main .illustrative {
@@ -1290,6 +1378,11 @@
   padding: 0 1rem 0 9rem;
   font-size: 1rem;
   text-align: right;
+}
+@media (min-width: 1021px) {
+  .gallery__main .illustrative {
+    padding-right: 4.5rem; /* clear of the sticker lying on the photo */
+  }
 }
 .ptable td.ptable__empty {
   padding: 1.4rem 0.5rem;

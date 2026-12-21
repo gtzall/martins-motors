@@ -3,19 +3,24 @@ import { FinanceSim } from "../components/FinanceSim";
 import { Gallery } from "../components/Gallery";
 import { IconWhatsApp } from "../components/Icons";
 import { factRows, Sticker } from "../components/Sticker";
-import { LoadError } from "../components/VehicleCard";
+import { CompareCheck, FavButton } from "../components/SaveButtons";
+import { ShareButton } from "../components/ShareButton";
+import { CarCard, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
+import { similarCars } from "../lib/filters";
 import { formatKm, formatPrice } from "../lib/format";
-import { BUSINESS, whatsappUrl } from "../lib/site";
+import { useSaved } from "../lib/saved";
+import { BUSINESS, interestUrl } from "../lib/site";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
-import { idFromParam, vehiclePath, vehicleTitle } from "../lib/vehicle";
+import { carName, idFromParam, vehiclePath, vehicleTitle } from "../lib/vehicle";
 
 export default function Veiculo() {
   const { slug } = useParams();
   const { vehicles, error, retry } = useVehicles();
   const v = vehicles?.find((x) => x.id === idFromParam(slug));
   const name = v ? `${vehicleTitle(v)} ${v.versao} ${v.ano}`.replace(/\s+/g, " ") : "Veículo";
+  const comparing = useSaved().compare.filter((id) => vehicles?.some((x) => x.id === id)).length;
   usePaint(v?.cor);
 
   useMeta(
@@ -58,9 +63,7 @@ export default function Veiculo() {
     );
 
   const sold = v.status === "vendido";
-  const message = sold
-    ? `Olá! Vi no site que o ${name} foi vendido. Vocês têm algum parecido?`
-    : `Olá! Tenho interesse no ${name} (${formatPrice(v.preco)}) que vi no site. Ele ainda está disponível?`;
+  const similar = similarCars(v, vehicles);
 
   return (
     <article className="page wrap vehicle">
@@ -72,18 +75,26 @@ export default function Veiculo() {
 
       <div className="vd">
         <Gallery key={v.id} images={v.imagens} title={name} />
-        <Sticker className="vd__sticker" titleAs="h1" brand={v.marca} model={v.modelo} cor={v.cor} status={v.status} rows={factRows(v, [["Portas", String(v.portas)]])} price={v.preco}>
+        <Sticker className="vd__sticker" titleAs="h1" brand={v.marca} model={v.modelo} cor={v.cor} status={v.status} askFor={carName(v)} rows={factRows(v, [["Portas", String(v.portas)]])} price={v.preco}>
           <div className="sticker__foot">
-            <a className="btn btn--ink" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn--ink" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
               <IconWhatsApp /> {sold ? "Perguntar por um parecido" : "Tenho interesse neste carro"}
             </a>
-            <p className="hint">
-              Vai dar um carro na troca?{" "}
-              <Link className="link" to="/avaliacao?objetivo=trocar">
-                Mande os dados dele
+            {!sold && (
+              <Link className="btn btn--line" to={`/avaliacao?objetivo=trocar&por=${v.id}`}>
+                Avaliar meu usado na troca
               </Link>
-              .
-            </p>
+            )}
+            <div className="vd__tools">
+              <FavButton v={v} text />
+              <CompareCheck v={v} />
+              <ShareButton title={name} />
+            </div>
+            {comparing > 1 && (
+              <Link className="link" to="/comparar">
+                Ver os {comparing} carros lado a lado
+              </Link>
+            )}
           </div>
         </Sticker>
       </div>
@@ -112,10 +123,21 @@ export default function Veiculo() {
         </section>
       )}
 
+      {similar.length > 0 && (
+        <section className="similar" aria-labelledby="parecidos">
+          <h2 id="parecidos">{sold ? "Este já foi. Estes estão no pátio" : "Outros carros do pátio"}</h2>
+          <ul className="stock">
+            {similar.map((x) => (
+              <CarCard key={x.id} v={x} as="h3" />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="buybar">
-        <strong className="tnum">{v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</strong>
-        <a className="btn" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
-          <IconWhatsApp /> Chamar a loja
+        <strong className="tnum">{v.preco > 0 ? formatPrice(v.preco) : "Preço: consultar"}</strong>
+        <a className="btn" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
+          <IconWhatsApp /> WhatsApp
         </a>
       </div>
     </article>

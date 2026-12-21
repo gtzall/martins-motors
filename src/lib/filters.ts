@@ -73,6 +73,16 @@ export function matchesText(v: Vehicle, q: string) {
   return fold(q).split(/\s+/).every((word) => text.includes(word));
 }
 
+/** Cars for sale closest to this one: price weighs most, then gearbox, brand and fuel. */
+export function similarCars(car: Vehicle, all: Vehicle[], n = 3): Vehicle[] {
+  const distance = (v: Vehicle) =>
+    Math.abs(v.preco - car.preco) / Math.max(1, car.preco) + (v.cambio === car.cambio ? 0 : 0.25) + (v.marca === car.marca ? 0 : 0.15) + (v.combustivel === car.combustivel ? 0 : 0.1);
+  return all
+    .filter((v) => v.id !== car.id && v.status !== "vendido")
+    .sort((a, b) => distance(a) - distance(b))
+    .slice(0, n);
+}
+
 export function applyFilters(vehicles: Vehicle[], f: Filters, favs: string[] = []): Vehicle[] {
   const out = vehicles.filter(
     (v) =>

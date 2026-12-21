@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { IconSearch, IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
 import { Roll } from "../components/Roll";
-import { LoadError, RowSkeletons, StockRow } from "../components/VehicleCard";
+import { CompareTray } from "../components/CompareTray";
+import { CarCard, CarSkeletons, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
@@ -11,6 +13,7 @@ import { useSaved } from "../lib/saved";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const WANTED = "Olá! Não achei no site o carro que procuro. Estou atrás de: ";
 type ListKey = "marca" | "combustivel" | "cambio";
 
 /** Commits only a full four digit year, so typing 2012 does not filter by 2, 20 and 201. */
@@ -52,6 +55,7 @@ export default function Estoque() {
   );
   const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters, favs) : []), [vehicles, filters, favs]);
   const count = activeFilterCount(filters);
+  const noFavs = filters.favoritos && favs.length === 0;
   const list = useRef<HTMLUListElement>(null);
   useFlip(list, result.map((v) => v.id).join());
 
@@ -76,7 +80,7 @@ export default function Estoque() {
     );
 
   return (
-    <div className="page wrap">
+    <div className="page page--shop wrap">
       <h1 className="page-title">Estoque</h1>
 
       <div className="filters paper">
@@ -85,6 +89,20 @@ export default function Estoque() {
             {vehicles ? <Roll text={result.length === 1 ? "1 carro" : `${result.length} carros`} /> : error ? "Sem resposta" : "Carregando"}
             {count > 0 && vehicles ? ` de ${vehicles.length}` : ""}
           </p>
+          {count > 0 && (
+            <button type="button" className="linkish filters__clear" onClick={clear}>
+              {count === 1 ? "Limpar o filtro" : `Limpar os ${count} filtros`}
+            </button>
+          )}
+          <label className="filters__search">
+            <span className="sr-only">Buscar por texto</span>
+            <IconSearch size={18} />
+            <input className="input" type="search" enterKeyHint="search" maxLength={60} placeholder="Marca, modelo, ano ou cor" value={filters.q} onChange={(e) => update({ q: e.target.value })} />
+          </label>
+          <label className="check filters__favs">
+            <input type="checkbox" checked={filters.favoritos} onChange={() => update({ favoritos: !filters.favoritos })} />
+            <span>Só favoritos</span>
+          </label>
           <button type="button" className="btn btn--line btn--small filters__toggle" aria-expanded={open} aria-controls="filtros" onClick={() => setOpen((o) => !o)}>
             Filtrar{count ? ` (${count})` : ""}
           </button>
@@ -117,42 +135,44 @@ export default function Estoque() {
               <YearInput label="Ano final" placeholder="até" value={filters.anoMax} onChange={(v) => update({ anoMax: v })} />
             </span>
           </div>
-          {count > 0 && (
-            <div className="lines__row lines__row--end">
-              <button type="button" className="linkish" onClick={clear}>
-                {count === 1 ? "Limpar o filtro" : `Limpar os ${count} filtros`}
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
       <section className="results" aria-label="Resultados" aria-busy={!vehicles && !error}>
         {error && <LoadError message={error} retry={retry} />}
-        {!vehicles && !error && <RowSkeletons />}
+        {!vehicles && !error && <CarSkeletons />}
         {vehicles && result.length === 0 && (
           <div className="state">
-            <h2>{vehicles.length ? "Nenhum carro passa por esses filtros." : "O pátio está vazio no momento."}</h2>
-            <p>{vehicles.length ? "Tire um filtro, ou conte o que procura: a loja pode ter algo chegando." : "Conte o que procura e pergunte o que está chegando."}</p>
+            <h2>{!vehicles.length ? "O pátio está vazio no momento." : noFavs ? "Você ainda não salvou nenhum carro." : "Nenhum carro passa por esses filtros."}</h2>
+            <p>{!vehicles.length ? "Conte o que procura e pergunte o que está chegando." : noFavs ? "Toque no coração da foto e o carro fica guardado aqui, neste aparelho." : "Tire um filtro, ou conte o que procura: a loja pode ter algo chegando."}</p>
             <div className="state__actions">
               {count > 0 && (
                 <button type="button" className="btn btn--ink" onClick={clear}>
-                  Limpar filtros
+                  Ver todos os carros
                 </button>
               )}
-              <a className="link" href={whatsappUrl("Olá! Não achei no site o carro que procuro. Estou atrás de: ")} target="_blank" rel="noopener noreferrer">
+              <a className="link" href={whatsappUrl(WANTED)} target="_blank" rel="noopener noreferrer">
                 Contar no WhatsApp {BUSINESS.phoneDisplay}
               </a>
             </div>
           </div>
         )}
-        {result.length > 0 && (
-          <ul ref={list} className="stock">
+        {vehicles && (
+          <ul ref={list} className="stock" aria-hidden={result.length === 0}>
             {result.map((v) => (
-              <StockRow key={v.id} v={v} />
+              <CarCard key={v.id} v={v} />
             ))}
+            {result.length > 0 && (
+              <li className="wanted">
+                <p>Não achou o seu? Conte o que procura.</p>
+                <a className="btn" href={whatsappUrl(WANTED)} target="_blank" rel="noopener noreferrer">
+                  <IconWhatsApp /> Pedir pelo WhatsApp
+                </a>
+              </li>
+            )}
           </ul>
         )}
+        {vehicles && <CompareTray vehicles={vehicles} />}
       </section>
     </div>
   );

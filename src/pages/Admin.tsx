@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { IconPlus, IconTrash, IconUpload, IconChevron } from "../components/Icons";
 import { Logo } from "../components/Logo";
 import { MoneyInput } from "../components/MoneyInput";
-import { StockRow } from "../components/VehicleCard";
+import { CarCard } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
 import { PAINT_NAMES } from "../lib/paint";
 import { useMeta } from "../lib/useMeta";
@@ -478,8 +478,8 @@ function Editor({
       </section>
 
       <aside className="admin__preview" aria-label="Prévia do card">
-        <p className="label">Prévia da linha no estoque</p>
-        <StockRow v={v} preview />
+        <p className="label">Prévia do anúncio no estoque</p>
+        <CarCard v={v} preview />
       </aside>
     </div>
   );

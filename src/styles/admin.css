@@ -195,18 +195,8 @@
   gap: 0.5rem;
   order: -1;
 }
-.admin__preview .row {
-  grid-template-columns: 170px minmax(0, 1fr) auto;
-  padding-right: 1.25rem;
-}
-.admin__preview .row h2 {
-  font-size: 1.9rem;
-}
-.admin__preview .row__specs {
-  display: none;
-}
-.admin__preview .row__photo {
-  grid-row: auto;
+.admin__preview .car {
+  max-width: 440px;
 }
 .photos {
   list-style: none;

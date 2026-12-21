@@ -1,0 +1,475 @@
+/* ---------- Car cards ---------- */
+.page--shop {
+  padding-top: calc(var(--nav-h) + clamp(1.1rem, 2.6vw, 2.2rem));
+}
+.page--shop .page-title {
+  margin-bottom: clamp(0.9rem, 1.8vw, 1.5rem);
+  font-size: clamp(2.3rem, 5.6vw, 5rem);
+}
+.stock {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: clamp(0.9rem, 1.4vw, 1.4rem);
+}
+.car {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: translate 0.35s var(--ease), box-shadow 0.35s;
+}
+/* Most of the shop's photos are upright, so the window stays close to square. */
+.car__photo {
+  position: relative;
+  aspect-ratio: 10 / 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: #dde3e7;
+  color: var(--ink-2);
+}
+.car__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 58%;
+  transition: transform 0.8s var(--ease);
+}
+.car__photo.is-illustrative img {
+  height: calc(100% - 1.6rem);
+}
+.car__status {
+  position: absolute;
+  left: 0;
+  top: 0.9rem;
+  padding: 0.25rem 0.8rem;
+  background: var(--alert);
+  color: var(--white);
+}
+.car__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.95rem 1.15rem 0.45rem;
+  /* The paint floods in from below the photo. */
+  background: linear-gradient(var(--paint), var(--paint)) 0 0 / 100% 0% no-repeat;
+  transition: background-size 0.45s var(--ease), color 0.25s;
+}
+.car__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.2rem 0.8rem;
+}
+.car__head :is(h2, h3) {
+  font-size: 1.75rem;
+  font-variation-settings: "wdth" 122;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.car__brand {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 1rem;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+.car__price {
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 114;
+  font-size: 1.5rem;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.car__version {
+  margin-top: -0.35rem;
+  color: var(--ink-2);
+}
+.car__link {
+  text-decoration: none;
+}
+.car__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.car__link:focus-visible {
+  outline: none;
+}
+.car:has(.car__link:focus-visible) {
+  outline: 4px solid var(--amber);
+  outline-offset: 2px;
+}
+.car__specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+.car__specs div {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: baseline;
+  padding-block: 0.32rem;
+  border-top: 1px solid rgb(127 145 158 / 0.4);
+}
+.car__specs div:nth-child(even) {
+  grid-template-columns: 2.3rem 1fr;
+}
+.car__specs dt {
+  color: var(--ink-2);
+}
+.car__specs dd {
+  font-weight: 620;
+}
+/* Above the link that covers the card. */
+.ask,
+.compare-check {
+  position: relative;
+  z-index: 1;
+}
+.ask {
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.compare-check {
+  align-self: start;
+  margin-top: auto;
+}
+.compare-check.is-full {
+  color: var(--ink-2);
+  cursor: default;
+}
+.fav {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(18 23 28 / 0.78);
+  color: var(--light);
+  cursor: pointer;
+}
+:is(.fav, .tool) svg {
+  transition: scale 0.4s cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+.fav[aria-pressed="true"] {
+  color: var(--amber);
+}
+:is(.fav, .tool)[aria-pressed="true"] svg {
+  scale: 1.14;
+}
+:is(.fav, .tool):active svg {
+  scale: 0.8;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 620;
+  cursor: pointer;
+}
+.tool:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.car--sold .car__photo img {
+  filter: grayscale(1);
+}
+.car--sold .car__price {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+@media (hover: hover) {
+  .car:has(.car__link):hover {
+    translate: 0 -5px;
+    box-shadow: 0 18px 30px -12px rgb(6 10 14 / 0.7);
+  }
+  .car:has(.car__link):hover .car__body {
+    background-size: 100% 100%;
+    color: var(--on-paint);
+  }
+  .car:has(.car__link):hover :is(dt, .car__version, .compare-check) {
+    color: inherit;
+  }
+  .car:has(.car__link):hover .car__photo:not(.is-illustrative) img {
+    transform: scale(1.035);
+  }
+}
+/* The free slot after the last car. */
+.wanted {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 1rem;
+  min-height: 210px;
+  padding: 1.15rem;
+  border: 3px dashed rgb(243 247 249 / 0.4);
+  border-radius: 12px;
+}
+.wanted p {
+  max-width: 14ch;
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 118;
+  font-size: 1.6rem;
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Filter bar ---------- */
+.filters__search {
+  position: relative;
+  flex: 0 1 24rem;
+  margin-left: auto;
+}
+.filters__clear {
+  min-height: 44px;
+}
+.filters__search svg {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.filters__search .input {
+  padding-left: 2.4rem;
+}
+.filters__favs {
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .filters__search {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .filters .filters__count {
+    width: auto;
+  }
+  .filters__favs {
+    margin-left: auto;
+  }
+  .filters__clear {
+    order: 5;
+  }
+}
+
+/* ---------- Compare ---------- */
+.tray {
+  position: sticky;
+  bottom: 0.7rem;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  border-radius: 8px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px rgb(243 247 249 / 0.25), 0 14px 30px rgb(6 10 14 / 0.6);
+  animation: tray-in 0.4s var(--ease);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
+.tray ul {
+  display: flex;
+  gap: 0.5rem;
+  margin-right: auto;
+}
+.tray li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 4px;
+  background: rgb(243 247 249 / 0.12);
+  overflow: hidden;
+}
+.tray img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+}
+.tray li button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tray .linkish {
+  min-height: 44px;
+}
+/* On phones the tray keeps to one line; cars leave through their own card. */
+@media (max-width: 560px) {
+  .tray li :is(span, button),
+  .tray > .linkish {
+    display: none;
+  }
+}
+.versus {
+  overflow: hidden;
+}
+.versus__row {
+  display: grid;
+  grid-template-columns: 11rem repeat(var(--n), minmax(0, 1fr));
+  gap: 0 1.4rem;
+  padding: 0.75rem clamp(0.9rem, 2.4vw, 2rem);
+  border-top: 1px solid var(--rule);
+}
+.versus__row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 620;
+}
+.versus__row > .versus__label {
+  font-weight: 430;
+  color: var(--ink-2);
+}
+.versus__row small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 430;
+  color: var(--ink-2);
+}
+.versus__row--head {
+  padding-top: clamp(0.9rem, 2.4vw, 2rem);
+  border-top: 0;
+}
+.versus__car,
+.versus__act {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.3rem;
+}
+.versus__car a {
+  width: 100%;
+}
+.versus__car strong {
+  display: block;
+  margin-top: 0.6rem;
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 118;
+  font-size: clamp(1rem, 2.2vw, 1.9rem);
+  font-weight: 780;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.versus__car .linkish {
+  min-height: 44px;
+}
+.versus__photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.versus__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 58%;
+}
+.versus__price {
+  font-family: var(--font-wide);
+  font-size: clamp(1.05rem, 2vw, 1.7rem);
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+.marked {
+  padding: 0.05em 0.3em;
+  margin-left: -0.3em;
+  background: linear-gradient(var(--amber), var(--amber)) 0 60% / 100% 78% no-repeat;
+  animation: mark 0.6s var(--ease) 0.2s backwards;
+}
+@keyframes mark {
+  from {
+    background-size: 0% 78%;
+  }
+}
+.versus__add {
+  margin-top: 2rem;
+}
+.versus__add h2 {
+  font-size: 1.4rem;
+}
+.versus__add ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+.versus__add button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0 1rem 0 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(243 247 249 / 0.12);
+  text-align: left;
+  cursor: pointer;
+}
+.versus__add button:hover {
+  background: rgb(243 247 249 / 0.22);
+}
+.versus__add img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+.versus__add strong {
+  display: block;
+}
+@media (max-width: 760px) {
+  .versus__row {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 0.1rem 0.8rem;
+    font-size: 0.97rem;
+  }
+  .versus__row > .versus__label {
+    grid-column: 1 / -1;
+    font-size: 0.9rem;
+  }
+  .versus__car strong {
+    font-size: 0.95rem;
+    font-variation-settings: "wdth" 100;
+    letter-spacing: -0.02em;
+  }
+  .versus__act .btn {
+    padding-inline: 0.5rem;
+    font-size: 0.93rem;
+    text-align: center;
+  }
+}

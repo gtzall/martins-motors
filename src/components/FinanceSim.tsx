@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { simulate } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
-import { vehicleTitle, type Vehicle } from "../lib/vehicle";
+import { carName, type Vehicle } from "../lib/vehicle";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
 import { Roll } from "./Roll";
@@ -15,8 +15,6 @@ const parseRate = (text: string) => {
   const n = Number(text.replace(",", "."));
   return Number.isFinite(n) && n >= 0 ? Math.min(n, 10) : 0;
 };
-
-const carName = (v: Vehicle) => `${vehicleTitle(v)} ${v.ano}`;
 
 /** Financing laid out as a printed table: inputs on ruled lines, one row per term. */
 export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {

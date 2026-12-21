@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Avenue } from "../components/Avenue";
-import { LoadError, RowSkeletons, StockRow } from "../components/VehicleCard";
+import { CompareTray } from "../components/CompareTray";
+import { CarCard, CarSkeletons, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { applyFilters, parseFilters } from "../lib/filters";
 import { BUSINESS } from "../lib/site";
@@ -28,11 +29,11 @@ export default function Home() {
           No pátio hoje
         </h2>
         {error && <LoadError message={error} retry={retry} />}
-        {!vehicles && !error && <RowSkeletons />}
+        {!vehicles && !error && <CarSkeletons />}
         {stock && stock.length > 0 && (
           <ul className="stock">
             {stock.map((v) => (
-              <StockRow key={v.id} v={v} as="h3" />
+              <CarCard key={v.id} v={v} as="h3" />
             ))}
           </ul>
         )}
@@ -41,6 +42,7 @@ export default function Home() {
             <p>Nenhum carro no pátio agora. Chame no {BUSINESS.phoneDisplay} para saber o que está chegando.</p>
           </div>
         )}
+        {stock && <CompareTray vehicles={stock} />}
         <Link to="/estoque" className="link yard__more">
           Filtrar por marca, preço, ano ou câmbio
         </Link>

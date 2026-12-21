@@ -10,6 +10,7 @@ const Veiculo = lazy(() => import("./pages/Veiculo"));
 const Financiamento = lazy(() => import("./pages/Financiamento"));
 const Avaliacao = lazy(() => import("./pages/Avaliacao"));
 const Contato = lazy(() => import("./pages/Contato"));
+const Comparar = lazy(() => import("./pages/Comparar"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
 const Termos = lazy(() => import("./pages/Termos"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="/financiamento" element={<Financiamento />} />
             <Route path="/avaliacao" element={<Avaliacao />} />
             <Route path="/contato" element={<Contato />} />
+            <Route path="/comparar" element={<Comparar />} />
             <Route path="/privacidade" element={<Privacidade />} />
             <Route path="/termos" element={<Termos />} />
             <Route path="/admin" element={<Admin />} />

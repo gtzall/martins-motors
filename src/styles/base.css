@@ -245,7 +245,7 @@ table {
 /* White is kept for the sticker stock: paper, sticker and rows. */
 .paper,
 .sticker,
-.row,
+.car,
 .state {
   background: var(--white);
   color: var(--ink);

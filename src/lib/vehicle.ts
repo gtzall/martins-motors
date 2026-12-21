@@ -39,6 +39,9 @@ export function vehicleTitle(v: Pick<Vehicle, "marca" | "modelo">) {
   return `${v.marca} ${v.modelo}`.trim();
 }
 
+/** Name with year, as visitors read it in messages and links. */
+export const carName = (v: Pick<Vehicle, "marca" | "modelo" | "ano">) => `${vehicleTitle(v)} ${v.ano}`;
+
 export function slugify(text: string) {
   return text
     .normalize("NFD")

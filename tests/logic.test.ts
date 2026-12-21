@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
-import { applyFilters, filtersToParams, parseFilters } from "../src/lib/filters";
+import { applyFilters, filtersToParams, parseFilters, similarCars } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
@@ -140,6 +140,15 @@ describe("search by text", () => {
     expect(find("favoritos=1", ["2", "gone"])).toEqual(["Uno"]);
     expect(find("favoritos=1")).toEqual([]);
     expect(filtersToParams(parseFilters(new URLSearchParams("favoritos=1&q=uno"))).toString()).toBe("q=uno&favoritos=1");
+  });
+});
+
+describe("similar cars", () => {
+  it("offers the closest ones for sale, never the car itself", () => {
+    const stock = seedFromMock();
+    const corolla = stock[0];
+    expect(similarCars(corolla, stock).map((v) => v.modelo)).toEqual(["Freemont", "Spin", "Fox"]);
+    expect(similarCars(corolla, stock.map((v) => ({ ...v, status: "vendido" as const })))).toEqual([]);
   });
 });
 

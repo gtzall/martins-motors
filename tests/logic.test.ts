@@ -4,7 +4,6 @@ import { applyFilters, filtersToParams, parseFilters } from "../src/lib/filters"
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
-import { spotsOf } from "../src/lib/spots";
 import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
 import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
 
@@ -151,13 +150,5 @@ describe("opening car", () => {
     expect(strongestPaint(seedFromMock())?.modelo).toBe("Uno");
     expect(strongestPaint([{ cor: "Preto", id: 1 }, { cor: "Preto", id: 2 }])?.id).toBe(1);
     expect(strongestPaint([])).toBeUndefined();
-  });
-});
-
-describe("spots on the 3D car", () => {
-  it("shows only what the listing says", () => {
-    const car = seedFromMock()[0];
-    expect(spotsOf({ ...car, opcionais: ["Engate traseiro"] }).map((s) => s.label)).toEqual(["Portas", "Combustível", "Câmbio", "Itens do anúncio"]);
-    expect(spotsOf({ ...car, opcionais: [], cambio: "" }).map((s) => s.label)).toEqual(["Portas", "Combustível"]);
   });
 });

@@ -10,8 +10,8 @@ const PAINTS: [key: string, hex: string][] = [
   ["dourado", "#b08d4c"],
   ["preto", "#15181b"],
   ["branco", "#f1f4f5"],
-  ["prata", "#b7c0c6"],
-  ["cinza", "#8a949b"],
+  ["prata", "#8f979d"],
+  ["cinza", "#6d767d"],
   ["vermelho", "#b5171d"],
   ["vinho", "#651526"],
   ["azul", "#1f55a8"],
@@ -35,6 +35,9 @@ export function paintHex(cor: string): string {
   const name = fold(cor);
   return PAINTS.find(([key]) => name.includes(key))?.[1] ?? UNKNOWN;
 }
+
+/** Paints with metal flakes, by hex. */
+export const METALLIC = new Set(["Prata", "Cinza", "Grafite"].map(paintHex));
 
 type RGB = [number, number, number];
 const rgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;

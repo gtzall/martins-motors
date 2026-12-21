@@ -36,6 +36,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
   const drag = useCarDrag(scene);
 
   const cars = vehicles?.filter((v) => v.status !== "vendido").slice(0, 6) ?? [];
+  const forSale = vehicles?.filter((v) => v.status !== "vendido").length ?? 0;
   const shown = cars.find((v) => v.id === pick) ?? strongestPaint(cars);
   const cor = shown?.cor ?? "Verde limão"; // same paint as the poster;
   const firstPaint = useRef(paintHex(cor));
@@ -184,7 +185,12 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
         <div className="avenue__foot wrap">
           <div className="avenue__intro">
             <p className="avenue__lede">Carros usados em Guarulhos. Compra, vende, troca e financia.</p>
-            {!still && <TurnButton turn={(n) => scene.current?.nudge(n)} />}
+            <div className="avenue__go">
+              <Link className="btn" to="/estoque">
+                {forSale > 1 ? `Ver os ${forSale} carros` : "Ver o estoque"}
+              </Link>
+              {!still && <TurnButton turn={(n) => scene.current?.nudge(n)} />}
+            </div>
           </div>
           {cars.length > 1 && (
             <fieldset className="keys">

@@ -28,6 +28,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MM_PATH } from "../components/Logo";
+import { METALLIC } from "./paint";
 
 const MODEL = "/models/hatch.glb";
 const WHEEL_RADIUS = 0.302;
@@ -85,13 +86,13 @@ function duskEnvironment(renderer: WebGLRenderer) {
   };
   add("#4b6475", 0.55, [0, 10, 0], [40, 20, 40], BackSide);
   add("#2a3138", 0.35, [0, -0.6, 0], [40, 0.2, 40]);
-  add("#e99a5a", 1.5, [0, 1.1, -18], [38, 1.6, 0.2]);
+  add("#e99a5a", 0.8, [0, 1.1, -18], [38, 1.6, 0.2]);
   add("#e99a5a", 0.9, [-18, 1.1, 0], [0.2, 1.6, 38]);
   add("#9fb6c4", 2, [0, 4.4, 18], [38, 5, 0.2]);
   add("#dce8ef", 9, [0, 1.5, 17], [38, 0.32, 0.2]); // lit shopfront across the street: the line that draws a dark car
   add("#c7d6df", 2.4, [0, 0.95, 17], [38, 0.7, 0.2]);
   add("#a9c0cd", 2.6, [18, 2.6, 8], [0.2, 2.6, 22]);
-  add("#f7b52c", 7, [0, 5, -12], [15, 1.6, 0.2]);
+  add("#ffdfb4", 2.4, [0, 5, -12], [15, 1.6, 0.2]);
   // What the near flank and side windows mirror while the car is parked: bright sky between dark roofs.
   add("#b9cfdb", 2.6, [-18, 5.2, 5], [0.2, 7, 17]);
   for (const [z, w, h] of [[-2.2, 2.2, 5.4], [0.6, 1.5, 4.2], [2.6, 0.9, 6.6], [4.4, 1.7, 3.8], [6.1, 0.35, 9], [7.8, 2.2, 5], [10.6, 1.6, 6.2]]) add("#16202a", 1, [-17, h / 2, z], [0.2, h, w]);
@@ -130,6 +131,9 @@ function flareTexture() {
   return new CanvasTexture(c);
 }
 
+/** Silver and grey are metallic paints: they show the street darker and clearer than a solid white does. */
+const metalOf = (hex: string) => (METALLIC.has(hex) ? 0.7 : 0.2);
+
 export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: string; pose: CarPose; still: boolean; onLost: () => void }): Promise<CarScene> {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("3d") });
   renderer.toneMapping = NeutralToneMapping;
@@ -138,13 +142,13 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
 
   const scene = new Scene();
   scene.environment = duskEnvironment(renderer);
-  scene.add(new AmbientLight("#b9cfdd", 1.5));
+  scene.add(new AmbientLight("#b9cfdd", 0.85));
   const key = new DirectionalLight("#fff3e4", 3);
   key.position.set(-4, 5, 6);
   scene.add(key);
 
   // Rim light from behind, so roof and pillars part from the road even in black.
-  const rim = new DirectionalLight("#ffc98a", 4);
+  const rim = new DirectionalLight("#ffd9b0", 2);
   rim.position.set(5, 4, -7);
   scene.add(rim);
 
@@ -165,7 +169,7 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   inner.add(body);
   car.add(inner);
 
-  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: 0.2, roughness: 0.3, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: metalOf(opts.paint), roughness: 0.32, ior: 1.7, clearcoat: 1, clearcoatRoughness: 0.03 });
   // New paint is laid nose to tail: a soft edge moves along the body, the old colour stays behind it.
   const sweep = { uOld: { value: new Color(opts.paint) }, uSweep: { value: 1 } };
   paint.onBeforeCompile = (sh) => {
@@ -312,13 +316,15 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     apply();
   };
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
   const onLost = (e: Event) => {
     e.preventDefault();
     opts.onLost();
   };
   canvas.addEventListener("webglcontextlost", onLost);
+  // Shaders are linked off the main thread before the first draw, so the visitor's first scroll never waits for them.
+  await renderer.compileAsync(scene, camera);
   resize();
+  ro.observe(canvas);
 
   return {
     setPose: (p) => {
@@ -330,6 +336,7 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
       // Start from whatever the visitor sees now, even mid-sweep.
       sweep.uOld.value.copy(sweepT < 0.5 ? sweep.uOld.value : paint.color);
       paint.color.set(hex);
+      paint.metalness = metalOf(hex);
       sweepT = 0;
       wake();
     },

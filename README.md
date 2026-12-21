@@ -17,6 +17,7 @@ Site: https://mm-ten-blond.vercel.app
 npm install
 npm run dev        # http://localhost:5182, com a API funcionando
 npm run verify     # typecheck, lint, testes e build
+BROWSER="caminho/do/chromium" node tools/check-hero.mjs http://localhost:5182   # nenhum texto da abertura encosta no carro
 ```
 
 Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (fora do git). Na primeira leitura, o estoque real de `src/mock/vehicleData.js` é importado para o banco.

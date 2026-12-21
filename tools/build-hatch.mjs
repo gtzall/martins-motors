@@ -198,7 +198,7 @@ gapLine((x, y, z) => hyp(0, z - (1.835 - 0.28 * x * x)), (x, y, z) => Math.max(x
 gapLine((x, y, z) => x - (0.655 - 0.0 * y), (x, y, z) => Math.max(z + 1.6, 1.06 - y, y - 1.36)); // hatch sides, upper
 gapLine((x, y, z) => y - 0.575, (x, y, z) => Math.max(z + 1.55, x - 0.66)); // hatch bottom
 gapLine((x, y, z) => x - 0.56, (x, y, z) => Math.max(z + 1.6, 0.575 - y, y - 0.74));
-gapLine((x, y, z) => hyp(z + 0.98, y - 0.79) - 0.062, (x, y, z) => Math.max(0.5 - x, -x)); // fuel flap
+gapLine((x, y, z) => hyp(z + 1.3, y - 0.86) - 0.062, (x, y, z) => Math.max(0.5 - x, -x)); // fuel flap
 gapLine((x, y) => y - 0.62, (x, y, z) => Math.max(1.28 - z, 0.43 - x)); // front bumper to wing
 gapLine((x, y) => y - 0.655, (x, y, z) => Math.max(z + 1.36, 0.58 - x)); // rear bumper to side
 console.log("carved", P.length, F.length);

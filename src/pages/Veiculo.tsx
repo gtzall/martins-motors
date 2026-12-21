@@ -4,6 +4,7 @@ import { Gallery } from "../components/Gallery";
 import { IconWhatsApp } from "../components/Icons";
 import { factRows, Sticker } from "../components/Sticker";
 import { LoadError } from "../components/VehicleCard";
+import { Turntable } from "../components/Turntable";
 import { useVehicles } from "../lib/api";
 import { formatKm, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
@@ -87,6 +88,8 @@ export default function Veiculo() {
           </div>
         </Sticker>
       </div>
+
+      <Turntable key={v.id} v={v} />
 
       {(v.descricao || v.opcionais.length > 0) && (
         <section className="about" aria-labelledby="sobre">

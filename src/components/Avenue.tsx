@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { canRun3D, prefersStill, useCarDrag } from "../lib/carControl";
 import type { CarPose, CarScene } from "../lib/carScene";
 import { paintHex, paintVars, strongestPaint } from "../lib/paint";
 import { usePaint } from "../lib/usePaint";
 import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 import { Skyline } from "./Skyline";
 import { factRows, Sticker } from "./Sticker";
+import { TurnButton } from "./TurnButton";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -17,19 +19,6 @@ const smooth = (a: number, b: number, v: number) => {
 function poseAt(p: number): CarPose {
   const yaw = 0.92 + 0.56 * smooth(0.02, 0.22, p) - 0.86 * smooth(0.5, 0.78, p);
   return { yaw, travel: smooth(0, 0.78, p) * 26 };
-}
-
-// ?3d forces the full version: used for testing and for capturing the poster.
-const forced = () => new URLSearchParams(location.search).has("3d");
-const prefersStill = () => !forced() && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** 3D only when the visitor can afford it: WebGL2, no data saver, a few CPU cores. */
-function canRun3D() {
-  if (forced()) return true;
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  if (nav.connection?.saveData) return false;
-  if ((nav.hardwareConcurrency ?? 4) < 4 || (nav.deviceMemory ?? 8) < 4) return false;
-  return Boolean(document.createElement("canvas").getContext("webgl2"));
 }
 
 const LETTERS = "MARTINS".split("");
@@ -44,29 +33,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
   const [live, setLive] = useState(false);
   const [parked, setParked] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
-  const grab = useRef<{ x: number; t: number; r: number; v: number } | null>(null);
-
-  // Drag turns the car a full circle across the canvas width; the scene springs it back on release.
-  const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (!scene.current || still) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    grab.current = { x: e.clientX, t: e.timeStamp, r: 0, v: 0 };
-  };
-  const onDrag = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const g = grab.current;
-    if (!g || !scene.current) return;
-    const r = ((e.clientX - g.x) / e.currentTarget.clientWidth) * Math.PI * 2;
-    const dt = Math.max(1, e.timeStamp - g.t) / 1000;
-    g.v = g.v * 0.6 + ((r - g.r) / dt) * 0.4;
-    g.r = r;
-    g.t = e.timeStamp;
-    scene.current.drag(r);
-  };
-  const onUp = () => {
-    if (grab.current) scene.current?.release(grab.current.v);
-    grab.current = null;
-  };
-  const turn = (v: number) => scene.current?.nudge(still ? 0 : v);
+  const drag = useCarDrag(scene);
 
   const cars = vehicles?.filter((v) => v.status !== "vendido").slice(0, 6) ?? [];
   const shown = cars.find((v) => v.id === pick) ?? strongestPaint(cars);
@@ -128,6 +95,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
         io.observe(host);
         if (!still) window.addEventListener("pointermove", onMove, { passive: true });
         setLive(true);
+        s.blink();
       } catch {
         // No 3D: the poster stays, and the drive still works with it.
       }
@@ -146,7 +114,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
   }, [still]);
 
   return (
-    <section ref={root} className={`avenue ${still ? "avenue--still" : ""} ${live ? "avenue--live" : ""}`} aria-labelledby="avenue-title">
+    <section ref={root} className={`avenue ${still ? "avenue--still" : ""} ${live ? "avenue--live" : ""} ${parked ? "avenue--parked" : ""}`} aria-labelledby="avenue-title">
       <div className="avenue__stage">
         <Skyline />
         <h1 id="avenue-title" className="avenue__sign">
@@ -173,7 +141,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
 
         <div className="avenue__car" aria-hidden="true">
           <img className="avenue__poster" src="/hero-poster.webp" alt="" width={1600} height={800} fetchPriority="high" />
-          <canvas ref={canvas} className="avenue__canvas" onPointerDown={onDown} onPointerMove={onDrag} onPointerUp={onUp} onPointerCancel={onUp} />
+          <canvas ref={canvas} className="avenue__canvas" {...(still ? {} : drag)} />
         </div>
 
         <div className="avenue__arrival" inert={!parked && !still}>
@@ -215,21 +183,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
         <div className="avenue__foot wrap">
           <div className="avenue__intro">
             <p className="avenue__lede">Carros usados em Guarulhos. Compra, vende, troca e financia.</p>
-            {live && !still && (
-              <button
-                type="button"
-                className="avenue__turn"
-                onClick={() => turn(7)}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                    e.preventDefault();
-                    turn(e.key === "ArrowLeft" ? -6 : 6);
-                  }
-                }}
-              >
-                Girar o carro
-              </button>
-            )}
+            {!still && <TurnButton turn={(n) => scene.current?.nudge(n)} />}
           </div>
           {cars.length > 1 && (
             <fieldset className="keys">

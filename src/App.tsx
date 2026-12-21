@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Nav } from "./components/Nav";
 import { Footer } from "./components/Footer";
+import { listenForHorn } from "./lib/horn";
 import Home from "./pages/Home";
 
 const Estoque = lazy(() => import("./pages/Estoque"));
@@ -24,6 +25,7 @@ function ScrollToTop() {
 
 export default function App() {
   const isAdmin = useLocation().pathname.startsWith("/admin");
+  useEffect(listenForHorn, []);
   return (
     <>
       <a className="skip-link" href="#conteudo">

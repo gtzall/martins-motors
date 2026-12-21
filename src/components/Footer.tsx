@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { beep, hornOn, setHorn } from "../lib/horn";
 import { BUSINESS, HELLO_URL } from "../lib/site";
 import { RoadGame } from "./RoadGame";
 
@@ -12,6 +14,7 @@ const LINKS = [
 ];
 
 export function Footer() {
+  const [horn, setHornState] = useState(hornOn);
   return (
     <footer className="footer">
       <div className="footer__info wrap">
@@ -31,6 +34,18 @@ export function Footer() {
             ))}
           </ul>
         </nav>
+        <label className="footer__horn">
+          <input
+            type="checkbox"
+            checked={horn}
+            onChange={(e) => {
+              setHorn(e.target.checked);
+              setHornState(e.target.checked);
+              if (e.target.checked) beep();
+            }}
+          />
+          Buzinar quando eu chamar no WhatsApp
+        </label>
       </div>
       <RoadGame />
       <div className="footer__legal">

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const NUM = /\d[\d.]*/;
 
-/** Text whose first number counts up from zero the first time it scrolls into view. Ano counts from 1990, not zero. */
+/** Text whose first number counts up the first time it scrolls into view. A year counts its last 25 years, not from zero. */
 export function Count({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const match = NUM.exec(text);
@@ -10,10 +10,11 @@ export function Count({ text }: { text: string }) {
   const isYear = match != null && !match[0].includes(".") && end > 1900 && end < 2100;
   const [shown, setShown] = useState<number | null>(null);
 
-  useEffect(() => {
+  // Layout effect: the final number must not flash before the count starts.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !match || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const from = isYear ? end - 25 : 0;
+    const from = isYear ? end - 25 : 10 ** (String(end).length - 1); // same digit count, so the width holds
     let raf = 0;
     setShown(from);
     const io = new IntersectionObserver(([e]) => {

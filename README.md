@@ -7,7 +7,7 @@ Site: https://mm-ten-blond.vercel.app
 ## Stack
 
 - Vite, React 19 e TypeScript
-- three.js puro no carro 3D da página inicial (carregado depois da primeira pintura, sobre uma imagem estática; com movimento reduzido ele fica parado)
+- three.js puro no carro 3D da página inicial (carregado depois da primeira pintura, sobre uma imagem estática; com movimento reduzido ele fica parado). Dá para girar arrastando ou pelo teclado, e a página de cada carro usa o mesmo modelo na cor do anúncio
 - Funções da Vercel em `api/` e um Vercel Blob privado como banco chave/valor (`server/store.ts`)
 - Vitest para os testes
 

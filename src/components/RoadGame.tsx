@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CAR_X, hop, newRoad, stepRoad, type Road } from "../lib/road";
 import { MM_PATH } from "./Logo";
+import { Roll } from "./Roll";
 
 const H = 300; // world height; the canvas scales to the element
 const GROUND = 226;
@@ -8,14 +9,21 @@ const GROUND = 226;
 const HATCH = new Path2D("M-37-9C-38-16-37-21-33-23L-21-25C-15-34-9-38 2-38 13-38 19-33 25-25L33-22C37-20 38-16 38-9Z");
 const GLASS = new Path2D("M-17-25C-12-31-7-34-1-34V-25ZM2-34C10-34 14-31 19-25H2Z");
 const MARK = new Path2D(MM_PATH);
+const PX_PER_M = 19; // the drawn hatch is 75 px long and a real one about 3.9 m
+
+type Puff = { x: number; y: number; vx: number; vy: number; age: number; size: number };
+const puff = (x: number, kick: number): Puff => ({ x, y: GROUND + 2, vx: -20 - Math.random() * 60 * kick, vy: -12 - Math.random() * 46 * kick, age: 0, size: 3 + Math.random() * 4 * kick });
+const blowDust = (dust: Puff[], dt: number) =>
+  dust.filter((p) => p.age < 0.7).map((p) => ({ ...p, age: p.age + dt, x: p.x + p.vx * dt, y: Math.min(GROUND + 4, p.y + p.vy * dt), vy: p.vy + 60 * dt }));
+
 const ROOFS = [90, 64, 112, 74, 96, 58, 126, 80, 100, 66, 138, 76];
 
-function draw(g: CanvasRenderingContext2D, w: number, r: Road, colors: { paint: string; ground: string }, lit: boolean) {
+function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], colors: { paint: string; ground: string }, lit: boolean) {
   const d = r.dist;
   g.clearRect(0, 0, w, H);
 
-  // rooftops, two depths
-  for (const [depth, alpha, scale] of [[0.12, 0.28, 0.8], [0.3, 0.5, 1]] as const) {
+  // rooftops, three depths
+  for (const [depth, alpha, scale] of [[0.05, 0.16, 1.25], [0.12, 0.28, 0.8], [0.3, 0.5, 1]] as const) {
     g.fillStyle = `rgb(18 25 32 / ${alpha})`;
     const step = 118 * scale;
     const first = Math.floor((d * depth) / step);
@@ -104,6 +112,14 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, colors: { paint: 
   }
 
   // the car, in the paint on show
+  for (const p of dust) {
+    const t = p.age / 0.7;
+    g.fillStyle = `rgb(214 205 190 / ${(0.5 * (1 - t)).toFixed(3)})`;
+    g.beginPath();
+    g.arc(p.x - d, p.y, p.size * (1 + t * 1.8), 0, 7);
+    g.fill();
+  }
+
   const lift = -r.y * 0.82;
   const squat = r.dip * 3;
   g.fillStyle = "rgb(0 0 0 / 0.4)";
@@ -125,6 +141,9 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, colors: { paint: 
   g.save();
   g.translate(CAR_X, GROUND + lift);
   g.rotate(Math.max(-0.16, Math.min(0.12, -r.vy / 4200)));
+  // Long in the air, flat on landing. The volume stays about the same.
+  const stretch = 1 + Math.min(0.14, Math.abs(r.vy) / 3600) - r.dip * 0.2;
+  g.scale(1 / stretch, stretch);
   for (const wx of [-22, 22]) {
     g.fillStyle = "#0c1116";
     g.beginPath();
@@ -168,7 +187,9 @@ export function RoadGame() {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const road = useRef<Road>(newRoad());
+  const dust = useRef<Puff[]>([]);
   const [driving, setDriving] = useState(false);
+  const [metres, setMetres] = useState(0);
   const [still, setStill] = useState(true);
 
   useEffect(() => {
@@ -193,7 +214,7 @@ export function RoadGame() {
 
     const paint = () => {
       const css = getComputedStyle(document.documentElement);
-      draw(g, width, road.current, { paint: css.getPropertyValue("--paint").trim() || "#15181b", ground: css.getPropertyValue("--ground").trim() || "#34404a" }, true);
+      draw(g, width, road.current, dust.current, { paint: css.getPropertyValue("--paint").trim() || "#15181b", ground: css.getPropertyValue("--ground").trim() || "#34404a" }, true);
     };
     const size = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -208,7 +229,17 @@ export function RoadGame() {
     };
     const loop = (t: number) => {
       raf = 0;
-      if (last) road.current = stepRoad(road.current, Math.min(0.033, (t - last) / 1000));
+      if (last) {
+        const dt = Math.min(0.033, (t - last) / 1000);
+        const was = road.current;
+        const is = stepRoad(was, dt);
+        road.current = is;
+        const wheel = is.dist + CAR_X - 24;
+        dust.current = blowDust(dust.current, dt);
+        if (is.dip > was.dip) for (let i = 0; i < 12; i++) dust.current.push(puff(wheel + (i % 2) * 44, 1));
+        else if (is.y === 0 && Math.random() < dt * 14) dust.current.push(puff(wheel, 0.5));
+        setMetres(Math.floor(is.dist / PX_PER_M / 5) * 5);
+      }
       last = t;
       paint();
       run();
@@ -280,6 +311,11 @@ export function RoadGame() {
           <button type="button" className="btn btn--small" onClick={toggle} aria-pressed={driving}>
             {driving ? "Estacionar" : "Dirigir um pouco"}
           </button>
+          {metres > 0 && (
+            <p className="road__metres">
+              <Roll text={`${metres.toLocaleString("pt-BR")} m`} /> rodados
+            </p>
+          )}
           <p className="hint" role="status">
             {driving ? "Espaço, seta para cima ou um toque na rua pulam buraco e lombada. Esc estaciona." : "Uma volta pela avenida, se der vontade."}
           </p>

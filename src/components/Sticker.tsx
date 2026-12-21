@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatKm, formatPrice } from "../lib/format";
 import { paintVars } from "../lib/paint";
 import { Count } from "./Count";
@@ -47,7 +47,7 @@ export function Sticker({
   // Rows print in once, top to bottom, the first time the sticker is seen.
   const ref = useRef<HTMLElement>(null);
   const [print, setPrint] = useState<"" | "is-pending" | "is-printed">("");
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setPrint("is-pending");

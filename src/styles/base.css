@@ -185,13 +185,16 @@ table {
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s var(--ease);
+  transition: background 0.2s, transform 0.32s cubic-bezier(0.3, 1.9, 0.5, 1), box-shadow 0.2s;
 }
 .btn:hover {
   background: var(--amber-2);
 }
+/* Pressed like a rubber car key: sinks fast, pops back. */
 .btn:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.965);
+  box-shadow: inset 0 3px 7px rgb(6 10 14 / 0.4);
+  transition-duration: 0.2s, 0.06s, 0.06s;
 }
 .btn--ink {
   background: var(--ink);

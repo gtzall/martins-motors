@@ -17,7 +17,7 @@ export default function Privacidade() {
         </section>
         <section className="legal__row">
           <h2>Cookies</h2>
-          <p>O único cookie do site é o de login da área administrativa, usado pela equipe da loja. Visitantes não recebem cookies.</p>
+          <p>O único cookie do site é o de login da área administrativa, usado pela equipe da loja. Visitantes não recebem cookies. Se você ligar a buzina no rodapé, essa escolha fica salva só no seu navegador.</p>
         </section>
         <section className="legal__row">
           <h2>Hospedagem</h2>

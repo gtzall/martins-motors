@@ -11,7 +11,7 @@ const PAINTS: [key: string, hex: string][] = [
   ["preto", "#15181b"],
   ["branco", "#f1f4f5"],
   ["prata", "#8f979d"],
-  ["cinza", "#6d767d"],
+  ["cinza", "#7c858c"],
   ["vermelho", "#b5171d"],
   ["vinho", "#651526"],
   ["azul", "#1f55a8"],

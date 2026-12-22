@@ -527,8 +527,12 @@
 /* The name plates stay under the bar while the lines go by, so a value always has its owner in sight. */
 .duel__plates {
   position: sticky;
-  top: calc(var(--nav-h) - 13px);
+  top: calc(var(--nav-h) - 4px);
   z-index: 3;
+  transition: top 0.35s var(--ease);
+}
+body:has(.nav--small) .duel__plates {
+  top: calc(var(--nav-h) - 16px);
 }
 .duel__plate {
   padding-inline: var(--edge);

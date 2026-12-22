@@ -3,6 +3,9 @@ import { useNavigate, type NavigateOptions, type To } from "react-router-dom";
 
 /** Photos marked data-car="id" stand for the same car on every page, so on a page change the photo travels instead of the page cutting. */
 let arrived: (() => void) | null = null;
+let morphing = false;
+/** While photos travel, lists put their items straight in place. */
+export const isMorphing = () => morphing;
 /** Called by the scroll keeper once the next page is in the document, at its scroll position. */
 export const pageArrived = () => arrived?.();
 
@@ -31,7 +34,12 @@ export function morph(change: () => void | Promise<void>, only?: string[]) {
   const skip = () => t.skipTransition(); // a tap in the middle is an order, not something to wait for
   const t = document.startViewTransition(async () => {
     clear();
-    await change();
+    morphing = true;
+    try {
+      await change();
+    } finally {
+      morphing = false;
+    }
     clear = tag(only);
   });
   window.addEventListener("pointerdown", skip, { once: true });

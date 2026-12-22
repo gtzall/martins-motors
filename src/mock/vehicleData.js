@@ -78,7 +78,6 @@ export const mockVehicles = [
     descricao: "Volkswagen Fox 1.0 Flex 2012. Posição de dirigir elevada, excelente visibilidade e interior espaçoso para um compacto. Direção hidráulica de fábrica, ideal para o uso urbano, primeiro carro ou rotina do trabalho. Preço alinhado à FIPE: R$ 31.990, refletindo o bom estado e conforto adicional da direção hidráulica.",
     opcionais: ["Direção hidráulica"],
     imagens: [
-      "/images/fox-2012-1.jpg",
       "/images/fox-2012-2.jpg",
       "/images/fox-2012-3.jpg",
       "/images/fox-2012-4.jpeg"

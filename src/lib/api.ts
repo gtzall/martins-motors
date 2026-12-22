@@ -12,6 +12,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     credentials: "same-origin",
     ...init,
     headers: init.body && !(init.body instanceof Blob) ? { "Content-Type": "application/json", ...init.headers } : init.headers,
+  }).catch(() => {
+    throw new ApiError("Sem conexão com o site. Confira a internet e tente de novo.", 0);
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new ApiError(data.error ?? "Algo deu errado. Tente de novo.", res.status);

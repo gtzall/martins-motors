@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { isMorphing } from "./morph";
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 type Spot = { x: number; y: number; w: number; h: number };
@@ -12,7 +13,7 @@ export function useFlip(list: RefObject<HTMLElement | null>, order: string) {
     const items = ([...root.children] as HTMLElement[]).filter((el) => !el.dataset.ghost);
     const before = last.current;
     last.current = new Map(items.map((el) => [el, { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }]));
-    if (!before || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!before || isMorphing() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     root.querySelectorAll(":scope > [data-ghost]").forEach((el) => el.remove());
     for (const [el, old] of before) {

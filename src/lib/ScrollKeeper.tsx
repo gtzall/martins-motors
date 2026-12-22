@@ -11,6 +11,8 @@ const spots: Record<string, number> = (() => {
   }
 })();
 let here = "";
+/** A link or a typed address opens at the top; only a refresh or the browser's own back has a place to return to. */
+let fresh = !["reload", "back_forward"].includes((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type ?? "");
 
 /** Scrolls to a place the page may not be tall enough for yet, and gives up as soon as the visitor scrolls. */
 function reach(y: number) {
@@ -34,7 +36,9 @@ function reach(y: number) {
 
 /** A new page opens at the top; back and refresh return to where the visitor was. */
 export function ScrollKeeper() {
-  const { key, pathname } = useLocation();
+  const { key, pathname, search } = useLocation();
+  // The first page of a visit has no key of its own, so its address stands for it.
+  const spot = key === "default" ? pathname + search : key;
   const how = useNavigationType();
 
   useLayoutEffect(() => {
@@ -56,11 +60,12 @@ export function ScrollKeeper() {
   }, []);
 
   useLayoutEffect(() => {
-    here = key;
+    here = spot;
     // A filter replaces the address of the same page and must not move it.
-    const stop = how === "REPLACE" ? undefined : reach(how === "POP" ? (spots[key] ?? 0) : 0);
+    const stop = how === "REPLACE" ? undefined : reach(how === "POP" && !fresh ? (spots[spot] ?? 0) : 0);
+    fresh = false;
     pageArrived();
     return stop;
-  }, [key, pathname, how]);
+  }, [spot, how]);
   return null;
 }

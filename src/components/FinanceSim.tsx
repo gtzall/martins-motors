@@ -44,12 +44,12 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
   return (
     <div className="sim">
       <div className="lines sim__inputs">
-        {cars && cars.length > 0 && (
+        {!car && cars?.length !== 0 && (
           <label className="lines__row">
             <span className="lines__label">Carro</span>
-            <select className="input" value={chosenId} onChange={(e) => choose(e.target.value)}>
+            <select className="input" value={chosenId} disabled={!cars} onChange={(e) => choose(e.target.value)}>
               <option value="">Outro valor</option>
-              {cars.map((v) => (
+              {cars?.map((v) => (
                 <option key={v.id} value={v.id}>
                   {carName(v)}, {formatPrice(v.preco)}
                 </option>

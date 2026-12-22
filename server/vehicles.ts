@@ -27,10 +27,23 @@ export const vehicleFields = z.object({
   descricao: text(4000),
   opcionais: z.array(text(60).min(1)).max(40),
   imagens: z.array(z.string().regex(IMAGE_REF)).max(30),
+  recorte: z.union([z.literal(""), z.string().regex(IMAGE_REF)]),
 });
 
 export const vehiclePatch = vehicleFields.partial().strict();
 export type VehiclePatch = z.infer<typeof vehiclePatch>;
+
+/** Cutouts of the first stock, by the photo each listing opens with (tools/build-cutouts.mjs). */
+const CUTOUTS: Record<string, string> = {
+  "/images/corolla-2009-1.jpg": "/images/recorte-corolla-2009.webp",
+  "/images/fox-2012-1.jpg": "/images/recorte-fox-2012.webp",
+  "/images/fox-2012-2.jpg": "/images/recorte-fox-2012.webp",
+  "/images/freemont-2012-1.jpeg": "/images/recorte-freemont-2012.webp",
+  "/images/spin-2017-1.jpg": "/images/recorte-spin-2017.webp",
+  "/images/uno-verde-1.jpg": "/images/recorte-uno-2014.webp",
+};
+/** Listings saved before cutouts existed have no such field yet. */
+const withCutout = (v: Vehicle): Vehicle => ({ ...v, recorte: v.recorte ?? CUTOUTS[v.imagens[0]] ?? "" });
 
 /** First run: the real stock in src/mock/vehicleData.js becomes the store's initial content. */
 export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
@@ -51,6 +64,7 @@ export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
     descricao: m.descricao ?? "",
     opcionais: m.opcionais ?? [],
     imagens: m.imagens ?? [],
+    recorte: CUTOUTS[m.imagens?.[0]] ?? "",
     createdAt: now,
     updatedAt: now,
   }));
@@ -83,7 +97,7 @@ async function edit<R>(change: (inv: Inventory) => R): Promise<R> {
 }
 
 export async function listVehicles({ includeDrafts = false } = {}) {
-  const { vehicles } = await load();
+  const vehicles = (await load()).vehicles.map(withCutout);
   return includeDrafts ? vehicles : vehicles.filter((v) => v.status !== "rascunho");
 }
 
@@ -106,6 +120,7 @@ export async function createVehicle(): Promise<Vehicle> {
     descricao: "",
     opcionais: [],
     imagens: [],
+    recorte: "",
     createdAt: now,
     updatedAt: now,
   };
@@ -120,7 +135,7 @@ export function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle 
   return edit((inv) => {
     const idx = inv.vehicles.findIndex((v) => v.id === id);
     if (idx < 0) return null;
-    const next = { ...inv.vehicles[idx], ...patch, id, updatedAt: new Date().toISOString() };
+    const next = { ...withCutout(inv.vehicles[idx]), ...patch, id, updatedAt: new Date().toISOString() };
     const missing = next.status === "rascunho" ? [] : missingToPublish(next);
     if (missing.length) throw new IncompleteError(`Para aparecer no site, falta preencher: ${missing.join(", ")}.`);
     return (inv.vehicles[idx] = next);
@@ -143,7 +158,7 @@ export function restoreVehicle(id: string): Promise<Vehicle | null> {
     if (idx < 0) return null;
     const [{ vehicle }] = inv.trash.splice(idx, 1);
     inv.vehicles.unshift(vehicle);
-    return vehicle;
+    return withCutout(vehicle);
   });
 }
 

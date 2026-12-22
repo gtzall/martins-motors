@@ -28,6 +28,8 @@ export type Vehicle = {
   descricao: string;
   opcionais: string[];
   imagens: string[];
+  /** The car without its background, standing on the studio floor. Empty: the page uses the first photo. */
+  recorte: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -62,6 +64,9 @@ export function idFromParam(param: string | undefined) {
 // These two files came from the old site with an AI editing mark on them. They stay labelled until the shop sends originals.
 const ILLUSTRATIVE = new Set(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
 export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUSTRATIVE.has(src));
+
+/** The cutouts made for the first stock come in two widths; one sent through the panel comes in one. */
+export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
 
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
 export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {

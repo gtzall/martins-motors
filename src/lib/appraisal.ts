@@ -1,3 +1,5 @@
+import type { Vehicle } from "./vehicle";
+
 export type Appraisal = {
   nome: string;
   marca: string;
@@ -11,6 +13,9 @@ export type Appraisal = {
   obs: string;
   /** The car of the shop the visitor wants, when trading for one. */
   por?: string;
+  /** What that car's listing says of an exchange, and the only kind it takes. */
+  aceita?: Vehicle["troca"];
+  so?: string;
 };
 
 export const EMPTY_APPRAISAL: Appraisal = { nome: "", marca: "", modelo: "", ano: "", km: "", cor: "", combustivel: "Flex", cambio: "Manual", objetivo: "Vender", obs: "" };
@@ -30,6 +35,7 @@ export function validateAppraisal(f: Appraisal, thisYear = new Date().getFullYea
 export function appraisalMessage(f: Appraisal) {
   return [
     `Olá! Quero ${f.objetivo === "Trocar" ? `dar meu carro na troca${f.por ? ` pelo ${f.por}` : ""}` : "vender meu carro"}.`,
+    f.objetivo === "Trocar" && f.por && f.aceita !== "sim" && (f.aceita === "so" && f.so ? `Vi que a troca é só por ${f.so}. O meu serve?` : "O anúncio não fala de troca. Vocês aceitam?"),
     `Nome: ${f.nome.trim()}`,
     `Carro: ${f.marca.trim()} ${f.modelo.trim()} ${f.ano}`,
     f.km && `Km: ${Number(f.km).toLocaleString("pt-BR")}`,

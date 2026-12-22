@@ -7,6 +7,7 @@ import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, t
 import { PAINT_NAMES, paintVars } from "../lib/paint";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { PAGES } from "../lib/pages";
+import { tradeTerms } from "../lib/terms";
 import { useKept } from "../lib/useKept";
 import { useMeta } from "../lib/useMeta";
 import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
@@ -32,8 +33,9 @@ export default function Avaliacao() {
   };
 
   const { vehicles } = useVehicles();
-  const wanted = vehicles?.find((v) => v.id === params.get("por") && v.status !== "vendido");
-  const message = appraisalMessage({ ...f, por: wanted && carName(wanted) });
+  const wanted = vehicles?.find((v) => v.id === params.get("por") && v.status !== "vendido" && v.troca !== "nao");
+  const terms = wanted && f.objetivo === "Trocar" ? tradeTerms(wanted).note : "";
+  const message = appraisalMessage({ ...f, por: wanted && carName(wanted), aceita: wanted?.troca, so: wanted?.trocaPor });
   const url = whatsappUrl(message);
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -98,6 +100,7 @@ export default function Avaliacao() {
               </label>
             ))}
           </div>
+          {terms && <p className="hint sell__terms">{terms}</p>}
         </fieldset>
         {line("nome", "Seu nome", field("nome", { autoComplete: "name" }), true)}
         {line("marca", "Marca", field("marca"))}

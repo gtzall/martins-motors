@@ -13,7 +13,7 @@ const LAST = 19;
 const REASONS = [
   { label: "Quero ver um carro na loja", text: "Olá! Quero ver um carro que está no site. Podem me mandar a localização e confirmar se ele está no pátio?" },
   { label: "Quero saber do financiamento", text: "Olá! Quero financiar um carro do site. Quais são as condições?" },
-  { label: "Quero vender ou trocar o meu", text: "Olá! Quero vender ou dar meu carro na troca. O que vocês precisam saber?" },
+  { label: "Quero vender ou trocar o meu", text: "Olá! Quero vender ou trocar meu carro. O que vocês precisam saber?" },
   { label: "Procuro um carro que não vi no site", text: "Olá! Não achei no site o carro que procuro. Estou atrás de: " },
 ];
 
@@ -38,11 +38,7 @@ export default function Contato() {
         </a>
       </h1>
       <p className="contact__line">
-        É WhatsApp e também{" "}
-        <a className="link" href={`tel:+${BUSINESS.whatsapp}`}>
-          recebe ligação
-        </a>
-        . A loja fica em {BUSINESS.city}, {BUSINESS.state}.
+        É o WhatsApp da loja, que fica em {BUSINESS.city}, {BUSINESS.state}.
       </p>
       <div className="contact__two">
         <section aria-labelledby="assunto">

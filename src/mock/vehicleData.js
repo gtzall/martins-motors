@@ -15,6 +15,8 @@ export const mockVehicles = [
     placa: "",
     destaque: true,
     descricao: "Toyota Corolla XEi 1.8 Automático 2009 Flex, cor preta. Bem conservado, pintura preta brilhante e interior com bancos em couro cinza (com pequeno desgaste no assento do motorista, condizente com a idade). Equipado com engate traseiro e calhas de chuva nas janelas. Somente venda ou troca por caminhonete. 3 meses de garantia para motor e câmbio.",
+    troca: "so", // "Somente venda ou troca por caminhonete"
+    trocaPor: "caminhonete",
     opcionais: ["Bancos de couro cinza", "Engate traseiro", "Calhas de chuva"],
     imagens: [
       "/images/corolla-2009-1.jpg",
@@ -38,6 +40,7 @@ export const mockVehicles = [
     placa: "",
     destaque: false,
     descricao: "Fiat Uno em excelente condição, cor verde-claro com detalhes em cinza escuro nos para-lamas e para-choques. Carroceria sem amassados ou riscos aparentes; pneus e rodas bem cuidados. Pagamento via PIX. Possibilidade de quitação e futura transferência para o nome do comprador ou aquisição para rodar com procuração, mantendo no nome atual (avaliar implicações legais). Ótima opção urbana: econômico, ágil e de fácil manutenção.",
+    financia: "nao", // "Pagamento via PIX"
     opcionais: ["Direção hidráulica"],
     imagens: [
       "/images/uno-verde-1.jpg"

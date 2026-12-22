@@ -10,8 +10,9 @@ import { opaqueBox } from "../lib/cutout";
 import { PAINT_NAMES } from "../lib/paint";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
-import { CAMBIOS, COMBUSTIVEIS, STATUSES, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
 
+const TERM_LABEL = { consultar: "Não informar", sim: "Sim", nao: "Não", so: "Só um tipo de carro" };
 type Auth = { adminExists: boolean; authenticated: boolean; setup?: "open" | "code" | "closed" };
 type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?: string };
 type Trashed = { vehicle: Vehicle; deletedAt: string };
@@ -545,6 +546,31 @@ function Editor({
           }} />
           <span className="hint">Um item por linha.</span>
         </label>
+
+        <fieldset className="admin__fieldset">
+          <legend className="label">Aceita troca?</legend>
+          <div className="chips">
+            {TROCAS.map((t) => (
+              <label key={t} className="chip">
+                <input type="radio" name="troca" checked={v.troca === t} onChange={() => patch({ troca: t }, 0)} />
+                {TERM_LABEL[t]}
+              </label>
+            ))}
+          </div>
+          {v.troca === "so" && <label className="field"><span>Só aceita na troca</span><input className="input" maxLength={40} placeholder="caminhonete" value={v.trocaPor} onChange={(e) => patch({ trocaPor: e.target.value })} /></label>}
+        </fieldset>
+        <fieldset className="admin__fieldset">
+          <legend className="label">Pode ser financiado?</legend>
+          <div className="chips">
+            {FINANCIAS.map((t) => (
+              <label key={t} className="chip">
+                <input type="radio" name="financia" checked={v.financia === t} onChange={() => patch({ financia: t }, 0)} />
+                {TERM_LABEL[t]}
+              </label>
+            ))}
+          </div>
+          <p className="hint">Marque o mesmo que está na descrição. Em “Não informar”, o site manda o cliente perguntar à loja.</p>
+        </fieldset>
 
         <div className="admin__fieldset cutout">
           <div className="cutout__pic">{v.recorte ? <img src={v.recorte} alt="Recorte atual" /> : <span className="hint">Sem recorte</span>}</div>

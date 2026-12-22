@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
+import { claimsKm, statedTerms, tradeTerms } from "../src/lib/terms";
 import { applyFilters, filtersToParams, optionCounts, parseFilters, similarCars, waysOut } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
@@ -240,6 +241,27 @@ describe("listing rules", () => {
   it("lists what a draft still needs", () => {
     expect(missingToPublish({ marca: " ", modelo: "", preco: 0 })).toEqual(["marca", "modelo", "preço"]);
     expect(missingToPublish({ marca: "Fiat", modelo: "Uno", preco: 1 })).toEqual([]);
+  });
+});
+
+describe("trade and financing follow the listing", () => {
+  const [corolla, uno, spin] = seedFromMock();
+  it("is set from what each text says, and silence is a question", () => {
+    expect(statedTerms(corolla)).toBe("Troca só por caminhonete.");
+    expect(statedTerms(uno)).toBe("Não é financiado.");
+    expect(statedTerms(spin)).toBe("");
+    expect(seedFromMock().filter((v) => v.troca === "sim" || v.financia === "sim")).toEqual([]);
+    expect(tradeTerms({ ...corolla, troca: "nao" }).button).toBe("");
+    expect(tradeTerms({ ...corolla, trocaPor: " " }).said).toBe(""); // a limit with no kind is still a question
+  });
+  it("puts the limit in the message, and asks when the listing is silent", () => {
+    const f = { ...EMPTY_APPRAISAL, objetivo: "Trocar" as const, por: "X" };
+    expect(appraisalMessage({ ...f, aceita: "so", so: "caminhonete" })).toContain("só por caminhonete");
+    expect(appraisalMessage({ ...f, aceita: "consultar" })).toContain("Vocês aceitam?");
+    expect(appraisalMessage({ ...f, aceita: "sim" })).not.toMatch(/aceitam|só por/);
+  });
+  it("notices praise of the mileage with no number", () => {
+    expect(seedFromMock().filter(claimsKm).map((v) => v.modelo)).toEqual(["Freemont"]);
   });
 });
 

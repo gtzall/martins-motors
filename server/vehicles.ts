@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { mockVehicles } from "../src/mock/vehicleData.js";
-import { CAMBIOS, COMBUSTIVEIS, IMAGE_REF, missingToPublish, STATUSES, type Vehicle } from "../src/lib/vehicle.js";
+import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, IMAGE_REF, missingToPublish, STATUSES, TROCAS, type Vehicle } from "../src/lib/vehicle.js";
 import { ConflictError, getJSON, putJSON, updateJSON } from "./store.js";
 
 const KEY = "vehicles/inventory.json";
@@ -24,6 +24,9 @@ export const vehicleFields = z.object({
   portas: z.number().int().min(2).max(5),
   destaque: z.boolean(),
   status: z.enum(STATUSES),
+  troca: z.enum(TROCAS),
+  trocaPor: text(40),
+  financia: z.enum(FINANCIAS),
   descricao: text(4000),
   opcionais: z.array(text(60).min(1)).max(40),
   imagens: z.array(z.string().regex(IMAGE_REF)).max(30),
@@ -42,8 +45,17 @@ const CUTOUTS: Record<string, string> = {
   "/images/spin-2017-1.jpg": "/images/recorte-spin-2017.webp",
   "/images/uno-verde-1.jpg": "/images/recorte-uno-2014.webp",
 };
-/** Listings saved before cutouts existed have no such field yet. */
-const withCutout = (v: Vehicle): Vehicle => ({ ...v, recorte: v.recorte ?? CUTOUTS[v.imagens[0]] ?? "" });
+type Seeded = Partial<Pick<Vehicle, "troca" | "trocaPor" | "financia">>;
+const termsOf = (m: object): Pick<Vehicle, "troca" | "trocaPor" | "financia"> => {
+  const { troca = "consultar", trocaPor = "", financia = "consultar" } = m as Seeded;
+  return { troca, trocaPor, financia };
+};
+/** Listings saved before cutouts and terms existed lack those fields. The first stock takes them from its own text, while that text is unchanged. */
+const complete = (v: Vehicle): Vehicle => ({
+  ...termsOf(mockVehicles.find((m) => m.id === v.id && m.descricao === v.descricao) ?? {}),
+  ...v,
+  recorte: v.recorte ?? CUTOUTS[v.imagens[0]] ?? "",
+});
 
 /** First run: the real stock in src/mock/vehicleData.js becomes the store's initial content. */
 export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
@@ -61,6 +73,7 @@ export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
     portas: m.portas ?? 4,
     destaque: Boolean(m.destaque),
     status: "disponivel" as const,
+    ...termsOf(m),
     descricao: m.descricao ?? "",
     opcionais: m.opcionais ?? [],
     imagens: m.imagens ?? [],
@@ -97,7 +110,7 @@ async function edit<R>(change: (inv: Inventory) => R): Promise<R> {
 }
 
 export async function listVehicles({ includeDrafts = false } = {}) {
-  const vehicles = (await load()).vehicles.map(withCutout);
+  const vehicles = (await load()).vehicles.map(complete);
   return includeDrafts ? vehicles : vehicles.filter((v) => v.status !== "rascunho");
 }
 
@@ -117,6 +130,7 @@ export async function createVehicle(): Promise<Vehicle> {
     portas: 4,
     destaque: false,
     status: "rascunho",
+    ...termsOf({}),
     descricao: "",
     opcionais: [],
     imagens: [],
@@ -135,7 +149,7 @@ export function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle 
   return edit((inv) => {
     const idx = inv.vehicles.findIndex((v) => v.id === id);
     if (idx < 0) return null;
-    const next = { ...withCutout(inv.vehicles[idx]), ...patch, id, updatedAt: new Date().toISOString() };
+    const next = { ...complete(inv.vehicles[idx]), ...patch, id, updatedAt: new Date().toISOString() };
     const missing = next.status === "rascunho" ? [] : missingToPublish(next);
     if (missing.length) throw new IncompleteError(`Para aparecer no site, falta preencher: ${missing.join(", ")}.`);
     return (inv.vehicles[idx] = next);
@@ -158,7 +172,7 @@ export function restoreVehicle(id: string): Promise<Vehicle | null> {
     if (idx < 0) return null;
     const [{ vehicle }] = inv.trash.splice(idx, 1);
     inv.vehicles.unshift(vehicle);
-    return withCutout(vehicle);
+    return complete(vehicle);
   });
 }
 

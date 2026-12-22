@@ -2,6 +2,10 @@ export const COMBUSTIVEIS = ["Flex", "Gasolina", "Etanol", "Diesel", "Elétrico"
 export const CAMBIOS = ["Manual", "Automático", "CVT", "Automatizado"] as const;
 export const STATUSES = ["rascunho", "disponivel", "reservado", "vendido"] as const;
 
+/** What a listing says of an exchange and of instalments. "consultar" is the default: it says nothing, so the site asks the shop. */
+export const TROCAS = ["consultar", "sim", "nao", "so"] as const;
+export const FINANCIAS = ["consultar", "sim", "nao"] as const;
+
 export type Status = (typeof STATUSES)[number];
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -25,6 +29,10 @@ export type Vehicle = {
   portas: number;
   destaque: boolean;
   status: Status;
+  troca: (typeof TROCAS)[number];
+  /** With troca "so": the only kind of car taken in exchange, as in "caminhonete". */
+  trocaPor: string;
+  financia: (typeof FINANCIAS)[number];
   descricao: string;
   opcionais: string[];
   imagens: string[];

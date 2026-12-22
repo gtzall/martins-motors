@@ -8,6 +8,7 @@ import { Ask, CarCard, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { similarCars } from "../lib/filters";
 import { parseRate, simulate } from "../lib/finance";
+import { claimsKm, financeTerms, tradeTerms } from "../lib/terms";
 import { formatKm, formatMoney, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { comparePath, useSaved } from "../lib/saved";
@@ -64,7 +65,10 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
   const sold = v.status === "vendido";
   const similar = similarCars(v, vehicles);
   const run = simulate(v.preco, plan[0].entry ?? 0, parseRate(plan[0].rate), plan[0].months);
-  const pays = !sold && v.preco > 0 && run.financed > 0 && run.entry < v.preco;
+  const trade = tradeTerms(v);
+  const finance = financeTerms(v);
+  const plans = !sold && !finance.no && v.preco > 0;
+  const pays = plans && run.financed > 0 && run.entry < v.preco;
 
   return (
     <article className="page wrap vehicle">
@@ -104,9 +108,10 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
           <div className="offer__price">
             <div>
               <strong>{v.preco > 0 ? formatPrice(v.preco) : <Ask what="o preço" car={name}>Consultar preço</Ask>}</strong>
+              {!sold && finance.no && <span>{finance.said}.</span>}
               {pays && (
                 <span>
-                  ou {plan[0].months}x de {formatMoney(run.installment)}, com {formatPrice(run.entry)} de entrada e taxa de exemplo de {plan[0].rate || 0}% ao mês
+                  {finance.lead} {plan[0].months}x de {formatMoney(run.installment)}, com {formatPrice(run.entry)} de entrada e taxa de exemplo de {plan[0].rate || 0}% ao mês
                 </span>
               )}
             </div>
@@ -116,11 +121,12 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
             <a className="btn" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
               <IconWhatsApp /> {sold ? "Perguntar por um parecido" : `Falar sobre este ${v.modelo}`}
             </a>
-            {!sold && (
+            {!sold && trade.button && (
               <Link className="btn btn--soft" to={`/avaliacao?objetivo=trocar&por=${v.id}`}>
-                Dar meu carro na troca
+                {trade.button}
               </Link>
             )}
+            {!sold && trade.note && <p className="hint">{trade.note}</p>}
             <p className="hint">Loja {shopNow().text.replace(/^./, (c) => c.toLowerCase())}.</p>
           </div>
           <div className="offer__tools">
@@ -141,6 +147,11 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
         <h2 id="sobre">O que a loja diz deste carro</h2>
         <div>
           {v.descricao && <p className="about__text">{v.descricao}</p>}
+          {claimsKm(v) && (
+            <p className="about__gap">
+              O texto fala da quilometragem, mas o anúncio não traz o número. <Ask what="a quilometragem, com uma foto do painel," car={name}>Peça a foto do painel</Ask> antes de decidir.
+            </p>
+          )}
           <dl className="about__more">
             <div>
               <dt>Quilometragem</dt>
@@ -158,6 +169,18 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
               <dt>Portas</dt>
               <dd>{v.portas}</dd>
             </div>
+            {!sold && (
+              <>
+                <div>
+                  <dt>Troca</dt>
+                  <dd>{trade.said || <>Não está no anúncio. <Ask what="se aceita troca no negócio" car={name}>Perguntar à loja</Ask></>}</dd>
+                </div>
+                <div>
+                  <dt>Financiamento</dt>
+                  <dd>{finance.said || <>Não está no anúncio. <Ask what="se pode ser financiado e as condições" car={name}>Perguntar à loja</Ask></>}</dd>
+                </div>
+              </>
+            )}
             {v.opcionais.length > 0 && (
               <div>
                 <dt>Itens</dt>
@@ -168,9 +191,9 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
         </div>
       </section>
 
-      {!sold && v.preco > 0 && (
+      {plans && (
         <section className="plan" aria-labelledby="parcelas">
-          <h2 id="parcelas">Parcelas deste {v.modelo}</h2>
+          <h2 id="parcelas">{v.financia === "sim" ? `Parcelas deste ${v.modelo}` : "Quanto ficaria por mês"}</h2>
           <FinanceSim car={v} plan={plan} />
         </section>
       )}
@@ -189,7 +212,7 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
       <div className="buybar">
         <p>
           <strong>{v.preco > 0 ? formatPrice(v.preco) : "Preço: consultar"}</strong>
-          {pays && <span>{plan[0].months}x de {formatMoney(run.installment)}</span>}
+          {pays && <span>{v.financia === "sim" ? "" : "Se financiar, "}{plan[0].months}x de {formatMoney(run.installment)}</span>}
         </p>
         <a className="btn" href={interestUrl(v)} target="_blank" rel="noopener noreferrer" aria-label={`Falar sobre este ${v.modelo} no ${BUSINESS.phoneDisplay}`}>
           <IconWhatsApp /> WhatsApp

@@ -117,6 +117,9 @@ describe("admin setup and login", () => {
 
     const bad = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { preco: -5 } }));
     expect(bad.status).toBe(400);
+    for (const body of [{ troca: "talvez" }, { financia: true }, { trocaPor: "x".repeat(41) }]) expect((await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body }))).status).toBe(400);
+    const terms = await vehicles.fetch(req("/api/vehicles?id=3", { method: "PATCH", cookie, body: { troca: "so", trocaPor: "moto", financia: "sim" } }));
+    expect((await terms.json()).vehicle).toMatchObject({ troca: "so", trocaPor: "moto", financia: "sim" });
     const extra = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { id: "hijack" } }));
     expect(extra.status).toBe(400);
     const xssImage = await vehicles.fetch(req("/api/vehicles?id=2", { method: "PATCH", cookie, body: { imagens: ["javascript:alert(1)"] } }));

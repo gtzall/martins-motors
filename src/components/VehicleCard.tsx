@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { askUrl } from "../lib/site";
+import { statedTerms } from "../lib/terms";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { CompareToggle, FavButton } from "./SaveButtons";
@@ -15,12 +16,13 @@ export function Ask({ what, car, children = "Consultar" }: { what: string; car: 
   );
 }
 
-/** What decides, in one sentence: version, year, gearbox, distance. */
+/** What decides, in one line: version, year, gearbox, distance, and any limit the listing puts on the deal. */
 export function CarLine({ v, plain = false }: { v: Vehicle; plain?: boolean }) {
   return (
     <>
       {[v.versao, v.ano].filter(Boolean).join(", ")}. {v.cambio}.{" "}
       {v.km != null ? `${formatNumber(v.km)} km.` : plain ? "Consultar km." : <Ask what="a quilometragem" car={carName(v)}>Consultar km</Ask>}
+      {v.status !== "vendido" && statedTerms(v) && ` ${statedTerms(v)}`}
     </>
   );
 }

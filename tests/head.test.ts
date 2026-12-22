@@ -36,6 +36,7 @@ describe("page heads", () => {
     const sparse = JSON.parse(JSON.stringify(carData({ ...uno, preco: 0, cor: "", versao: "" })));
     for (const key of ["mileageFromOdometer", "color", "vehicleConfiguration", "image"]) expect(sparse).not.toHaveProperty(key);
     expect(sparse.offers).not.toHaveProperty("price");
+    expect(sparse.additionalProperty).toEqual([{ "@type": "PropertyValue", name: "Financiamento", value: "Não é financiado" }]);
     expect(carImage(uno)).toBeUndefined(); // the edited photo is never the share image
   });
 });

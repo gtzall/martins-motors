@@ -9,8 +9,8 @@ import { useMeta } from "../lib/useMeta";
 
 const SERVICES = [
   { word: "Compra", to: "/avaliacao", text: "A loja compra o seu carro. Mande os dados dele e peça a avaliação pelo WhatsApp." },
-  { word: "Troca", to: "/avaliacao?objetivo=trocar", text: "Seu carro entra como parte do pagamento de um dos que estão no pátio." },
-  { word: "Financia", to: "/financiamento", text: `Simule de 12 a 60 parcelas. No cartão, a loja faz em até ${BUSINESS.cardInstallments}x.` },
+  { word: "Troca", to: "/avaliacao?objetivo=trocar", text: "Seu carro pode entrar no pagamento de outro. Cada anúncio diz o que aceita, e o que ele não disser a loja responde." },
+  { word: "Financia", to: "/financiamento", text: `Simule de 12 a 60 parcelas e confirme as condições do carro. No cartão, a loja faz em até ${BUSINESS.cardInstallments}x.` },
 ];
 
 const byDefault = parseFilters(new URLSearchParams());

@@ -1,5 +1,6 @@
 import { fullTitle, type PageMeta } from "../src/lib/pages.js";
 import { BUSINESS, SITE_URL } from "../src/lib/site.js";
+import { claimsKm, financeTerms, tradeTerms } from "../src/lib/terms.js";
 import { carName, isIllustrative, vehiclePath, type Vehicle } from "../src/lib/vehicle.js";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -41,6 +42,7 @@ export const carImage = (v: Vehicle) => v.imagens.find((src) => !isIllustrative(
 /** schema.org Car with what the listing says and nothing else: a missing value is left out. */
 export function carData(v: Vehicle) {
   const photos = v.imagens.filter((src) => !isIllustrative(src)).map((src) => SITE_URL + src);
+  const terms = [["Troca", tradeTerms(v).said], ["Financiamento", financeTerms(v).said]].filter(([, value]) => value).map(([name, value]) => ({ "@type": "PropertyValue", name, value }));
   return {
     "@context": "https://schema.org",
     "@type": "Car",
@@ -54,7 +56,8 @@ export function carData(v: Vehicle) {
     fuelType: v.combustivel,
     vehicleTransmission: v.cambio,
     numberOfDoors: v.portas,
-    description: v.descricao || undefined,
+    description: claimsKm(v) ? undefined : v.descricao || undefined, // a mileage claim with no number stays off the search results
+    additionalProperty: terms.length ? terms : undefined,
     image: photos.length ? photos : undefined,
     itemCondition: "https://schema.org/UsedCondition",
     offers: {

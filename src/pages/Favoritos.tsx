@@ -12,6 +12,7 @@ import { morphHere, useMorph } from "../lib/morph";
 import { PAGES } from "../lib/pages";
 import { comparePath, MAX_COMPARE, setCompare, toggleFav, useSaved } from "../lib/saved";
 import { interestUrl } from "../lib/site";
+import { financeTerms } from "../lib/terms";
 import { useMeta } from "../lib/useMeta";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 
@@ -142,9 +143,9 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
         <p className="bay__line">
           <CarLine v={v} />
         </p>
-        {!sold && v.preco > 0 && (
+        {!sold && v.preco > 0 && !financeTerms(v).no && (
           <p className="bay__line">
-            {DEFAULT_MONTHS}x de {formatMoney(run.installment)}, com 30% de entrada e taxa de exemplo de {DEFAULT_RATE}% ao mês.
+            {financeTerms(v).lead} {DEFAULT_MONTHS}x de {formatMoney(run.installment)}, com 30% de entrada e taxa de exemplo de {DEFAULT_RATE}% ao mês.
           </p>
         )}
         <FavButton v={v} />

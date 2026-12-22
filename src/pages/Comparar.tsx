@@ -14,6 +14,7 @@ import { isMorphing, morphHere, useMorph } from "../lib/morph";
 import { PAGES } from "../lib/pages";
 import { comparePath, MAX_COMPARE, parseIds, setCompare, toggled, useSaved } from "../lib/saved";
 import { interestUrl } from "../lib/site";
+import { financeTerms, tradeTerms } from "../lib/terms";
 import { useKept } from "../lib/useKept";
 import { useMeta } from "../lib/useMeta";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
@@ -26,6 +27,8 @@ const FACTS: { label: string; text: (v: Vehicle) => string; empty?: (v: Vehicle)
   { label: "Combustível", text: (v) => v.combustivel },
   { label: "Cor", text: (v) => v.cor, empty: (v) => ask("a cor", v) },
   { label: "Portas", text: (v) => `${v.portas} portas` },
+  { label: "Troca", text: (v) => tradeTerms(v).said, empty: (v) => ask("se aceita troca no negócio", v) },
+  { label: "Financiamento", text: (v) => financeTerms(v).said, empty: (v) => ask("se pode ser financiado e as condições", v) },
 ];
 
 /** Two or three cars meet on one floor. The line being read decides who steps forward. */
@@ -127,6 +130,8 @@ function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: strin
   // Until the visitor types one, the same down payment for all: 30% of the cheapest car.
   const entry = plan.entry ?? (Number.isFinite(cheapest) ? Math.round((cheapest * DEFAULT_ENTRY) / 100) * 100 : 0);
   const both = cars.length > 1;
+  const financed = cars.filter((v) => !financeTerms(v).no);
+  const sure = financed.every((v) => v.financia === "sim");
   const same = both ? FACTS.filter((f) => f.text(cars[0]) && cars.every((v) => f.text(v) === f.text(cars[0]))) : [];
   const shared = both ? cars[0].opcionais.filter((o) => cars.every((v) => v.opcionais.includes(o))) : [];
 
@@ -158,7 +163,8 @@ function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: strin
         {line("Preço", (v) => (v.preco > 0 ? formatPrice(v.preco) : ask("o preço", v)), winner(cars, MEASURES.preco))}
         {line("Ano", (v) => v.ano, winner(cars, MEASURES.ano))}
         {line("Quilometragem", (v) => (v.km == null ? ask("a quilometragem", v) : formatKm(v.km)), winner(cars, MEASURES.km))}
-        {line(`Parcela em ${plan.months}x`, (v) => {
+        {financed.length > 0 && line(sure ? `Parcela em ${plan.months}x` : `Se financiar, em ${plan.months}x`, (v) => {
+          if (financeTerms(v).no) return "Não é financiado";
           if (!(v.preco > 0)) return ask("o preço", v);
           const run = simulate(v.preco, entry, parseRate(DEFAULT_RATE), plan.months);
           return run.financed > 0 ? <Roll text={formatMoney(run.installment)} /> : "A entrada cobre";
@@ -183,7 +189,7 @@ function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: strin
           {cars.length === 2 ? "Igual nos dois" : "Igual nos três"}: <strong>{[...same.map((f) => f.text(cars[0])), ...shared].join(", ")}</strong>
         </p>
       )}
-      <div className="duel__plan">
+      {financed.length > 0 && <div className="duel__plan">
         <label className="field">
           <span>Entrada</span>
           <MoneyInput value={entry} onChange={(v) => setPlan({ ...plan, entry: v ?? 0 })} />
@@ -198,8 +204,8 @@ function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: strin
             ))}
           </select>
         </label>
-        <p className="hint">Taxa de exemplo, {DEFAULT_RATE}% ao mês, sem IOF nem tarifas. A condição real sai da análise de crédito.</p>
-      </div>
+        <p className="hint">Taxa de exemplo, {DEFAULT_RATE}% ao mês, sem IOF nem tarifas. {sure ? "A condição real sai da análise de crédito." : "Confirme com a loja se o carro pode ser financiado."}</p>
+      </div>}
       <div className="duel__act">
         {both && (
           <a className="btn" href={bothUrl(cars)} target="_blank" rel="noopener noreferrer">

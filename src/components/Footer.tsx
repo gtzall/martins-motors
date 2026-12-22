@@ -23,7 +23,7 @@ export function Footer() {
           {BUSINESS.phoneDisplay}
         </a>
         <p className="footer__line">
-          WhatsApp e telefone. {BUSINESS.name}, {BUSINESS.city}, {BUSINESS.state}.<br />
+          WhatsApp. {BUSINESS.name}, {BUSINESS.city}, {BUSINESS.state}.<br />
           {BUSINESS.hours.map((h) => `${h.days}: ${h.time.toLowerCase()}`).join(". ")}.
         </p>
         <nav aria-label="Rodapé">

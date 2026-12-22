@@ -406,6 +406,12 @@
   font-size: clamp(1.1rem, 1.35vw, 1.3rem);
   line-height: 1.55;
 }
+.about__gap {
+  margin-top: 1rem;
+  padding-left: 16px;
+  border-left: 3px solid var(--ink);
+  text-wrap: pretty;
+}
 .about__more {
   margin-top: 1.75rem;
   border-top: 1.5px solid var(--soft-2);

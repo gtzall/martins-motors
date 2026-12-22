@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { DEFAULT_ENTRY, parseRate, simulate, TERMS } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
+import { financeTerms, tradeTerms } from "../lib/terms";
 import type { Plan, usePlan } from "../lib/usePlan";
 import { carName, isIllustrative, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
@@ -22,7 +23,9 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
   const covered = (price ?? 0) > 0 && entry === price;
   const picked = car ?? cars?.find((v) => v.id === chosenId);
 
-  const message = `Olá! Fiz uma simulação no site${picked ? ` para o ${carName(picked)}` : ""}: valor ${formatPrice(price ?? 0)}, entrada ${formatPrice(chosen.entry)}, ${months}x de ${formatMoney(chosen.installment)} (taxa de exemplo, ${rate || 0}% ao mês). Pode me passar as condições reais?`;
+  const message = `Olá! Fiz uma simulação no site${picked ? ` para o ${carName(picked)}` : ""}: valor ${formatPrice(price ?? 0)}, entrada ${formatPrice(chosen.entry)}, ${months}x de ${formatMoney(chosen.installment)} (taxa de exemplo, ${rate || 0}% ao mês). ${picked && picked.financia !== "sim" ? "Esse carro pode ser financiado? Quais são as condições reais?" : "Pode me passar as condições reais?"}`;
+  const trade = picked && tradeTerms(picked);
+  const gap = picked && financeTerms(picked).note;
 
   const choose = (carId: string) => {
     const v = cars?.find((x) => x.id === carId);
@@ -66,10 +69,13 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
               <IconWhatsApp /> Pedir as condições reais
             </a>
           )}
-          <Link className="btn btn--soft" to={other}>
-            Dar meu carro de entrada
-          </Link>
+          {(!trade || trade.button) && (
+            <Link className="btn btn--soft" to={other}>
+              {picked?.troca === "sim" ? "Dar meu carro de entrada" : "Oferecer meu carro de entrada"}
+            </Link>
+          )}
         </div>
+        {(gap || trade?.note) && <p className="sim__terms">{[gap, trade?.note].filter(Boolean).join(" ")}</p>}
       </div>
 
       <div className="sheet sim__inputs">
@@ -155,7 +161,7 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
         </table>
       )}
       <p className="hint sim__legal">
-        Parcela fixa (tabela Price), sem IOF nem tarifas. Não é proposta de crédito. No cartão, a loja parcela em até {BUSINESS.cardInstallments}x, conforme o limite.
+        Parcela fixa (tabela Price), sem IOF nem tarifas. Não é proposta de crédito. A loja também parcela no cartão em até {BUSINESS.cardInstallments}x{picked && picked.financia !== "sim" ? "; pergunte se vale para este carro" : ", conforme o limite"}.
       </p>
     </div>
   );

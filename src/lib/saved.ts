@@ -7,12 +7,16 @@ const KEY = "mm-salvos";
 export type Saved = { favs: string[]; compare: string[] };
 const EMPTY: Saved = { favs: [], compare: [] };
 
+/** Well formed car ids only, once each: storage and addresses can hold anything. */
+export const parseIds = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((x): x is string => typeof x === "string" && /^[a-z0-9]{1,20}$/.test(x)))] : []);
+
+export const comparePath = (ids: string[]) => `/comparar?carros=${ids.join()}`;
+
 /** Whatever is in storage, only well formed car ids come out. */
 export function parseSaved(raw: string | null): Saved {
   try {
     const data = JSON.parse(raw ?? "") as Partial<Record<keyof Saved, unknown>> | null;
-    const ids = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((x): x is string => typeof x === "string" && /^[a-z0-9]{1,20}$/.test(x)))] : []);
-    return { favs: ids(data?.favs), compare: ids(data?.compare).slice(0, MAX_COMPARE) };
+    return { favs: parseIds(data?.favs), compare: parseIds(data?.compare).slice(0, MAX_COMPARE) };
   } catch {
     return EMPTY;
   }
@@ -45,7 +49,7 @@ function set(next: Saved) {
 
 export const toggleFav = (id: string) => set({ ...read(), favs: toggled(read().favs, id) });
 export const toggleCompare = (id: string) => set({ ...read(), compare: toggled(read().compare, id, MAX_COMPARE) });
-export const clearCompare = () => set({ ...read(), compare: [] });
+export const setCompare = (compare: string[]) => set({ ...read(), compare });
 
 function subscribe(fn: () => void) {
   const onStorage = (e: StorageEvent) => {

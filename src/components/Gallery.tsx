@@ -71,7 +71,7 @@ function Thumbs({ images, index, go }: { images: string[]; index: number; go: (i
   );
 }
 
-export function Gallery({ images, title }: { images: string[]; title: string }) {
+export function Gallery({ images, title, carId }: { images: string[]; title: string; carId: string }) {
   const n = images.length;
   const [open, setOpen] = useState(false);
   const { strip, index, go, onScroll, onKeyDown } = useStrip(n);
@@ -80,7 +80,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
 
   return (
     <div className="gallery">
-      <div className="gallery__main" onKeyDown={onKeyDown}>
+      <div className="gallery__main" data-car={carId} onKeyDown={onKeyDown}>
         <div ref={strip} className={`strip ${n === 1 ? "strip--one" : ""}`} tabIndex={n > 1 ? 0 : undefined} role="group" aria-label={`Fotos: ${title}`} onScroll={onScroll}>
           {images.map((src, i) => (
             <figure key={src + i} className={`strip__slide ${isIllustrative(src) ? "is-illustrative" : ""}`} onClick={() => { last.current = i; setOpen(true); }}>

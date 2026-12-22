@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { FinanceSim } from "../components/FinanceSim";
 import { Gallery } from "../components/Gallery";
 import { IconWhatsApp } from "../components/Icons";
@@ -8,23 +8,22 @@ import { ShareButton } from "../components/ShareButton";
 import { CarCard, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { similarCars } from "../lib/filters";
-import { formatPrice } from "../lib/format";
-import { useSaved } from "../lib/saved";
+import { parseRate, simulate } from "../lib/finance";
+import { formatMoney, formatPrice } from "../lib/format";
+import { useMorph } from "../lib/morph";
+import { comparePath, useSaved } from "../lib/saved";
 import { BUSINESS, interestUrl } from "../lib/site";
-import { carMeta, UNKNOWN_CAR } from "../lib/pages";
+import { carMeta, NOT_FOUND, UNKNOWN_CAR } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
-import { carName, idFromParam, vehiclePath, vehicleTitle } from "../lib/vehicle";
+import { usePlan } from "../lib/usePlan";
+import { carName, idFromParam, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 
 export default function Veiculo() {
   const { slug } = useParams();
   const { vehicles, error, retry } = useVehicles();
   const v = vehicles?.find((x) => x.id === idFromParam(slug));
-  const name = v ? `${vehicleTitle(v)} ${v.versao} ${v.ano}`.replace(/\s+/g, " ") : "Veículo";
-  const comparing = useSaved().compare.filter((id) => vehicles?.some((x) => x.id === id)).length;
-  usePaint(v?.cor);
-
-  useMeta(v ? carMeta(v) : UNKNOWN_CAR, v && vehiclePath(v));
+  useMeta(v ? carMeta(v) : vehicles ? NOT_FOUND : UNKNOWN_CAR, v && vehiclePath(v));
 
   if (error)
     return (
@@ -59,20 +58,39 @@ export default function Veiculo() {
       </div>
     );
 
+  return <Car key={v.id} v={v} vehicles={vehicles} />;
+}
+
+function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
+  const name = `${vehicleTitle(v)} ${v.versao} ${v.ano}`.replace(/\s+/g, " ");
+  const comparing = useSaved().compare.filter((id) => vehicles.some((x) => x.id === id));
+  const plan = usePlan(v);
+  const { onLink } = useMorph();
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  usePaint(v.cor);
   const sold = v.status === "vendido";
   const similar = similarCars(v, vehicles);
+  const run = simulate(v.preco, plan[0].entry ?? 0, parseRate(plan[0].rate), plan[0].months);
+  const pays = !sold && v.preco > 0 && run.financed > 0 && run.entry < v.preco;
 
   return (
     <article className="page wrap vehicle">
       <nav className="crumbs" aria-label="Trilha">
-        <Link to="/estoque" className="link">
-          Voltar ao estoque
+        {/* Opened from a list, the way back is that same list: its filters, its place on the page. */}
+        <Link to={from ?? "/estoque"} className="link" onClick={from ? onLink(-1, [v.id]) : undefined}>
+          {from?.startsWith("/comparar") ? "Voltar à comparação" : from === "/" ? "Voltar ao início" : from?.startsWith("/veiculo") ? "Voltar ao carro anterior" : "Voltar ao estoque"}
         </Link>
       </nav>
 
       <div className="vd">
-        <Gallery key={v.id} images={v.imagens} title={name} />
+        <Gallery images={v.imagens} title={name} carId={v.id} />
         <Sticker className="vd__sticker" titleAs="h1" brand={v.marca} model={v.modelo} cor={v.cor} status={v.status} askFor={carName(v)} rows={factRows(v, [["Portas", String(v.portas)]])} price={v.preco}>
+          {pays && (
+            <a className="vd__plan tnum" href="#parcelas">
+              ou {plan[0].months}x de <strong>{formatMoney(run.installment)}</strong>
+              <span>com {formatPrice(run.entry)} de entrada, taxa de exemplo de {plan[0].rate || 0}% ao mês</span>
+            </a>
+          )}
           <div className="sticker__foot">
             <a className="btn btn--ink" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
               <IconWhatsApp /> {sold ? "Perguntar por um parecido" : "Tenho interesse neste carro"}
@@ -87,9 +105,9 @@ export default function Veiculo() {
               <CompareCheck v={v} />
               <ShareButton title={name} />
             </div>
-            {comparing > 1 && (
-              <Link className="link" to="/comparar">
-                Ver os {comparing} carros lado a lado
+            {comparing.length > 1 && (
+              <Link className="link" to={comparePath(comparing)} onClick={onLink(comparePath(comparing), comparing)}>
+                Ver os {comparing.length} carros lado a lado
               </Link>
             )}
           </div>
@@ -116,7 +134,7 @@ export default function Veiculo() {
       {!sold && v.preco > 0 && (
         <section className="paper plan" aria-labelledby="parcelas">
           <h2 id="parcelas">Parcelas deste {v.modelo}</h2>
-          <FinanceSim key={v.id} car={v} />
+          <FinanceSim car={v} plan={plan} />
         </section>
       )}
 
@@ -132,7 +150,10 @@ export default function Veiculo() {
       )}
 
       <div className="buybar">
-        <strong className="tnum">{v.preco > 0 ? formatPrice(v.preco) : "Preço: consultar"}</strong>
+        <p className="tnum">
+          <strong>{v.preco > 0 ? formatPrice(v.preco) : "Preço: consultar"}</strong>
+          {pays && <span>{plan[0].months}x de {formatMoney(run.installment)}</span>}
+        </p>
         <a className="btn" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
           <IconWhatsApp /> WhatsApp
         </a>

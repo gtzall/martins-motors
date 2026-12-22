@@ -1,29 +1,19 @@
-import { useId, useState } from "react";
-import { simulate } from "../lib/finance";
+import { useId } from "react";
+import { DEFAULT_ENTRY, parseRate, simulate, TERMS } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
+import type { Plan, usePlan } from "../lib/usePlan";
 import { carName, type Vehicle } from "../lib/vehicle";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
 import { Roll } from "./Roll";
 
-const TERMS = [12, 24, 36, 48, 60];
-// Example rate from the previous site; the visitor can change it. Real rates depend on credit approval.
-const DEFAULT_RATE = "1,99";
-
-const parseRate = (text: string) => {
-  const n = Number(text.replace(",", "."));
-  return Number.isFinite(n) && n >= 0 ? Math.min(n, 10) : 0;
-};
 
 /** Financing laid out as a printed table: inputs on ruled lines, one row per term. */
-export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
+export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[]; plan: ReturnType<typeof usePlan> }) {
   const id = useId();
-  const [chosenId, setChosenId] = useState("");
-  const [price, setPrice] = useState<number | null>(car?.preco ?? 50_000);
-  const [entry, setEntry] = useState<number | null>(Math.round((car?.preco ?? 50_000) * 0.3));
-  const [months, setMonths] = useState(48);
-  const [rate, setRate] = useState(DEFAULT_RATE);
+  const [{ chosenId, price, entry, months, rate }, setPlan] = plan;
+  const set = (patch: Partial<Plan>) => setPlan({ ...plan[0], ...patch });
 
   const run = (n: number) => simulate(price ?? 0, entry ?? 0, parseRate(rate), n);
   const chosen = run(months);
@@ -34,11 +24,8 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
   const message = `Olá! Fiz uma simulação no site${picked ? ` para o ${carName(picked)}` : ""}: valor ${formatPrice(price ?? 0)}, entrada ${formatPrice(chosen.entry)}, ${months}x de ${formatMoney(chosen.installment)} (taxa de exemplo, ${rate || 0}% ao mês). Pode me passar as condições reais?`;
 
   const choose = (carId: string) => {
-    setChosenId(carId);
     const v = cars?.find((x) => x.id === carId);
-    if (!v) return;
-    setPrice(v.preco);
-    setEntry(Math.round(v.preco * 0.3));
+    set(v ? { chosenId: carId, price: v.preco, entry: Math.round(v.preco * DEFAULT_ENTRY) } : { chosenId: "" });
   };
 
   return (
@@ -67,21 +54,18 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
             <span className="lines__label">Valor do carro</span>
             <MoneyInput
               value={price}
-              onChange={(v) => {
-                setPrice(v);
-                setChosenId("");
-              }}
+              onChange={(v) => set({ price: v, chosenId: "" })}
             />
           </label>
         )}
         <label className="lines__row">
           <span className="lines__label">Entrada</span>
-          <MoneyInput value={entry} onChange={setEntry} aria-invalid={tooMuch} aria-describedby={`${id}-note`} />
+          <MoneyInput value={entry} onChange={(v) => set({ entry: v })} aria-invalid={tooMuch} aria-describedby={`${id}-note`} />
         </label>
         <label className="lines__row">
           <span className="lines__label">Taxa ao mês</span>
           <span className="money">
-            <input className="input tnum" inputMode="decimal" value={rate} maxLength={5} onChange={(e) => setRate(e.target.value.replace(/[^\d,.]/g, ""))} />
+            <input className="input tnum" inputMode="decimal" value={rate} maxLength={5} onChange={(e) => set({ rate: e.target.value.replace(/[^\d,.]/g, "") })} />
             <span aria-hidden="true">%</span>
           </span>
         </label>
@@ -119,7 +103,7 @@ export function FinanceSim({ car, cars }: { car?: Vehicle; cars?: Vehicle[] }) {
                 <tr key={t} className={t === months ? "is-on" : undefined}>
                   <th scope="row">
                     <label>
-                      <input type="radio" name={`${id}-months`} checked={months === t} onChange={() => setMonths(t)} />
+                      <input type="radio" name={`${id}-months`} checked={months === t} onChange={() => set({ months: t })} />
                       {t}x
                     </label>
                   </th>

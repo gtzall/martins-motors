@@ -8,6 +8,7 @@ import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, t
 import { PAINT_NAMES } from "../lib/paint";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { PAGES } from "../lib/pages";
+import { useKept } from "../lib/useKept";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
 import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
@@ -15,7 +16,10 @@ import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
 export default function Avaliacao() {
   useMeta(PAGES["/avaliacao"], "/avaliacao");
   const [params] = useSearchParams();
-  const [f, setF] = useState<Appraisal>({ ...EMPTY_APPRAISAL, objetivo: params.get("objetivo") === "trocar" ? "Trocar" : "Vender" });
+  const [f, setF] = useKept<Appraisal>("mm-avaliacao", (s) => {
+    const kept = Object.fromEntries(Object.entries(EMPTY_APPRAISAL).map(([k, v]) => [k, typeof s[k] === "string" ? s[k] : v])) as Appraisal;
+    return params.get("objetivo") === "trocar" ? { ...kept, objetivo: "Trocar" } : kept;
+  });
   const [errors, setErrors] = useState<AppraisalErrors>({});
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -138,7 +142,7 @@ export default function Avaliacao() {
               </p>
             </div>
           ) : (
-            <p className="hint">Nada fica salvo neste site. O formulário só escreve a mensagem, e ela vai do seu WhatsApp para a loja.</p>
+            <p className="hint">O formulário só escreve a mensagem, e ela vai do seu WhatsApp para a loja. O rascunho fica nesta aba até você fechar.</p>
           )}
         </div>
       </div>

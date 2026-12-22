@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
-import { applyFilters, filtersToParams, parseFilters, similarCars } from "../src/lib/filters";
+import { applyFilters, filtersToParams, optionCounts, parseFilters, similarCars, waysOut } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
-import { MAX_COMPARE, parseSaved, toggled } from "../src/lib/saved";
+import { comparePath, MAX_COMPARE, parseIds, parseSaved, toggled } from "../src/lib/saved";
+import { bothUrl, MEASURES, winner } from "../src/lib/compare";
 import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
 import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
 
@@ -138,6 +139,24 @@ describe("search by text", () => {
     expect(find("q=ferrari")).toEqual([]);
     expect(find("q=%20")).toHaveLength(5);
   });
+  it("forgives a typing error, but only in words no car has", () => {
+    expect(find("q=corola")).toEqual(["Corolla"]);
+    expect(find("q=volksvagen")).toEqual(["Fox"]);
+    expect(find("q=freemnot")).toEqual(["Freemont"]);
+    expect(find("q=2013")).toEqual([]);
+    expect(find("q=preto")).toEqual(["Corolla", "Fox"]);
+  });
+  it("reads a price or a year limit written in words", () => {
+    expect(find("q=carro automático até 60 mil")).toEqual(["Corolla"]);
+    expect(find("q=até R$ 32.000")).toEqual(["Fox", "Uno"]);
+    expect(find("q=manual a partir de 2014")).toEqual(["Spin", "Uno"]);
+    expect(find("q=ate 40")).toEqual(["Fox", "Uno"]);
+  });
+  it("counts what each option would show and names the filter that empties the list", () => {
+    const f = parseFilters(new URLSearchParams("marca=Volkswagen&cambio=Automático"));
+    expect(Object.fromEntries(optionCounts(stock, f, "cambio"))).toEqual({ Manual: 1 });
+    expect(waysOut(stock, f).map((w) => [w.label, w.n])).toEqual([["Volkswagen", 2], ["Automático", 1]]);
+  });
   it("shows only saved cars when asked, and keeps both in the URL", () => {
     expect(find("favoritos=1", ["2", "gone"])).toEqual(["Uno"]);
     expect(find("favoritos=1")).toEqual([]);
@@ -151,6 +170,26 @@ describe("similar cars", () => {
     const corolla = stock[0];
     expect(similarCars(corolla, stock).map((v) => v.modelo)).toEqual(["Freemont", "Spin", "Fox"]);
     expect(similarCars(corolla, stock.map((v) => ({ ...v, status: "vendido" as const })))).toEqual([]);
+  });
+});
+
+describe("comparison", () => {
+  const [corolla, uno, , fox, freemont] = seedFromMock();
+  const said = (url: string) => new URL(url).searchParams.get("text");
+  it("names who leads and by how much, and stays quiet when a number is missing or tied", () => {
+    expect(winner([corolla, fox], MEASURES.preco)).toEqual({ id: "4", by: expect.stringMatching(/21\.010 a menos$/) });
+    expect(winner([corolla, uno, fox], MEASURES.ano)).toEqual({ id: "2", by: "2 anos mais novo" });
+    expect(winner([corolla, fox], MEASURES.km)).toBeUndefined();
+    expect(winner([fox, freemont], MEASURES.ano)).toBeUndefined();
+    expect(winner([corolla], MEASURES.preco)).toBeUndefined();
+  });
+  it("asks about every car in one message, and for the mileage the listings leave out", () => {
+    expect(said(bothUrl([corolla, fox]))).toMatch(/^Olá! Estou entre o Toyota Corolla 2009 \(R\$\s53\.000\) e o Volkswagen Fox 2012 .*Pode me informar a quilometragem do Fox\?$/);
+    expect(said(bothUrl([uno, fox, freemont]))).toMatch(/quilometragem do Uno, do Fox e do Freemont\?$/);
+  });
+  it("opens from an address and drops anything that is not a car id", () => {
+    expect(comparePath(["1", "4"])).toBe("/comparar?carros=1,4");
+    expect(parseIds("1,4,4,<b>,".split(","))).toEqual(["1", "4"]);
   });
 });
 

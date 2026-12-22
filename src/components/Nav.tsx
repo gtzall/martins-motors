@@ -24,7 +24,7 @@ export function Nav() {
   const bar = useRef<HTMLDivElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const [params] = useSearchParams();
   const { vehicles } = useVehicles();
   const { favs } = useSaved();
@@ -38,11 +38,12 @@ export function Nav() {
     if (refocus) requestAnimationFrame(() => searchButton.current?.focus());
   }, []);
 
-  useEffect(() => {
+  // Before paint, so a page change that starts in the search panel ends without it.
+  useLayoutEffect(() => {
     setOpen(false);
     setSearch(false);
-    setSmall(false);
-  }, [pathname]);
+  }, [key]);
+  useLayoutEffect(() => setSmall(false), [pathname]);
 
   // Thinner while reading down, back to full height on the first move up.
   useEffect(() => {

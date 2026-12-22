@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { IconSearch, IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
@@ -6,7 +7,7 @@ import { Roll } from "../components/Roll";
 import { CompareTray } from "../components/CompareTray";
 import { CarCard, CarSkeletons, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
-import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LABEL, type Filters, type SortKey } from "../lib/filters";
+import { activeFilterCount, applyFilters, filtersToParams, optionCounts, parseFilters, SORT_LABEL, waysOut, type Filters, type SortKey } from "../lib/filters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { useFlip } from "../lib/useFlip";
 import { useSaved } from "../lib/saved";
@@ -56,9 +57,16 @@ export default function Estoque() {
   );
   const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters, favs) : []), [vehicles, filters, favs]);
   const count = activeFilterCount(filters);
+  const ways = vehicles && !result.length ? waysOut(vehicles, filters, favs) : [];
   const noFavs = filters.favoritos && favs.length === 0;
   const list = useRef<HTMLUListElement>(null);
   useFlip(list, result.map((v) => v.id).join());
+
+  const results = useRef<HTMLElement>(null);
+  const done = () => {
+    flushSync(() => setOpen(false));
+    results.current?.scrollIntoView();
+  };
 
   const update = (patch: Partial<Filters>) => setParams(filtersToParams({ ...filters, ...patch }), { replace: true });
   const toggle = (key: ListKey, value: string) =>
@@ -76,12 +84,18 @@ export default function Estoque() {
       <fieldset className="lines__row">
         <legend className="lines__label">{legend}</legend>
         <div className="checks">
-          {options[key].map((o) => (
-            <label key={o} className="check">
-              <input type="checkbox" checked={filters[key].includes(o)} onChange={() => toggle(key, o)} />
-              <span>{o}</span>
+          {options[key].map((o) => {
+            const n = optionCounts(vehicles ?? [], filters, key, favs).get(o) ?? 0;
+            const on = filters[key].includes(o);
+            return (
+            <label key={o} className={`check ${n || on ? "" : "is-none"}`}>
+              <input type="checkbox" checked={on} disabled={!n && !on} onChange={() => toggle(key, o)} />
+              <span>
+                {o} <span className="check__n tnum">{n}<span className="sr-only"> {n === 1 ? "carro" : "carros"}</span></span>
+              </span>
             </label>
-          ))}
+            );
+          })}
         </div>
       </fieldset>
       )
@@ -105,7 +119,7 @@ export default function Estoque() {
           <label className="filters__search">
             <span className="sr-only">Buscar por texto</span>
             <IconSearch size={18} />
-            <input className="input" type="search" enterKeyHint="search" maxLength={60} placeholder="Marca, modelo, ano ou cor" value={filters.q} onChange={(e) => update({ q: e.target.value })} />
+            <input className="input" type="search" enterKeyHint="search" maxLength={60} placeholder="Automático até 60 mil" value={filters.q} onChange={(e) => update({ q: e.target.value })} />
           </label>
           <label className="check filters__favs">
             <input type="checkbox" checked={filters.favoritos} onChange={() => update({ favoritos: !filters.favoritos })} />
@@ -143,10 +157,13 @@ export default function Estoque() {
               <YearInput label="Ano final" placeholder="até" value={filters.anoMax} onChange={(v) => update({ anoMax: v })} />
             </span>
           </div>
+          <button type="button" className="btn btn--ink filters__done" onClick={done}>
+            {result.length === 1 ? "Ver 1 carro" : result.length ? `Ver ${result.length} carros` : "Nenhum carro assim"}
+          </button>
         </div>
       </div>
 
-      <section className="results" aria-label="Resultados" aria-busy={!vehicles && !error}>
+      <section ref={results} className="results" aria-label="Resultados" aria-busy={!vehicles && !error}>
         {error && <LoadError message={error} retry={retry} />}
         {!vehicles && !error && <CarSkeletons />}
         {vehicles && result.length === 0 && (
@@ -154,8 +171,13 @@ export default function Estoque() {
             <h2>{!vehicles.length ? "O pátio está vazio no momento." : noFavs ? "Você ainda não salvou nenhum carro." : "Nenhum carro passa por esses filtros."}</h2>
             <p>{!vehicles.length ? "Conte o que procura e pergunte o que está chegando." : noFavs ? "Toque no coração da foto e o carro fica guardado aqui, neste aparelho." : "Tire um filtro, ou conte o que procura: a loja pode ter algo chegando."}</p>
             <div className="state__actions">
+              {ways.map((w) => (
+                <button key={w.label} type="button" className="btn btn--ink" onClick={() => update(w.patch)}>
+                  Tirar {w.label} e ver {w.n === 1 ? "1 carro" : `${w.n} carros`}
+                </button>
+              ))}
               {count > 0 && (
-                <button type="button" className="btn btn--ink" onClick={clear}>
+                <button type="button" className={`btn ${ways.length ? "btn--line" : "btn--ink"}`} onClick={clear}>
                   Ver todos os carros
                 </button>
               )}

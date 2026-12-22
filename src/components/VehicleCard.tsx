@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { formatNumber, formatPrice } from "../lib/format";
+import { useMorph } from "../lib/morph";
 import { paintVars } from "../lib/paint";
 import { askUrl } from "../lib/site";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
@@ -21,18 +22,22 @@ export function CarCard({ v, preview = false, as: Title = "h2" }: { v: Vehicle; 
       <span className="car__brand">{v.marca || "Marca"}</span> {v.modelo || "Modelo"}
     </>
   );
+  const { pathname, search } = useLocation();
+  const { onLink } = useMorph();
+  // The car page knows the list it was opened from, filters included.
+  const state = { from: pathname + search };
   const Tag = preview ? "div" : "li";
   const ask = (what: string) => (preview ? "Consultar" : <Ask what={what} car={carName(v)} />);
   return (
     <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`} style={paintVars(v.cor)}>
-      <div className={`car__photo ${isIllustrative(v.imagens[0]) ? "is-illustrative" : ""}`}>
+      <div data-car={preview ? undefined : v.id} className={`car__photo ${isIllustrative(v.imagens[0]) ? "is-illustrative" : ""}`}>
         {v.imagens[0] ? <img src={v.imagens[0]} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} width={480} height={432} loading="lazy" decoding="async" /> : <span>Sem foto</span>}
         {isIllustrative(v.imagens[0]) && <span className="illustrative">Imagem ilustrativa</span>}
         {v.status !== "disponivel" && <strong className="car__status">{STATUS_LABEL[v.status]}</strong>}
       </div>
       <div className="car__body">
         <div className="car__head">
-          <Title>{preview ? name : <Link to={vehiclePath(v)} className="car__link">{name}</Link>}</Title>
+          <Title>{preview ? name : <Link to={vehiclePath(v)} state={state} className="car__link" onClick={onLink(vehiclePath(v), [v.id], { state })}>{name}</Link>}</Title>
           <p className="car__price tnum">{v.preco > 0 ? formatPrice(v.preco) : ask("o preço")}</p>
         </div>
         <p className="car__version">{v.versao || <>Versão: {ask("a versão")}</>}</p>

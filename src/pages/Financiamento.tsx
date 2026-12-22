@@ -4,16 +4,18 @@ import { useVehicles } from "../lib/api";
 import { BUSINESS } from "../lib/site";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
+import { usePlan } from "../lib/usePlan";
 
 export default function Financiamento() {
   useMeta(PAGES["/financiamento"], "/financiamento");
+  const plan = usePlan();
   const { vehicles } = useVehicles();
   const cars = vehicles?.filter((v) => v.status !== "vendido" && v.preco > 0);
   return (
     <div className="page wrap">
       <h1 className="page-title">Parcelas</h1>
       <div className="paper plan plan--page">
-        <FinanceSim cars={cars} />
+        <FinanceSim cars={cars} plan={plan} />
       </div>
       <dl className="notes">
         <div>

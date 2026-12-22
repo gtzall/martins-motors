@@ -8,12 +8,12 @@ export default function Privacidade() {
     <div className="page wrap">
       <h1 className="page-title">Privacidade</h1>
       <div className="paper legal">
-        <p className="legal__lede">Resumo: este site não cria conta para visitante, não usa cookies de rastreamento e não guarda o que você digita nos formulários.</p>
+        <p className="legal__lede">Resumo: este site não cria conta para visitante, não usa cookies de rastreamento e não envia a ninguém o que você digita nos formulários.</p>
         <section className="legal__row">
           <h2>Formulários</h2>
           <p>
           Os formulários de avaliação e de simulação montam uma mensagem e abrem o WhatsApp no seu aparelho. Os dados só chegam à loja se você enviar a
-          mensagem. A partir daí, a conversa segue as regras do WhatsApp e é usada só para responder ao seu pedido.
+          mensagem. Até lá o rascunho fica só nesta aba do navegador e some quando ela é fechada. A partir do envio, a conversa segue as regras do WhatsApp e é usada só para responder ao seu pedido.
         </p>
         </section>
         <section className="legal__row">

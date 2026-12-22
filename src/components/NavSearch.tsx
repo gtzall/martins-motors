@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { applyFilters, parseFilters } from "../lib/filters";
+import { useMorph } from "../lib/morph";
 import { formatPrice } from "../lib/format";
 import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 import { IconClose, IconSearch } from "./Icons";
@@ -13,7 +13,7 @@ export function NavSearch({ vehicles, onClose }: { vehicles: Vehicle[] | null; o
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
+  const morph = useMorph();
   const text = q.trim();
   const found = vehicles ? applyFilters(vehicles, { ...parseFilters(new URLSearchParams()), q: text }) : [];
   const cars = found.slice(0, MAX);
@@ -27,9 +27,9 @@ export function NavSearch({ vehicles, onClose }: { vehicles: Vehicle[] | null; o
     return () => document.removeEventListener("pointerdown", outside);
   }, [onClose]);
 
+  // The photos of the list grow into the page they lead to: the car alone, or every car found.
   const go = (to: string) => {
-    onClose(false);
-    navigate(to);
+    morph.go(to, to.startsWith("/veiculo") ? [cars[targets.indexOf(to)].id] : cars.map((v) => v.id));
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -93,7 +93,7 @@ export function NavSearch({ vehicles, onClose }: { vehicles: Vehicle[] | null; o
         <ul id="busca-lista" role="listbox" aria-label="Carros">
           {cars.map((v, i) => (
             <li key={v.id} {...option(i)}>
-              <span className="suggest__photo">{v.imagens[0] && <img src={v.imagens[0]} alt="" width={96} height={72} />}</span>
+              <span className="suggest__photo" data-car={v.id}>{v.imagens[0] && <img src={v.imagens[0]} alt="" width={96} height={72} />}</span>
               <span className="suggest__name">
                 <strong>{vehicleTitle(v)}</strong>
                 <span>

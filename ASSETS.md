@@ -3,7 +3,7 @@
 | File | Source | Licence |
 |---|---|---|
 | `models/hatch.glb` | Modelled for this site by `tools/build-hatch.mjs`. No third-party model, badge or texture. | Belongs to the project |
-| `hero-poster.webp`, `og.jpg` | Rendered from `hatch.glb` by `tools/shoot-poster.mjs`. | Belongs to the project |
+| `hero-poster*.webp`, `og.jpg` | Rendered from `hatch.glb` by `tools/shoot-poster.mjs`. | Belongs to the project |
 | `images/recorte-*.webp` | The shop's own photos with the background removed and a studio shade added, by `tools/build-cutouts.mjs`. The car keeps its own pixels. | Same as the photo each one comes from |
 | `favicon.svg`, `apple-touch-icon.png` | Vector redraw of `images/mm-logo.png`, in ink and white. | The shop's mark |
 | `images/mm-logo.png` | Previous version of the site. | The shop's mark |

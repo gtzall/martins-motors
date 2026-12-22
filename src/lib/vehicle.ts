@@ -65,8 +65,8 @@ export function idFromParam(param: string | undefined) {
 const ILLUSTRATIVE = new Set(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
 export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUSTRATIVE.has(src));
 
-/** The cutouts made for the first stock come in two widths; one sent through the panel comes in one. */
-export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
+/** The cutouts made for the first stock come in three widths; one sent through the panel comes in one. */
+export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-320.webp")} 320w, ${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
 
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
 export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {

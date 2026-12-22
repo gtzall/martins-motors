@@ -8,7 +8,7 @@ import { useVehicles } from "../lib/api";
 import { bothUrl } from "../lib/compare";
 import { DEFAULT_ENTRY, DEFAULT_MONTHS, DEFAULT_RATE, parseRate, simulate } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
-import { morph, useMorph } from "../lib/morph";
+import { morphHere, useMorph } from "../lib/morph";
 import { PAGES } from "../lib/pages";
 import { comparePath, MAX_COMPARE, setCompare, toggleFav, useSaved } from "../lib/saved";
 import { interestUrl } from "../lib/site";
@@ -33,8 +33,7 @@ export default function Favoritos() {
   const prices = live.map((v) => v.preco).filter((p) => p > 0);
 
   // The car drives from the yard into its bay: the same photo moves, the page does not cut.
-  const park = (v: Vehicle) =>
-    morph(() => new Promise<void>((done) => { toggleFav(v.id); requestAnimationFrame(() => setTimeout(done)); }));
+  const park = (v: Vehicle) => morphHere(() => toggleFav(v.id));
 
   return (
     <div className="page wrap garage">

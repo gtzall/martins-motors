@@ -38,16 +38,20 @@ const open = async (width, height) => {
 };
 
 await open(1819, 1137); // the car's box is 1600 by 800 here
-const poster = await run(`new Promise((done) => {
+const posters = await run(`new Promise((done) => {
   window.addEventListener("car-shot", async ({ detail }) => {
     const picture = await createImageBitmap(detail);
-    const c = Object.assign(document.createElement("canvas"), { width: 1600, height: 800 });
-    c.getContext("2d").drawImage(picture, 0, 0, 1600, 800);
-    done(c.toDataURL("image/webp", 0.88).split(",")[1]);
+    done([1600, 800].map((width) => {
+      const c = Object.assign(document.createElement("canvas"), { width, height: width / 2 });
+      const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      g.drawImage(picture, 0, 0, width, width / 2);
+      return c.toDataURL("image/webp", 0.86).split(",")[1];
+    }));
   }, { once: true });
   window.dispatchEvent(new Event("car-shoot"));
 })`);
-writeFileSync(out("hero-poster.webp"), Buffer.from(poster, "base64"));
+["hero-poster.webp", "hero-poster-800.webp"].forEach((name, i) => writeFileSync(out(name), Buffer.from(posters[i], "base64")));
 
 await open(1200, 760);
 await run(`document.head.insertAdjacentHTML("beforeend", "<style>.nav,.show__foot{display:none}.show{--nav-h:14px}</style>")`);

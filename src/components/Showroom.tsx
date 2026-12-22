@@ -148,7 +148,7 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
         </h1>
 
         <div className="show__car" aria-hidden="true">
-          <img src="/hero-poster.webp" alt="" width={1600} height={800} fetchPriority="high" draggable={false} />
+          <img src="/hero-poster.webp" srcSet="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" sizes="(max-width: 860px) 145vw, 88vw" alt="" width={1600} height={800} fetchPriority="high" draggable={false} />
           <div ref={host} className="show__canvas" {...(still ? {} : drag)} />
         </div>
 

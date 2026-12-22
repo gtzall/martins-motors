@@ -123,6 +123,11 @@
   outline: 2.5px solid var(--ink);
   outline-offset: -2.5px;
 }
+.show__find .suggest__item {
+  grid-template-columns: 74px 1fr auto;
+  gap: 10px;
+  padding-right: 10px;
+}
 .show__turn {
   display: grid;
   justify-items: center;
@@ -848,6 +853,7 @@
   padding-block: clamp(2.5rem, 5vw, 4.5rem) 1rem;
 }
 .footer__phone {
+  padding-block: 4px;
   font-size: clamp(2.4rem, 6.2vw, 6.2rem);
   font-weight: 800;
   line-height: 0.95;
@@ -980,6 +986,9 @@
   .show__find .chips {
     flex-wrap: nowrap;
     margin-top: 10px;
+  }
+  .show__find .chip {
+    padding-inline: clamp(8px, 3.4vw, 15px);
   }
   .convoy {
     top: calc(var(--nav-h) + 13dvh);

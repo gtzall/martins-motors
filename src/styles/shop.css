@@ -664,7 +664,7 @@
 .duel__tag {
   position: absolute;
   left: 50%;
-  bottom: 2%;
+  bottom: 9%;
   translate: -50% 0;
 }
 .duel__slot {
@@ -696,7 +696,7 @@
   filter: blur(12px);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .duel__car {
+  .is-arriving .duel__car:not(:only-child) {
     animation: arrive 0.9s var(--spring) backwards;
   }
   .duel__car:nth-child(1) {
@@ -775,7 +775,13 @@
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
+.duel .ask {
+  display: inline-block;
+  padding-block: 9px;
+}
 .duel__name {
+  display: block;
+  padding-block: 4px;
   color: var(--ink);
   text-decoration: none;
   font-weight: 800;
@@ -878,6 +884,13 @@
   }
   .facts dd {
     font-size: 1.1rem;
+  }
+  .facts div {
+    padding-inline: 10px;
+  }
+  .facts dt {
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 }
 @media (max-width: 860px) {

@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
 import { applyFilters, filtersToParams, optionCounts, parseFilters, similarCars, waysOut } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { paintHex, strongestPaint } from "../src/lib/paint";
+import { cutSet } from "../src/lib/vehicle";
 import { opaqueBox } from "../src/lib/cutout";
 import { comparePath, MAX_COMPARE, parseIds, parseSaved, toggled } from "../src/lib/saved";
 import { shopNow } from "../src/lib/site";
@@ -53,6 +55,12 @@ describe("paint", () => {
   it("reads the paint inside a longer name and tells close names apart", () => {
     expect(paintHex("PRETO NINJA")).toBe(paintHex("Preto"));
     expect(paintHex("Verde limão")).not.toBe(paintHex("Verde"));
+  });
+});
+
+describe("cutouts of the first stock", () => {
+  it("every car has one, in every width the pages ask for", () => {
+    for (const v of seedFromMock()) for (const file of cutSet(v.recorte)!.split(", ")) expect(existsSync(`public${file.split(" ")[0]}`), file).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CarPic } from "../components/CarPic";
 import { IconClose, IconWhatsApp } from "../components/Icons";
@@ -10,7 +10,7 @@ import { useVehicles } from "../lib/api";
 import { bothUrl, MEASURES, winner } from "../lib/compare";
 import { DEFAULT_ENTRY, DEFAULT_MONTHS, DEFAULT_RATE, parseRate, simulate, TERMS } from "../lib/finance";
 import { formatKm, formatMoney, formatPrice } from "../lib/format";
-import { morph, useMorph } from "../lib/morph";
+import { isMorphing, morphHere, useMorph } from "../lib/morph";
 import { PAGES } from "../lib/pages";
 import { comparePath, MAX_COMPARE, parseIds, setCompare, toggled, useSaved } from "../lib/saved";
 import { interestUrl } from "../lib/site";
@@ -35,6 +35,14 @@ export default function Comparar() {
   const saved = useSaved().compare;
   const [params, setParams] = useSearchParams();
   const [lead, setLead] = useState<string | null>(null);
+  // The cars meet once, when the page opens by itself. Coming from a list, their photos already travel.
+  const [arriving, setArriving] = useState(() => !isMorphing());
+  const ready = Boolean(vehicles);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => setArriving(false), 1200);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
   const { onLink } = useMorph();
   // The address says which cars, so a link sent to someone opens the same comparison.
   const ids = params.has("carros") ? parseIds(params.get("carros")!.split(",")).slice(0, MAX_COMPARE) : saved;
@@ -48,7 +56,7 @@ export default function Comparar() {
     setCompare(next);
     setParams(next.length ? { carros: next.join() } : {}, { replace: true });
   };
-  const change = (id: string) => morph(() => new Promise<void>((done) => { toggle(id); requestAnimationFrame(() => setTimeout(done)); }));
+  const change = (id: string) => morphHere(() => toggle(id));
   const from = comparePath(cars.map((x) => x.id));
   const names = cars.map((v) => (cars.filter((x) => x.modelo === v.modelo).length > 1 ? `${v.modelo} ${v.ano}` : v.modelo));
 
@@ -61,7 +69,7 @@ export default function Comparar() {
       {error && <LoadError message={error} retry={retry} />}
       {!vehicles && !error && <div className="duel__cars" style={{ "--n": 2 } as CSSProperties} aria-busy="true"><div className="duel__slot"><span>Carregando</span></div><div className="duel__slot" /></div>}
       {vehicles && (
-        <div className={`duel duel--${Math.max(1, cars.length)}`}>
+        <div className={`duel duel--${Math.max(1, cars.length)} ${arriving ? "is-arriving" : ""}`}>
           <div className="duel__cars" style={{ "--n": places } as CSSProperties}>
             {Array.from({ length: places }, (_, i) => {
               const v = cars[i];

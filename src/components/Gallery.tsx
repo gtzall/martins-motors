@@ -98,7 +98,7 @@ export function Gallery({ v, title }: { v: Vehicle; title: string }) {
           )}
           {v.imagens.map((src, i) => (
             <figure key={src + i} className="strip__slide" onClick={() => enlarge(i)}>
-              <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={960} height={1280} draggable={false} loading={i + shift > 1 ? "lazy" : "eager"} />
+              <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={960} height={1280} draggable={false} loading={i + shift > 0 ? "lazy" : "eager"} />
               {isIllustrative(src) && <figcaption className="tag">Imagem ilustrativa. Peça fotos do carro pelo WhatsApp.</figcaption>}
             </figure>
           ))}

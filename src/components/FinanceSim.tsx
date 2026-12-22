@@ -34,10 +34,11 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
   return (
     <div className="sim">
       <div className="sim__stage">
-        {!car && picked && (
+        {/* Its place is kept while the stock loads, so the figure below never jumps. */}
+        {!car && (picked || !cars || (chosenId === undefined && cars.length > 0)) && (
           <div className="sim__car">
-            <CarPic v={picked} eager sizes="(max-width: 860px) 92vw, 50vw" />
-            {isIllustrative(picked.imagens[0]) && <span className="tag">Imagem ilustrativa</span>}
+            {picked && <CarPic v={picked} eager sizes="(max-width: 860px) 92vw, 50vw" />}
+            {picked && isIllustrative(picked.imagens[0]) && <span className="tag">Imagem ilustrativa</span>}
           </div>
         )}
         <p className="sim__big">

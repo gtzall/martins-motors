@@ -52,6 +52,13 @@ export function morph(change: () => void | Promise<void>, only?: string[]) {
     });
 }
 
+/** A change inside the page. The wait is a timer: the browser holds animation frames back while it prepares the move. */
+export const morphHere = (change: () => void) =>
+  morph(() => {
+    change();
+    return new Promise<void>((done) => window.setTimeout(done, 40));
+  });
+
 /** navigate() whose promise ends when the next page is on screen, or after a second if it never comes. */
 const settled = (go: () => void) =>
   new Promise<void>((done) => {

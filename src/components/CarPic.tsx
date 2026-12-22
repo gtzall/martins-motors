@@ -17,6 +17,7 @@ export function CarPic({ v, sizes, alt = "", eager = false, still = false }: { v
       height={900}
       draggable={false}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
     />
   );

@@ -26,7 +26,7 @@ export function CarLine({ v, plain = false }: { v: Vehicle; plain?: boolean }) {
 }
 
 /** One car on its piece of floor. A listing without a cutout shows the shop's photo filling the same piece. */
-export function CarCard({ v, preview = false, as: Title = "h2" }: { v: Vehicle; preview?: boolean; as?: "h2" | "h3" }) {
+export function CarCard({ v, preview = false, eager = false, as: Title = "h2" }: { v: Vehicle; preview?: boolean; /** On the first screen. */ eager?: boolean; as?: "h2" | "h3" }) {
   const { pathname, search } = useLocation();
   const { onLink } = useMorph();
   // The car page knows the list it was opened from, filters included.
@@ -36,7 +36,7 @@ export function CarCard({ v, preview = false, as: Title = "h2" }: { v: Vehicle; 
   return (
     <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`}>
       <div className="car__floor">
-        <CarPic v={v} still={preview} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw" />
+        <CarPic v={v} still={preview} eager={eager} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw" />
         {isIllustrative(v.imagens[0]) && <span className="tag car__tag">Imagem ilustrativa</span>}
         {v.status !== "disponivel" && <strong className="tag tag--ink car__tag">{STATUS_LABEL[v.status]}</strong>}
       </div>

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { applyFilters, parseFilters } from "../lib/filters";
 import { formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
-import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
+import { isIllustrative, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { IconClose, IconSearch } from "./Icons";
 
@@ -108,7 +108,7 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
             </button>
           )}
         </div>
-        <div className="suggest" inert={!open}>
+        <div className="suggest" tabIndex={-1} inert={!open}>
           <p className="suggest__status" role="status">
             {!open ? "" : !vehicles ? "Carregando o estoque" : !text ? "No pátio agora" : found.length === 1 ? "1 carro encontrado" : found.length ? `${found.length} carros encontrados` : `Nenhum carro com “${text}” no pátio.`}
           </p>
@@ -120,9 +120,9 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
                     <CarPic v={v} sizes="92px" />
                   </span>
                   <span className="suggest__name">
-                    <strong>{vehicleTitle(v)}</strong>
+                    <strong>{v.modelo}</strong>
                     <span>
-                      {v.ano}, {v.cor.toLowerCase() || "cor a consultar"}
+                      {v.marca}, {v.ano}, {v.cor.toLowerCase() || "cor a consultar"}
                       {isIllustrative(v.imagens[0]) && ", foto ilustrativa"}
                     </span>
                   </span>

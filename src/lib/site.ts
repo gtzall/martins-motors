@@ -12,12 +12,29 @@ export const BUSINESS = {
   city: "Guarulhos",
   state: "SP",
   hours: [
-    { days: "Segunda a sexta", time: "9h às 18h" },
-    { days: "Sábado", time: "9h às 14h" },
-    { days: "Domingo", time: "Fechado" },
+    { days: "Segunda a sexta", time: "9h às 18h", on: [1, 2, 3, 4, 5], from: 9, to: 18 },
+    { days: "Sábado", time: "9h às 14h", on: [6], from: 9, to: 14 },
+    { days: "Domingo", time: "Fechado", on: [0], from: 0, to: 0 },
   ],
   cardInstallments: 18,
 } as const;
+
+const DAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const hoursOf = (day: number) => BUSINESS.hours.find((h) => (h.on as readonly number[]).includes(day))!;
+
+/** Whether the shop is open by its own hours, in Guarulhos time wherever the visitor is. Holidays are not known here. */
+export function shopNow(date = new Date()) {
+  const part = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date).map((p) => [p.type, p.value]));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part.weekday);
+  const hour = Number(part.hour) + Number(part.minute) / 60;
+  const today = hoursOf(day);
+  if (hour >= today.from && hour < today.to) return { open: true, day, hour, text: `Aberta agora, até as ${today.to}h` };
+  if (hour < today.from) return { open: false, day, hour, text: `Fechada agora. Abre hoje às ${today.from}h` };
+  let ahead = 1;
+  while (!hoursOf((day + ahead) % 7).to) ahead++;
+  const next = (day + ahead) % 7;
+  return { open: false, day, hour, text: `Fechada agora. Abre ${ahead === 1 ? "amanhã" : DAYS[next]} às ${hoursOf(next).from}h` };
+}
 
 export function whatsappUrl(message: string) {
   return `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(message)}`;

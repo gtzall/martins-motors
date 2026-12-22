@@ -12,7 +12,7 @@ import { parseRate, simulate } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { comparePath, useSaved } from "../lib/saved";
-import { BUSINESS, interestUrl } from "../lib/site";
+import { BUSINESS, interestUrl, shopNow } from "../lib/site";
 import { carMeta, NOT_FOUND, UNKNOWN_CAR } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
@@ -95,6 +95,7 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
             <a className="btn btn--ink" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
               <IconWhatsApp /> {sold ? "Perguntar por um parecido" : "Tenho interesse neste carro"}
             </a>
+            <p className="hint">Loja {shopNow().text.replace(/^./, (c) => c.toLowerCase())}.</p>
             {!sold && (
               <Link className="btn btn--line" to={`/avaliacao?objetivo=trocar&por=${v.id}`}>
                 Avaliar meu usado na troca

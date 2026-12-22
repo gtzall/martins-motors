@@ -98,11 +98,11 @@ export default function Avaliacao() {
           {line("marca", "Marca", field("marca"))}
           {line("modelo", "Modelo e versão", field("modelo"))}
           {line("ano", "Ano", field("ano", { inputMode: "numeric", maxLength: 4 }))}
-          {line("km", "Quilometragem", <MoneyInput id="f-km" prefix="" suffix="km" maxDigits={7} value={f.km ? Number(f.km) : null} onChange={(v) => set("km", v == null ? "" : String(v))} />)}
-          {line("cor", "Cor", select("cor", PAINT_NAMES, "Escolha a cor"))}
+          {line("km", "Quilometragem, se souber", <MoneyInput id="f-km" prefix="" suffix="km" maxDigits={7} value={f.km ? Number(f.km) : null} onChange={(v) => set("km", v == null ? "" : String(v))} />)}
+          {line("cor", "Cor, se quiser", select("cor", PAINT_NAMES, "Escolha a cor"))}
           {line("combustivel", "Combustível", select("combustivel", COMBUSTIVEIS))}
           {line("cambio", "Câmbio", select("cambio", CAMBIOS))}
-          {line("obs", "Observações", <textarea id="f-obs" className="input" maxLength={800} placeholder="Revisões, batidas, multas, financiamento em aberto" value={f.obs} onChange={(e) => set("obs", e.target.value)} />)}
+          {line("obs", "Observações, se houver", <textarea id="f-obs" className="input" maxLength={800} placeholder="Revisões, batidas, multas, financiamento em aberto" value={f.obs} onChange={(e) => set("obs", e.target.value)} />)}
           <div className="lines__row lines__row--end">
             <button type="submit" className="btn btn--ink">
               <IconWhatsApp /> Abrir a mensagem no WhatsApp
@@ -111,7 +111,9 @@ export default function Avaliacao() {
         </form>
 
         <div className="appraise__side">
-          <Sticker titleAs="p" brand={f.marca || "Seu"} model={f.modelo || "carro"} cor={f.cor} rows={factRows({ ...f, versao: "", ano: Number(f.ano) || 0, km: f.km ? Number(f.km) : null }).slice(1)}>
+          <Sticker titleAs="p" brand={f.marca || "Seu"} model={f.modelo || "carro"} cor={f.cor} rows={factRows({ ...f, versao: "", ano: Number(f.ano) || 0, km: f.km ? Number(f.km) : null })
+              .slice(1)
+              .map(([k, v]) => [k, v === "Consultar" ? "A preencher" : v])}>
             <p className="sticker__price sticker__price--open">
               <span>Valor</span>
               <strong>A loja avalia</strong>

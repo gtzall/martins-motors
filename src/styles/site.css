@@ -655,6 +655,13 @@
   }
   .filters__form.is-open {
     display: grid;
+    transition: opacity 0.2s, translate 0.2s var(--ease);
+  }
+  @starting-style {
+    .filters__form.is-open {
+      opacity: 0;
+      translate: 0 -8px;
+    }
   }
   .filters__form .lines__row {
     grid-template-columns: 1fr;
@@ -666,9 +673,12 @@
 .crumbs {
   margin-bottom: 0.3rem;
 }
-.crumbs a {
-  display: inline-block;
-  padding-block: 0.5rem;
+.crumbs a,
+.sticker__foot > .link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
 }
 .vd {
   display: grid;
@@ -1207,31 +1217,141 @@
 
 /* ---------- Contact, legal, 404 ---------- */
 .contact {
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(1.6rem, 4vw, 4rem);
+  align-items: start;
+}
+.contact__call {
+  padding: clamp(1.1rem, 2.6vw, 2.2rem);
+}
+.contact__now {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 620;
+}
+/* A lamp of the avenue: lit while the shop is open. */
+.contact__now span {
+  width: 26px;
+  height: 11px;
+  border-radius: 2px;
+  background: #66737d;
+}
+.contact__now .is-open {
+  background: var(--amber);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .contact__phone {
   display: block;
-  padding: clamp(1rem, 3vw, 2.4rem) clamp(1rem, 2.6vw, 2rem);
-  border-bottom: 1.5px solid var(--ink);
-  font-size: clamp(1.75rem, 8.6vw, 8rem);
-  font-weight: 800;
+  margin: 0.2rem 0 0.4rem -0.04em;
+  padding-block: 0.12em;
+  font-size: clamp(1.95rem, 4.9vw, 4.5rem);
+  font-weight: 820;
   letter-spacing: -0.05em;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  background: linear-gradient(var(--amber), var(--amber)) 0 0 / 0% 100% no-repeat;
-  transition: background-size 0.55s var(--ease);
 }
 .contact__phone:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.12em;
+}
+.contact__title {
+  margin-top: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-size: 1.25rem;
+}
+.contact__reasons {
+  margin-top: 0.6rem;
+  border-top: 1.5px solid var(--ink);
+}
+.contact__reasons a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 56px;
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(var(--amber), var(--amber)) 0 0 / 0% 100% no-repeat;
+  font-weight: 620;
+  text-decoration: none;
+  transition: background-size 0.25s var(--ease), padding 0.25s var(--ease);
+}
+@media (hover: hover) {
+  .contact__reasons a:hover {
+    padding-left: 0.8rem;
+    background-size: 100% 100%;
+  }
+}
+.contact__reasons a:active {
   background-size: 100% 100%;
 }
-.contact .facts th,
-.contact .facts td {
-  padding: 0.85rem clamp(1rem, 2.6vw, 2rem);
+.contact__reasons svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
-.contact__note {
-  max-width: 56ch;
-  padding: 1.2rem clamp(1rem, 2.6vw, 2rem) 1.8rem;
+/* The week as seven lanes: the painted stretch is when the shop is open, the car is now. */
+.week h2 {
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+}
+.week ol {
+  margin: 1rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+.week li {
+  display: grid;
+  grid-template-columns: 2.9rem minmax(0, 1fr) 6.2rem;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 52px;
+  border-top: 1px solid rgb(243 247 249 / 0.22);
+  color: var(--light-2);
+}
+.week .is-today {
+  color: var(--light);
+  font-weight: 700;
+}
+.week__lane {
+  position: relative;
+  height: 12px;
+}
+.week__lane::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  background: repeating-linear-gradient(90deg, rgb(243 247 249 / 0.25) 0 10px, transparent 10px 20px);
+}
+.week__lane i {
+  position: absolute;
+  inset-block: 0;
+  background: #9aa7b0;
+}
+.week .is-today i {
+  background: var(--amber);
+}
+.week__lane b {
+  position: absolute;
+  top: -7px;
+  width: 4px;
+  height: 26px;
+  margin-left: -2px;
+  background: var(--light);
+  box-shadow: 0 0 0 3px var(--ground);
+}
+.week__time {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contact__phone {
+    font-size: clamp(1.7rem, 9.4vw, 4.6rem);
+  }
 }
 .legal {
   max-width: 62rem;
@@ -1454,6 +1574,10 @@
   }
   .avenue--parked .avenue__go {
     visibility: hidden;
+  }
+  /* The sticker drives over the colour keys on its way up: they dim out, then come back below it. */
+  .avenue:not(.avenue--still) .keys {
+    opacity: max(1 - var(--arrive) * 5, var(--arrive) * 16 - 15);
   }
 }
 .turn {

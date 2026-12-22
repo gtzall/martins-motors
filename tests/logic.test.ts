@@ -5,6 +5,7 @@ import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
 import { comparePath, MAX_COMPARE, parseIds, parseSaved, toggled } from "../src/lib/saved";
+import { shopNow } from "../src/lib/site";
 import { bothUrl, MEASURES, winner } from "../src/lib/compare";
 import { isIllustrative, missingToPublish } from "../src/lib/vehicle";
 import { CAR_X, hop, MIN_GAP, newRoad, stepRoad, type Road } from "../src/lib/road";
@@ -170,6 +171,18 @@ describe("similar cars", () => {
     const corolla = stock[0];
     expect(similarCars(corolla, stock).map((v) => v.modelo)).toEqual(["Freemont", "Spin", "Fox"]);
     expect(similarCars(corolla, stock.map((v) => ({ ...v, status: "vendido" as const })))).toEqual([]);
+  });
+});
+
+describe("shop hours", () => {
+  const at = (iso: string) => shopNow(new Date(iso + "-03:00")).text;
+  it("follows the shop's own week in Guarulhos time", () => {
+    expect(at("2026-12-22T10:30")).toBe("Aberta agora, até as 18h");
+    expect(at("2026-12-22T08:59")).toBe("Fechada agora. Abre hoje às 9h");
+    expect(at("2026-12-22T18:00")).toBe("Fechada agora. Abre amanhã às 9h");
+    expect(at("2026-12-26T13:59")).toBe("Aberta agora, até as 14h");
+    expect(at("2026-12-26T14:00")).toBe("Fechada agora. Abre segunda às 9h");
+    expect(at("2026-12-27T00:10")).toBe("Fechada agora. Abre amanhã às 9h");
   });
 });
 

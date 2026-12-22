@@ -11,7 +11,7 @@ export function TurnButton({ turn }: { turn: (velocity: number) => void }) {
         turn(e.key === "ArrowLeft" ? -5 : 5);
       }}
     >
-      Girar o carro
+      Arraste para girar
     </button>
   );
 }

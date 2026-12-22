@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 // The three pages of a purchase are fetched ahead, so opening a car never waits for code.
 const shop = [() => import("./pages/Estoque"), () => import("./pages/Veiculo"), () => import("./pages/Comparar")] as const;
 const [Estoque, Veiculo, Comparar] = [lazy(shop[0]), lazy(shop[1]), lazy(shop[2])];
+const Favoritos = lazy(() => import("./pages/Favoritos"));
 const Financiamento = lazy(() => import("./pages/Financiamento"));
 const Avaliacao = lazy(() => import("./pages/Avaliacao"));
 const Contato = lazy(() => import("./pages/Contato"));
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/estoque" element={<Estoque />} />
             <Route path="/veiculo/:slug" element={<Veiculo />} />
+            <Route path="/favoritos" element={<Favoritos />} />
             <Route path="/financiamento" element={<Financiamento />} />
             <Route path="/avaliacao" element={<Avaliacao />} />
             <Route path="/contato" element={<Contato />} />

@@ -1,0 +1,142 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { applyFilters, parseFilters } from "../lib/filters";
+import { formatPrice } from "../lib/format";
+import { useMorph } from "../lib/morph";
+import { isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
+import { CarPic } from "./CarPic";
+import { IconClose, IconSearch } from "./Icons";
+
+const MAX = 5;
+
+/** An editable combobox with the cars themselves as options. The field and its list are one piece: in the bar it is born open, on the home page it unrolls upwards when it is used. */
+export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Vehicle[] | null; /** Only the one in the bar can be closed. */ onClose?: (refocus: boolean) => void; closing?: boolean }) {
+  const id = useId();
+  const inBar = Boolean(onClose);
+  const [q, setQ] = useState("");
+  const [at, setAt] = useState(-1);
+  const [open, setOpen] = useState(inBar);
+  const box = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const morph = useMorph();
+  const text = q.trim();
+  const found = vehicles ? applyFilters(vehicles, { ...parseFilters(new URLSearchParams()), q: text }) : [];
+  const cars = found.slice(0, MAX);
+  const all = text ? `/estoque?q=${encodeURIComponent(text)}` : "/estoque";
+  const targets = [...cars.map(vehiclePath), ...(text && !found.length ? [] : [all])];
+
+  useEffect(() => {
+    if (onClose) input.current?.focus();
+    const outside = (e: PointerEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      setOpen(inBar);
+      onClose?.(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [onClose, inBar]);
+
+  // The photos of the list grow into the page they lead to: the car alone, or every car found.
+  const go = (to: string) => {
+    morph.go(to, to.startsWith("/veiculo") ? [cars[targets.indexOf(to)].id] : cars.map((v) => v.id));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && open) {
+      e.stopPropagation();
+      setOpen(inBar);
+      onClose?.(true);
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && targets.length) {
+      e.preventDefault();
+      setOpen(true);
+      const n = targets.length + 1; // one extra stop: back in the text
+      setAt((i) => ((i + 1 + (e.key === "ArrowDown" ? 1 : -1) + n) % n) - 1);
+    }
+  };
+  const option = (i: number) => ({
+    id: `${id}-${i}`,
+    role: "option" as const,
+    "aria-selected": at === i,
+    className: `suggest__item ${at === i ? "is-on" : ""}`,
+    onPointerMove: () => setAt(i),
+    onClick: () => go(targets[i]),
+  });
+
+  return (
+    <form
+      ref={box}
+      className={`search ${open ? "is-open" : ""} ${closing ? "is-closing" : ""}`}
+      role="search"
+      onKeyDown={onKeyDown}
+      onSubmit={(e) => {
+        e.preventDefault();
+        go(targets[at] ?? all);
+      }}
+      onBlur={(e) => {
+        if (!e.relatedTarget || e.currentTarget.contains(e.relatedTarget)) return;
+        setOpen(inBar);
+        onClose?.(false);
+      }}
+    >
+      <div className="search__panel">
+        <div className="search__field">
+          <IconSearch className="search__icon" />
+          <input
+            ref={input}
+            className="search__input"
+            type="text"
+            enterKeyHint="search"
+            autoComplete="off"
+            maxLength={60}
+            placeholder="Automático até 60 mil"
+            aria-label="Buscar no estoque por marca, modelo, preço, ano ou cor"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={`${id}-lista`}
+            aria-autocomplete="list"
+            aria-activedescendant={at >= 0 ? `${id}-${at}` : undefined}
+            value={q}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setAt(-1);
+              setOpen(true);
+            }}
+          />
+          {onClose && (
+            <button type="button" className="nav__icon" aria-label="Fechar a busca" onClick={() => onClose(true)}>
+              <IconClose />
+            </button>
+          )}
+        </div>
+        <div className="suggest" inert={!open}>
+          <p className="suggest__status" role="status">
+            {!open ? "" : !vehicles ? "Carregando o estoque" : !text ? "No pátio agora" : found.length === 1 ? "1 carro encontrado" : found.length ? `${found.length} carros encontrados` : `Nenhum carro com “${text}” no pátio.`}
+          </p>
+          <ul id={`${id}-lista`} role="listbox" aria-label="Carros">
+            {open &&
+              cars.map((v, i) => (
+                <li key={v.id} {...option(i)}>
+                  <span className="suggest__photo">
+                    <CarPic v={v} sizes="92px" />
+                  </span>
+                  <span className="suggest__name">
+                    <strong>{vehicleTitle(v)}</strong>
+                    <span>
+                      {v.ano}, {v.cor.toLowerCase() || "cor a consultar"}
+                      {isIllustrative(v.imagens[0]) && ", foto ilustrativa"}
+                    </span>
+                  </span>
+                  <span className="suggest__price">{v.status === "vendido" ? "Vendido" : v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</span>
+                </li>
+              ))}
+            {open && vehicles && targets.length > cars.length && (
+              <li {...option(cars.length)}>
+                <span className="suggest__all">{text ? "Ver no estoque com filtros" : "Ver o estoque inteiro"}</span>
+              </li>
+            )}
+          </ul>
+        </div>
+      </div>
+    </form>
+  );
+}

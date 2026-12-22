@@ -9,6 +9,7 @@ export const PAGES = {
   "/": { title: "MM Martins Multimarcas | Carros usados em Guarulhos", description: "Carros usados em Guarulhos, com foto, preço e ficha de cada um. Compra, venda, troca e financiamento, em até 18x no cartão." },
   "/estoque": { title: "Estoque de carros usados", description: "Todos os carros à venda na MM Martins Multimarcas, em Guarulhos. Filtre por marca, preço, ano, combustível e câmbio." },
   "/comparar": { title: "Comparar carros", description: "Dois ou três carros do estoque da MM Martins Multimarcas lado a lado.", noindex: true },
+  "/favoritos": { title: "Sua garagem", description: "Os carros da MM Martins Multimarcas que você guardou neste aparelho.", noindex: true },
   "/financiamento": { title: "Financiamento e parcelamento no cartão", description: `Simule as parcelas do seu carro de 12 a 60 vezes. A MM Martins também parcela em até ${BUSINESS.cardInstallments}x no cartão.` },
   "/avaliacao": { title: "Avalie seu carro", description: "Mande os dados do seu carro para a MM Martins avaliar, para venda ou troca. A mensagem sai pronta no WhatsApp." },
   "/contato": { title: "Contato", description: `WhatsApp e horário da MM Martins Multimarcas em Guarulhos: ${BUSINESS.phoneDisplay}.` },

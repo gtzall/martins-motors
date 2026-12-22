@@ -1,9 +1,9 @@
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { CarPic } from "../components/CarPic";
 import { IconClose, IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
 import { Roll } from "../components/Roll";
-import { FavButton } from "../components/SaveButtons";
 import { ShareButton } from "../components/ShareButton";
 import { Ask, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
@@ -28,93 +28,88 @@ const FACTS: { label: string; text: (v: Vehicle) => string; empty?: (v: Vehicle)
   { label: "Portas", text: (v) => `${v.portas} portas` },
 ];
 
-/** Two or three cars, each in its lane of the avenue. The amber mark falls on the one that leads each line. */
+/** Two or three cars meet on one floor. The line being read decides who steps forward. */
 export default function Comparar() {
   useMeta(PAGES["/comparar"], "/comparar");
   const { vehicles, error, retry } = useVehicles();
   const saved = useSaved().compare;
   const [params, setParams] = useSearchParams();
+  const [lead, setLead] = useState<string | null>(null);
   const { onLink } = useMorph();
   // The address says which cars, so a link sent to someone opens the same comparison.
   const ids = params.has("carros") ? parseIds(params.get("carros")!.split(",")).slice(0, MAX_COMPARE) : saved;
   const cars = ids.flatMap((id) => vehicles?.find((v) => v.id === id) ?? []);
   const others = vehicles?.filter((v) => !ids.includes(v.id) && v.status !== "vendido") ?? [];
-  const lanes = Math.max(2, cars.length);
+  const places = Math.max(2, cars.length);
 
   const toggle = (id: string) => {
     const next = toggled(cars.map((v) => v.id), id, MAX_COMPARE);
+    setLead(null);
     setCompare(next);
     setParams(next.length ? { carros: next.join() } : {}, { replace: true });
   };
   const change = (id: string) => morph(() => new Promise<void>((done) => { toggle(id); requestAnimationFrame(() => setTimeout(done)); }));
+  const from = comparePath(cars.map((x) => x.id));
+  const names = cars.map((v) => (cars.filter((x) => x.modelo === v.modelo).length > 1 ? `${v.modelo} ${v.ano}` : v.modelo));
 
   return (
-    <div className="page page--shop wrap">
+    <div className="page wrap">
       <div className="duel-head">
-        <h1 className="page-title">Lado a lado</h1>
-        {cars.length > 1 && <ShareButton title={cars.map(carName).join(" ou ")} path={comparePath(cars.map((v) => v.id))} />}
+        <h1 className="page-title">{names.length > 1 ? `${names.slice(0, -1).join(", ")} ou ${names[names.length - 1]}?` : names.length ? `${names[0]} ou qual?` : "Qual dos dois?"}</h1>
+        {cars.length > 1 && <ShareButton title={cars.map(carName).join(" ou ")} path={from} />}
       </div>
       {error && <LoadError message={error} retry={retry} />}
-      {!vehicles && !error && <div className="skeleton skeleton--dark" style={{ height: "70dvh" }} />}
+      {!vehicles && !error && <div className="duel__cars" style={{ "--n": 2 } as CSSProperties} aria-busy="true"><div className="duel__slot"><span>Carregando</span></div><div className="duel__slot" /></div>}
       {vehicles && (
-        <div className="duel" style={{ "--n": lanes } as CSSProperties}>
-          {Array.from({ length: lanes - 1 }, (_, i) => (
-            <span key={i} className="duel__line" style={{ "--at": i + 1 } as CSSProperties} aria-hidden="true" />
-          ))}
-          <div className="duel__row duel__cars">
-            {Array.from({ length: lanes }, (_, i) => {
+        <div className={`duel duel--${Math.max(1, cars.length)}`}>
+          <div className="duel__cars" style={{ "--n": places } as CSSProperties}>
+            {Array.from({ length: places }, (_, i) => {
               const v = cars[i];
               if (!v)
                 return (
                   <p key={i} className="duel__slot">
-                    {i === 0 ? "Escolha o primeiro carro" : cars.length ? "Escolha o outro carro" : "E o segundo"}
+                    <span>{cars.length ? "Falta o outro. Escolha abaixo." : i ? "E o segundo aqui" : "O primeiro para aqui"}</span>
                   </p>
                 );
               return (
-                <div key={v.id} className="duel__car">
-                  <Link to={vehiclePath(v)} state={{ from: comparePath(cars.map((x) => x.id)) }} onClick={onLink(vehiclePath(v), [v.id], { state: { from: comparePath(cars.map((x) => x.id)) } })} tabIndex={-1} aria-hidden="true">
-                    <span className={`duel__photo ${isIllustrative(v.imagens[0]) ? "is-illustrative" : ""}`} data-car={v.id}>
-                      {v.imagens[0] && <img src={v.imagens[0]} alt="" />}
-                    </span>
+                <div key={v.id} className={`duel__car ${lead ? (lead === v.id ? "leads" : "trails") : ""}`}>
+                  <Link to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })} tabIndex={-1} aria-hidden="true">
+                    <CarPic v={v} eager sizes={`(max-width: 700px) 55vw, ${Math.round(100 / places)}vw`} />
                   </Link>
-                  {isIllustrative(v.imagens[0]) && <span className="illustrative">Ilustrativa</span>}
-                  {v.status !== "disponivel" && <strong className="car__status">{STATUS_LABEL[v.status]}</strong>}
-                  <button type="button" className="duel__out" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => change(v.id)}>
+                  {(isIllustrative(v.imagens[0]) || v.status !== "disponivel") && <span className="tag duel__tag">{v.status !== "disponivel" ? STATUS_LABEL[v.status] : "Ilustrativa"}</span>}
+                  <button type="button" className="square duel__out" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => change(v.id)}>
                     <IconClose size={18} />
                   </button>
                 </div>
               );
             })}
           </div>
-          {cars.length > 0 && <Table cars={cars} lanes={lanes} onLink={onLink} />}
+          {cars.length > 0 && <Table cars={cars} setLead={setLead} onLink={onLink} />}
         </div>
       )}
       {vehicles && cars.length < MAX_COMPARE && others.length > 0 && (
-        <section className="versus__add" aria-labelledby="mais-um">
-          <h2 id="mais-um">{cars.length === 0 ? "No pátio agora" : cars.length === 1 ? "Quem vai na outra faixa?" : "Cabe mais um"}</h2>
+        <section className="others" aria-labelledby="mais-um">
+          <h2 id="mais-um">{cars.length === 0 ? "Escolha dois do pátio" : cars.length === 1 ? "Quem vai ao lado?" : "Pôr outro carro"}</h2>
           <ul>
             {others.map((v) => (
               <li key={v.id}>
                 <button type="button" onClick={() => change(v.id)}>
-                  <span className="versus__thumb" data-car={v.id}>{v.imagens[0] && <img src={v.imagens[0]} alt="" width={72} height={72} loading="lazy" />}</span>
-                  <span>
-                    <strong>{carName(v)}</strong>
-                    {v.preco > 0 ? formatPrice(v.preco) : "Consultar"}
+                  <span className="car__floor">
+                    <CarPic v={v} sizes="260px" />
                   </span>
+                  <strong>{carName(v)}</strong>
+                  <small>{v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</small>
                 </button>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <Link to="/estoque" className="link yard__more">
-        Voltar ao estoque
-      </Link>
     </div>
   );
 }
 
-function Table({ cars, lanes, onLink }: { cars: Vehicle[]; lanes: number; onLink: ReturnType<typeof useMorph>["onLink"] }) {
+function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: string | null) => void; onLink: ReturnType<typeof useMorph>["onLink"] }) {
   const from = comparePath(cars.map((x) => x.id));
   const cheapest = Math.min(...cars.map((v) => v.preco).filter((p) => p > 0));
   const [plan, setPlan] = useKept("mm-comparar", (s) => ({
@@ -126,92 +121,66 @@ function Table({ cars, lanes, onLink }: { cars: Vehicle[]; lanes: number; onLink
   const both = cars.length > 1;
   const same = both ? FACTS.filter((f) => f.text(cars[0]) && cars.every((v) => f.text(v) === f.text(cars[0]))) : [];
   const shared = both ? cars[0].opcionais.filter((o) => cars.every((v) => v.opcionais.includes(o))) : [];
-  const top = Math.max(...cars.map((v) => v.preco));
 
-  const line = (label: ReactNode, cell: (v: Vehicle) => ReactNode, lead?: ReturnType<typeof winner>, extra = "") => (
-    <div role="row" className={`duel__row ${extra}`}>
-      <div role="rowheader" className="duel__label">
-        <span>{label}</span>
+  // Values on the outside, the question in the middle, as in a scoreboard. With three cars the question goes on top.
+  const line = (label: string, cell: (v: Vehicle) => ReactNode, best?: ReturnType<typeof winner>) => {
+    const cells = cars.map((v) => (
+      <div role="cell" key={v.id} className={`duel__cell ${best?.id === v.id ? "wins" : ""}`}>
+        <span>{cell(v)}</span>
+        {best?.id === v.id && <small>{best.by}</small>}
       </div>
-      {cars.map((v) => (
-        <div role="cell" key={v.id} className="duel__cell tnum">
-          <span className={lead?.id === v.id ? "marked" : undefined}>{cell(v)}</span>
-          {lead?.id === v.id && <small>{lead.by}</small>}
-        </div>
-      ))}
-    </div>
-  );
+    ));
+    cells.splice(1, 0, <div role="rowheader" key="label" className="duel__label">{label}</div>);
+    return (
+      <div role="row" key={label} className="duel__row" onPointerEnter={(e) => e.pointerType === "mouse" && setLead(best?.id ?? null)} onClick={() => setLead(best?.id ?? null)}>
+        {cells}
+      </div>
+    );
+  };
 
   return (
-    <div role="table" aria-label="Comparação">
-      <div role="row" className="duel__row duel__plates">
-        <span role="columnheader" className="sr-only">Dado</span>
-        {cars.map((v) => (
-          <div role="columnheader" key={v.id} className="duel__plate">
-            <Link to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })}>
-              <span>{v.marca}</span> <strong>{v.modelo}</strong>
-            </Link>
-          </div>
+    <div className="sheet duel__sheet">
+      <div role="table" aria-label="Comparação" onPointerLeave={(e) => e.pointerType === "mouse" && setLead(null)}>
+        {line("", (v) => (
+          <Link className="duel__name" to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })}>
+            {v.modelo}
+            <span>{v.versao || v.marca}</span>
+          </Link>
         ))}
-        {cars.length < lanes && <span />}
-      </div>
-      {line("Versão", (v) => v.versao || ask("a versão", v), undefined, "duel__row--quiet")}
-      {line(
-        "Preço à vista",
-        (v) => (
-          <span className="duel__big">{v.preco > 0 ? formatPrice(v.preco) : ask("o preço", v)}</span>
-        ),
-        winner(cars, MEASURES.preco),
-      )}
-      {both && (
-        <div className="duel__row duel__bars" aria-hidden="true">
-          {cars.map((v) => (
-            <span key={v.id}>
-              <i style={{ width: `${(v.preco / top) * 100}%` }} className={v.id === winner(cars, MEASURES.preco)?.id ? "is-lead" : undefined} />
-            </span>
-          ))}
-        </div>
-      )}
-      {line("Ano", (v) => <span className="duel__big">{v.ano}</span>, winner(cars, MEASURES.ano))}
-      {line("Quilometragem", (v) => (v.km == null ? ask("a quilometragem", v) : <span className="duel__mid">{formatKm(v.km)}</span>), winner(cars, MEASURES.km))}
-      {FACTS.filter((f) => !same.includes(f)).map((f) => (
-        <Fragment key={f.label}>{line(f.label, (v) => f.text(v) || f.empty?.(v))}</Fragment>
-      ))}
-      {cars.some((v) => v.opcionais.length > shared.length) &&
-        line(both ? "Só neste" : "Itens do anúncio", (v) => {
-          const own = v.opcionais.filter((o) => !shared.includes(o));
-          return own.length ? (
-            <ul className="duel__items">
-              {own.map((o) => (
-                <li key={o}>{o}</li>
-              ))}
-            </ul>
-          ) : (
-            <span className="duel__none">Nada a mais no anúncio</span>
-          );
+        {line("Preço", (v) => (v.preco > 0 ? formatPrice(v.preco) : ask("o preço", v)), winner(cars, MEASURES.preco))}
+        {line("Ano", (v) => v.ano, winner(cars, MEASURES.ano))}
+        {line("Quilometragem", (v) => (v.km == null ? ask("a quilometragem", v) : formatKm(v.km)), winner(cars, MEASURES.km))}
+        {line(`Parcela em ${plan.months}x`, (v) => {
+          if (!(v.preco > 0)) return ask("o preço", v);
+          const run = simulate(v.preco, entry, parseRate(DEFAULT_RATE), plan.months);
+          return run.financed > 0 ? <Roll text={formatMoney(run.installment)} /> : "A entrada cobre";
         })}
+        {FACTS.filter((f) => !same.includes(f)).map((f) => line(f.label, (v) => f.text(v) || f.empty?.(v)))}
+        {cars.some((v) => v.opcionais.length > shared.length) &&
+          line(both ? "Só neste" : "Itens", (v) => {
+            const own = v.opcionais.filter((o) => !shared.includes(o));
+            return own.length ? (
+              <ul>
+                {own.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            ) : (
+              "Nada a mais"
+            );
+          })}
+      </div>
       {same.length + shared.length > 0 && (
         <p className="duel__same">
-          <span>{cars.length === 2 ? "Igual nos dois" : "Igual nos três"}</span> {[...same.map((f) => f.text(cars[0])), ...shared].join(", ")}
+          {cars.length === 2 ? "Igual nos dois" : "Igual nos três"}: <strong>{[...same.map((f) => f.text(cars[0])), ...shared].join(", ")}</strong>
         </p>
       )}
-      {line(`Parcela em ${plan.months}x`, (v) => {
-        if (!(v.preco > 0)) return ask("o preço", v);
-        const run = simulate(v.preco, entry, parseRate(DEFAULT_RATE), plan.months);
-        return run.financed > 0 ? (
-          <span className="duel__mid">
-            <Roll text={formatMoney(run.installment)} />
-          </span>
-        ) : (
-          "A entrada cobre"
-        );
-      }, undefined, "duel__row--plan")}
       <div className="duel__plan">
-        <label>
+        <label className="field">
           <span>Entrada</span>
           <MoneyInput value={entry} onChange={(v) => setPlan({ ...plan, entry: v ?? 0 })} />
         </label>
-        <label>
+        <label className="field">
           <span>Prazo</span>
           <select className="input" value={plan.months} onChange={(e) => setPlan({ ...plan, months: Number(e.target.value) })}>
             {TERMS.map((t) => (
@@ -221,24 +190,20 @@ function Table({ cars, lanes, onLink }: { cars: Vehicle[]; lanes: number; onLink
             ))}
           </select>
         </label>
-        <p>Taxa de exemplo, {DEFAULT_RATE}% ao mês, sem IOF nem tarifas. A condição real sai da análise de crédito.</p>
+        <p className="hint">Taxa de exemplo, {DEFAULT_RATE}% ao mês, sem IOF nem tarifas. A condição real sai da análise de crédito.</p>
       </div>
-      <div role="row" className="duel__row duel__act">
-        <span role="rowheader" className="sr-only">Falar com a loja</span>
+      <div className="duel__act">
+        {both && (
+          <a className="btn" href={bothUrl(cars)} target="_blank" rel="noopener noreferrer">
+            <IconWhatsApp /> Perguntar sobre {cars.length === 2 ? "os dois" : "os três"}
+          </a>
+        )}
         {cars.map((v) => (
-          <div role="cell" key={v.id} className="duel__cell">
-            <a className="btn" href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
-              Quero o {v.modelo}
-            </a>
-            <FavButton v={v} text />
-          </div>
+          <a key={v.id} className={both ? "btn btn--soft" : "btn"} href={interestUrl(v)} target="_blank" rel="noopener noreferrer">
+            Só quero o {v.modelo}
+          </a>
         ))}
       </div>
-      {both && (
-        <a className="btn btn--line duel__both" href={bothUrl(cars)} target="_blank" rel="noopener noreferrer">
-          <IconWhatsApp /> Perguntar {cars.length === 2 ? "pelos dois" : "pelos três"} no WhatsApp
-        </a>
-      )}
     </div>
   );
 }

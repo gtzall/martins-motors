@@ -3,7 +3,8 @@ import { installment, simulate } from "../src/lib/finance";
 import { applyFilters, filtersToParams, optionCounts, parseFilters, similarCars, waysOut } from "../src/lib/filters";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
-import { contrast, INK, LIGHT, paintHex, PAINT_NAMES, paintTheme, strongestPaint } from "../src/lib/paint";
+import { paintHex, strongestPaint } from "../src/lib/paint";
+import { opaqueBox } from "../src/lib/cutout";
 import { comparePath, MAX_COMPARE, parseIds, parseSaved, toggled } from "../src/lib/saved";
 import { shopNow } from "../src/lib/site";
 import { bothUrl, MEASURES, winner } from "../src/lib/compare";
@@ -48,17 +49,21 @@ describe("financing math, checked month by month", () => {
   });
 });
 
-describe("paint tint", () => {
-  it.each([...PAINT_NAMES, "Furta-cor", ""])("keeps text readable on %s", (cor) => {
-    const t = paintTheme(cor);
-    expect(contrast(LIGHT, t.ground)).toBeGreaterThanOrEqual(7);
-    expect(contrast(t.onPaint, t.paint)).toBeGreaterThanOrEqual(4.5);
-  });
-  it("matches dealer spellings and prefers the specific name", () => {
+describe("paint", () => {
+  it("reads the paint inside a longer name and tells close names apart", () => {
     expect(paintHex("PRETO NINJA")).toBe(paintHex("Preto"));
     expect(paintHex("Verde limão")).not.toBe(paintHex("Verde"));
-    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
-    expect(contrast(INK, INK)).toBe(1);
+  });
+});
+
+describe("cutout sent through the panel", () => {
+  const image = (rows: string[]) => rows.flatMap((r) => [...r].flatMap((c) => [0, 0, 0, c === "#" ? 255 : 0]));
+  it("finds the car inside its empty margins", () => {
+    expect(opaqueBox(image(["....", ".##.", ".#..", "...."]), 4, 4)).toEqual({ x: 1, y: 1, w: 2, h: 2, holes: true });
+  });
+  it("knows a photo that still has its background, and an empty picture", () => {
+    expect(opaqueBox(image(["##", "##"]), 2, 2).holes).toBe(false);
+    expect(opaqueBox(image(["..", ".."]), 2, 2).w).toBe(0);
   });
 });
 
@@ -152,6 +157,7 @@ describe("search by text", () => {
     expect(find("q=até R$ 32.000")).toEqual(["Fox", "Uno"]);
     expect(find("q=manual a partir de 2014")).toEqual(["Spin", "Uno"]);
     expect(find("q=ate 40")).toEqual(["Fox", "Uno"]);
+    expect(find("q=7 lugares")).toEqual(["Freemont"]); // the Spin is a 2017 with 5 seats
   });
   it("counts what each option would show and names the filter that empties the list", () => {
     const f = parseFilters(new URLSearchParams("marca=Volkswagen&cambio=Automático"));

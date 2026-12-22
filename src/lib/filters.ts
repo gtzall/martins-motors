@@ -100,6 +100,8 @@ export function textMatcher(vehicles: Vehicle[], q: string): (v: Vehicle) => boo
   if (!limits.length && !words.length) return () => true;
   const texts = new Map(vehicles.map((v) => [v, fold([v.marca, v.modelo, v.versao, v.ano, v.cor, v.combustivel, v.cambio, ...v.opcionais].join(" "))]));
   const tests = words.map((word) => {
+    // "7 lugares" is not a 2017 car with 5 seats: a short number has to be the whole word.
+    if (/^\d{1,2}$/.test(word)) return (t: string) => t.split(/\s+/).includes(word);
     if ([...texts.values()].some((t) => t.includes(word))) return (t: string) => t.includes(word);
     const slack = /\d/.test(word) || word.length < 4 ? 0 : word.length < 8 ? 1 : 2;
     return (t: string) => slack > 0 && t.split(/\s+/).some((w) => typos(word, w) <= slack || typos(word, w.slice(0, word.length)) <= slack);

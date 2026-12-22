@@ -27,37 +27,38 @@ export default function Contato() {
   const at = (h: number) => `${((h - FIRST) / (LAST - FIRST)) * 100}%`;
 
   return (
-    <div className="page wrap">
-      <h1 className="page-title">Contato</h1>
-      <div className="contact">
-        <div className="paper contact__call">
-          <p className="contact__now" role="status">
-            <span className={now.open ? "is-open" : ""} aria-hidden="true" /> {now.text}
-          </p>
-          <a className="contact__phone wide tnum" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
-            {BUSINESS.phoneDisplay}
-          </a>
-          <p>
-            É WhatsApp e também{" "}
-            <a className="link" href={`tel:+${BUSINESS.whatsapp}`}>
-              recebe ligação
-            </a>
-            . A loja fica em {BUSINESS.city}, {BUSINESS.state}.
-          </p>
-          <h2 className="contact__title">Sobre o que você quer falar?</h2>
+    <div className="page wrap contact">
+      <p className="contact__now" role="status">
+        <span className={now.open ? "is-open" : ""} aria-hidden="true" /> {now.text}
+      </p>
+      <h1 className="contact__phone">
+        <span className="sr-only">Contato: </span>
+        <a href={HELLO_URL} target="_blank" rel="noopener noreferrer">
+          {BUSINESS.phoneDisplay}
+        </a>
+      </h1>
+      <p className="contact__line">
+        É WhatsApp e também{" "}
+        <a className="link" href={`tel:+${BUSINESS.whatsapp}`}>
+          recebe ligação
+        </a>
+        . A loja fica em {BUSINESS.city}, {BUSINESS.state}.
+      </p>
+      <div className="contact__two">
+        <section aria-labelledby="assunto">
+          <h2 id="assunto">Já chega com o assunto</h2>
           <ul className="contact__reasons">
             {REASONS.map((r) => (
               <li key={r.label}>
                 <a href={whatsappUrl(r.text)} target="_blank" rel="noopener noreferrer">
-                  <IconWhatsApp size={20} /> {r.label}
+                  {r.label} <IconWhatsApp size={22} />
                 </a>
               </li>
             ))}
           </ul>
-        </div>
-
-        <section className="week" aria-labelledby="horario">
-          <h2 id="horario">Horário da semana</h2>
+        </section>
+        <section className="sheet week" aria-labelledby="horario">
+          <h2 id="horario">Horário</h2>
           <ol>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => {
               const h = BUSINESS.hours.find((x) => (x.on as readonly number[]).includes(d))!;
@@ -71,12 +72,12 @@ export default function Contato() {
                     {h.from < h.to && <i style={{ left: at(h.from), right: `calc(100% - ${at(h.to)})` }} />}
                     {d === now.day && now.hour > FIRST && now.hour < LAST && <b style={{ left: at(now.hour) }} />}
                   </span>
-                  <span className="week__time tnum">{h.time}</span>
+                  <span className="week__time">{h.time}</span>
                 </li>
               );
             })}
           </ol>
-          <p>Em feriado, confirme antes. E peça a localização pelo WhatsApp, junto com a resposta sobre o carro que você quer ver: ele pode ter saído do pátio.</p>
+          <p className="hint">Em feriado, confirme antes. Peça a localização pelo WhatsApp e pergunte se o carro que você quer ver ainda está no pátio.</p>
         </section>
       </div>
     </div>

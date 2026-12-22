@@ -1,0 +1,1110 @@
+/* Home: one stage, --u keeps the name, the car and the texts in proportion on any screen. */
+.show {
+  --u: min(1vw, 1.6dvh);
+  position: relative;
+  height: calc(100dvh + var(--extra, 0px));
+}
+.show__stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 560px;
+  overflow: clip;
+}
+.show__name {
+  position: absolute;
+  inset: calc(var(--nav-h) - 0.2 * var(--u)) 0 auto;
+  font-size: calc(25.8 * var(--u));
+  line-height: 0.86;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  text-wrap: nowrap;
+  translate: calc(var(--tow, 0px) * 0.94) 0;
+  user-select: none;
+}
+.show__name > span > span {
+  display: inline-block;
+}
+.show__car {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--nav-h) + 4.6 * var(--u));
+  width: calc(88 * var(--u));
+  aspect-ratio: 2;
+  margin-left: calc(-44 * var(--u));
+  translate: var(--tow, 0px) 0;
+  will-change: translate;
+}
+.show__car img,
+.show__canvas,
+.show__canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.show__canvas {
+  opacity: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.show__canvas:active {
+  cursor: grabbing;
+}
+.is-live .show__canvas {
+  opacity: 1;
+}
+.is-live .show__car img {
+  visibility: hidden;
+}
+.show__foot {
+  position: absolute;
+  inset: auto 0 max(28px, 2.75 * var(--u));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 1.5rem;
+  opacity: var(--rest, 1);
+  translate: 0 calc((1 - var(--rest, 1)) * 24px);
+  pointer-events: none;
+}
+.show__foot > * {
+  pointer-events: auto;
+}
+.is-off .show__foot > * {
+  pointer-events: none;
+}
+.show__intro p {
+  margin-bottom: 20px;
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+.show__find {
+  justify-self: end;
+  width: min(350px, 100%);
+}
+.show__find .chips {
+  margin-top: 12px;
+}
+.show__find .search {
+  height: 56px;
+}
+/* The field unrolls upwards, over the floor. */
+.show__find .search__panel {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: var(--r-btn);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.25s, border-radius 0.25s;
+}
+.show__find .suggest {
+  max-height: 0;
+  padding-block: 0;
+  overflow: hidden;
+  transition: max-height 0.2s cubic-bezier(0.4, 0, 1, 1);
+}
+.show__find .is-open .search__panel {
+  z-index: 3;
+  border-radius: 24px;
+  box-shadow: var(--shadow-up);
+}
+.show__find .is-open .suggest {
+  max-height: min(48dvh, 470px);
+  padding-top: 8px;
+  overflow-y: auto;
+  transition: max-height 0.5s var(--spring);
+}
+.show__find .search__field:focus-within {
+  outline: 2.5px solid var(--ink);
+  outline-offset: -2.5px;
+}
+.show__turn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.show__turn fieldset {
+  display: flex;
+}
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.dot::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paint);
+  box-shadow: inset 0 0 0 1px rgb(17 19 23 / 0.16);
+  transition: box-shadow 0.25s;
+}
+.dot:has(:checked)::before {
+  box-shadow: inset 0 0 0 1px rgb(17 19 23 / 0.16), 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
+}
+.dot:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  border-radius: 12px;
+}
+.dot input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.turn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.turn:hover {
+  color: var(--ink);
+}
+
+/* The yard follows the car on the same floor. */
+.convoy {
+  position: absolute;
+  left: 0;
+  top: calc(var(--nav-h) + 1 * var(--u));
+  display: flex;
+  align-items: flex-start;
+  translate: var(--row, 102vw) 0;
+  will-change: translate;
+  padding-right: calc(var(--pad) * 2);
+}
+.convoy li {
+  --w: min(48vw, 78dvh);
+  flex: none;
+  width: var(--w);
+}
+.convoy a:not(.btn) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 1.1rem;
+  align-items: baseline;
+  text-decoration: none;
+  border-radius: var(--r-card);
+}
+.convoy__pic {
+  grid-column: 1 / -1;
+  display: block;
+  aspect-ratio: 4 / 3;
+}
+.convoy__pic .pic {
+  transition: scale 0.6s var(--ease);
+}
+.convoy__pic .pic--photo {
+  width: 64%;
+  height: 82%;
+  margin: 9% auto 0;
+  border-radius: var(--r-card);
+}
+.convoy__name {
+  padding-left: calc(var(--w) * 0.13);
+  font-size: calc(5 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.convoy__price {
+  font-size: calc(2.6 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.convoy__line {
+  grid-column: 1 / -1;
+  padding: 10px calc(var(--w) * 0.08) 0 calc(var(--w) * 0.13);
+  color: var(--ink-2);
+}
+.convoy__end {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: auto !important;
+  padding-inline: 2vw 1vw;
+}
+@media (hover: hover) {
+  .convoy a:hover .pic {
+    scale: 1.03;
+  }
+}
+/* No scroll drive: the same cars, one after the other, moved by hand. */
+.show--still {
+  height: auto;
+}
+.show--still .show__stage {
+  position: relative;
+  height: auto;
+  padding-top: 100dvh;
+  overflow: visible;
+}
+.show--still .show__foot {
+  inset: calc(100dvh - 28px) 0 auto;
+  translate: 0 -100%;
+}
+.show--still .convoy {
+  position: relative;
+  top: 0;
+  translate: 0 0;
+  overflow-x: auto;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  padding-block: clamp(4.5rem, 9vw, 9rem);
+}
+.service {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(3rem, 9vw, 9.5rem);
+  padding: 26px 26px 28px;
+  border-radius: var(--r-card);
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+.service strong {
+  font-size: clamp(2.6rem, 5.4vw, 5.6rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+.service span {
+  max-width: 34ch;
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+.service,
+.service * {
+  transition: background 0.22s, color 0.22s;
+}
+@media (hover: hover) {
+  .service:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .service:hover span {
+    color: #d5d8de;
+  }
+}
+
+/* Garage: bays painted on the floor. */
+.garage__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+  margin-bottom: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+.garage__head h1 {
+  margin-bottom: 0;
+  max-width: 12ch;
+}
+.garage__head h1:focus {
+  outline: none;
+}
+.garage__sum {
+  max-width: 36ch;
+  font-size: 1.15rem;
+  color: var(--ink-2);
+}
+.bays {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 2.5rem;
+}
+.bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.bay__floor {
+  position: relative;
+  aspect-ratio: 4 / 3.1;
+}
+.bay__floor a {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 100%;
+}
+.bays:not(:has(.bay:not(.bay--free))) .bay__floor {
+  aspect-ratio: 4 / 2.5;
+}
+/* The painted lines run away from the visitor, wider at the front. */
+.bay__floor::before {
+  content: "";
+  position: absolute;
+  inset: 34% 0 -7%;
+  background: #fff;
+  clip-path: polygon(9.5% 0, 11% 0, 2.6% 100%, 0 100%, 9.5% 0, 89% 0, 90.5% 0, 100% 100%, 97.4% 100%, 89% 0);
+}
+.bay__floor::after {
+  content: "";
+  position: absolute;
+  inset: 34% 9.5% auto;
+  height: 3px;
+  background: #fff;
+}
+.bay .pic--photo {
+  width: 62%;
+  height: 90%;
+  margin-inline: auto;
+  border-radius: 24px;
+}
+.bay__word {
+  position: absolute;
+  inset: auto 0 12%;
+  text-align: center;
+  font-size: clamp(2.6rem, 6.2vw, 6.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  color: #fff;
+  transform: perspective(420px) rotateX(48deg);
+  transform-origin: 50% 100%;
+}
+.bay__tag {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 2%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.bay__text {
+  position: relative;
+  margin: 30px 14px 0;
+  padding: 20px 20px 22px;
+  flex: 1;
+  border-radius: var(--r-card);
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+.bay__text h2 {
+  padding-right: 52px;
+  font-size: clamp(1.9rem, 3vw, 2.9rem);
+}
+.bay__text h2 a {
+  text-decoration: none;
+}
+.bay__price {
+  margin: 4px 0 8px;
+  font-size: clamp(1.5rem, 2.1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+.bay__line {
+  color: var(--ink-2);
+}
+.bay__line + .bay__line {
+  margin-top: 6px;
+}
+.bay .fav {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  background: #f1f3f6;
+}
+.garage__act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2.25rem;
+}
+.others__add {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+
+/* Instalments */
+.sim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px);
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  align-items: start;
+}
+.sim__stage {
+  min-width: 0;
+}
+.sim__car {
+  position: relative;
+  width: min(100%, 60dvh);
+  aspect-ratio: 4 / 3;
+  margin: -4dvh auto -1dvh;
+}
+.sim__car .pic {
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+.sim__car .pic--photo {
+  aspect-ratio: 3 / 2;
+  border-radius: var(--r-card);
+}
+.sim__car .tag {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  translate: -50% 0;
+}
+.sim__big {
+  line-height: 1;
+}
+.sim__big > span {
+  display: block;
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--ink-2);
+}
+.sim__big strong {
+  display: block;
+  margin-left: -0.03em;
+  font-size: clamp(3.1rem, min(8.4vw, 13dvh), 8.6rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.sim__note {
+  max-width: 46ch;
+  margin-block: 0.6rem 1.25rem;
+  color: var(--ink-2);
+}
+.sim .error-text {
+  margin-block: 0.6rem 1.25rem;
+  font-size: 1.05rem;
+}
+.sim__inputs {
+  display: grid;
+  gap: 1.1rem;
+  padding: 26px 24px 28px;
+}
+.slide {
+  --fill: 30%;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: -0.9rem 0 -0.5rem;
+  background: linear-gradient(90deg, var(--ink) var(--fill), var(--soft) var(--fill)) center / 100% 6px no-repeat;
+  border-radius: 4px;
+  cursor: grab;
+}
+.slide::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border: 8px solid var(--ink);
+  border-radius: 11px;
+  background: #fff;
+}
+.slide::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 8px solid var(--ink);
+  border-radius: 11px;
+  background: #fff;
+}
+.terms {
+  grid-column: 1 / -1;
+  margin-top: 1rem;
+  font-size: clamp(1.05rem, 1.7vw, 1.5rem);
+  letter-spacing: -0.03em;
+}
+.terms .roll__face {
+  justify-content: flex-end;
+}
+.terms th,
+.terms td {
+  padding: 0;
+  border-top: 1.5px solid var(--soft-2);
+  text-align: right;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.terms thead th {
+  padding-bottom: 10px;
+  border: 0;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.terms th:first-child {
+  text-align: left;
+}
+.terms td {
+  height: 66px;
+}
+.terms label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  cursor: pointer;
+}
+.terms input {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px #9298a3;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+.terms input:checked {
+  box-shadow: inset 0 0 0 8px var(--ink);
+}
+.terms tr.is-on > * {
+  color: var(--ink);
+  font-weight: 800;
+}
+.sim__legal {
+  grid-column: 1 / -1;
+  max-width: 70ch;
+}
+
+/* Sell */
+.sell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(400px, 38vw, 580px);
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+  align-items: start;
+}
+.sell__stage {
+  position: sticky;
+  top: calc(var(--nav-h) + 1rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: calc(100dvh - var(--nav-h) - 5rem);
+}
+.sell__car {
+  align-self: center;
+  container-type: inline-size;
+  position: relative;
+  padding-bottom: 30px;
+}
+.sell__name {
+  position: relative;
+  z-index: 1;
+  font-size: min(calc(168cqw / var(--letters)), 15rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 0.3em;
+}
+.sell__name.is-empty {
+  color: #c3c7cf;
+}
+.sell__car[style] .sell__name:not(.is-empty)::after {
+  content: "";
+  display: inline-block;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: 0.1em;
+  border-radius: 0.06em;
+  background: var(--paint);
+  box-shadow: inset 0 0 0 1px rgb(17 19 23 / 0.15);
+}
+.sell__shade,
+.empty-floor__shade {
+  position: absolute;
+  left: 2%;
+  right: 6%;
+  bottom: 4px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(17 19 23 / 0.34);
+  filter: blur(13px);
+}
+.sell__line {
+  font-size: 1.15rem;
+  color: var(--ink-2);
+}
+.sell__line::first-letter {
+  text-transform: uppercase;
+}
+.sell__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.15rem 12px;
+  padding: 26px 24px 28px;
+}
+.field--wide {
+  grid-column: 1 / -1;
+}
+.sell__sent {
+  display: grid;
+  gap: 0.5rem;
+  padding: 18px;
+  border-radius: var(--r-btn);
+  background: #e7f1ea;
+}
+
+/* Contact */
+.contact__now {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.contact__now span {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: #8b919c;
+}
+.contact__now .is-open {
+  background: var(--good);
+}
+.contact__phone {
+  margin: 0.12em 0 0.14em -0.035em;
+  font-size: min(11.9vw, 13.2rem);
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+.contact__phone a {
+  text-decoration: none;
+}
+.contact__line {
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+}
+.contact__two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 6rem);
+  align-items: start;
+  margin-top: clamp(3rem, 6vw, 5.5rem);
+}
+.contact__two h2 {
+  margin-bottom: 1.1rem;
+  font-size: clamp(1.9rem, 2.8vw, 2.7rem);
+}
+.contact__reasons li {
+  border-top: 1.5px solid var(--soft-2);
+}
+.contact__reasons li:last-child {
+  border-bottom: 1.5px solid var(--soft-2);
+}
+.contact__reasons a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 78px;
+  font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-decoration: none;
+  transition: padding 0.3s var(--ease);
+}
+.contact__reasons svg {
+  flex: none;
+}
+@media (hover: hover) {
+  .contact__reasons a:hover {
+    padding-inline: 14px;
+  }
+}
+.week {
+  padding: 26px 26px 28px;
+}
+.week li {
+  display: grid;
+  grid-template-columns: 3rem 1fr 6.3rem;
+  align-items: center;
+  gap: 1rem;
+  min-height: 46px;
+  color: var(--ink-2);
+}
+.week .is-today {
+  color: var(--ink);
+  font-weight: 700;
+}
+.week__lane {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.week__lane i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 4px;
+  background: #a7adb8;
+}
+.is-today .week__lane i {
+  background: var(--ink);
+}
+.week__lane b {
+  position: absolute;
+  top: -7px;
+  width: 6px;
+  height: 22px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--good);
+  box-shadow: 0 0 0 3px #fff;
+}
+.week__time {
+  text-align: right;
+  white-space: nowrap;
+}
+.week .hint {
+  margin-top: 1rem;
+}
+
+/* Legal */
+.legal {
+  display: grid;
+  max-width: 1180px;
+}
+.legal__lede {
+  max-width: 34ch;
+  margin-bottom: clamp(2rem, 5vw, 4.5rem);
+  font-size: clamp(1.4rem, 2.5vw, 2.3rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+}
+.legal__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+  gap: 0.6rem 2rem;
+  padding: 1.9rem 0 2.3rem;
+  border-top: 1.5px solid var(--soft-2);
+}
+.legal__row h2 {
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+}
+.legal__row p {
+  max-width: 62ch;
+  line-height: 1.6;
+}
+
+/* The studio with nobody in it */
+.empty-floor {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.empty-floor h1 {
+  max-width: 11ch;
+  font-size: clamp(3.1rem, 9vw, 9rem);
+}
+.empty-floor__shade {
+  position: relative;
+  inset: auto;
+  align-self: center;
+  justify-self: end;
+  width: min(70vw, 860px);
+  height: 60px;
+  margin: 3rem 4vw;
+  filter: blur(22px);
+}
+.empty-floor__text p {
+  max-width: 44ch;
+  margin-bottom: 1.25rem;
+  font-size: 1.2rem;
+}
+
+/* Footer */
+.footer {
+  position: relative;
+  background: var(--sheet);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  overflow: hidden;
+}
+.footer__info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem 4rem;
+  align-items: start;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) 1rem;
+}
+.footer__phone {
+  font-size: clamp(2.4rem, 6.2vw, 6.2rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.footer__line {
+  grid-column: 1;
+  color: var(--ink-2);
+}
+.footer nav {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.footer__links {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 2.5rem;
+}
+.footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer__links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.footer__horn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.footer__horn input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.road {
+  position: relative;
+}
+.road__view {
+  height: clamp(190px, 19vw, 280px);
+  touch-action: manipulation;
+}
+.road__view:focus-visible {
+  outline-offset: -4px;
+}
+.road__canvas {
+  width: 100%;
+  height: 100%;
+}
+.road__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.road__metres {
+  font-weight: 600;
+}
+.footer__legal {
+  padding-block: 1rem 1.5rem;
+  color: var(--ink-2);
+  font-size: 0.93rem;
+}
+
+@media (max-width: 1100px) {
+  .show {
+    --u: min(0.95vw, 1.4dvh);
+  }
+  .show__foot {
+    grid-template-columns: 1fr 1fr;
+  }
+  .show__turn {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: center;
+  }
+  .sell__name {
+    font-size: calc(160cqw / var(--letters));
+  }
+}
+/* Phones and upright tablets: the name spans the screen, the car is as wide as the screen, everything to do sits under the thumb. */
+@media (max-width: 860px), (max-aspect-ratio: 1) {
+  .show {
+    --u: min(1.115vw, 0.76dvh);
+    --drop: 2.2dvh;
+  }
+  .show__name {
+    top: calc(var(--nav-h) + var(--drop));
+  }
+  .show__car {
+    top: calc(var(--nav-h) + var(--drop) - 3 * var(--u));
+    width: calc(130 * var(--u));
+    margin-left: calc(-65 * var(--u));
+  }
+  .show__foot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-width: 640px;
+  }
+  .show__foot > div {
+    grid-area: auto;
+    justify-self: stretch;
+    width: 100%;
+  }
+  .show__intro {
+    display: contents;
+  }
+  .show__intro p {
+    order: 1;
+    margin: 0 0 4px;
+  }
+  .show__find {
+    order: 2;
+  }
+  .show__intro .btn {
+    order: 3;
+    pointer-events: auto;
+  }
+  .show__find .chips {
+    flex-wrap: nowrap;
+    margin-top: 10px;
+  }
+  .convoy {
+    top: calc(var(--nav-h) + 13dvh);
+  }
+  .convoy li {
+    --w: min(98vw, 60dvh);
+  }
+  .convoy a:not(.btn) {
+    grid-template-columns: 1fr;
+  }
+  .convoy__name {
+    font-size: 3.3rem;
+  }
+  .convoy__price {
+    padding: 6px 0 0 calc(var(--w) * 0.13);
+    font-size: 1.75rem;
+  }
+  .convoy__end {
+    padding-inline: 6vw 2vw;
+  }
+}
+@media (max-width: 860px) and (max-height: 739px), (max-aspect-ratio: 1) and (max-height: 739px) {
+  .show__turn {
+    display: none;
+  }
+}
+@media (max-width: 860px) and (min-height: 740px), (max-aspect-ratio: 1) and (min-height: 740px) {
+  .show {
+    --drop: 7dvh;
+  }
+}
+@media (max-width: 860px) {
+  .services {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .service {
+    gap: 1.6rem;
+    padding: 22px 22px 24px;
+  }
+  .service strong {
+    font-size: 3.4rem;
+  }
+  .bays {
+    grid-template-columns: 1fr;
+    row-gap: 1.75rem;
+  }
+  .bay--free ~ .bay--free,
+  .bay:not(.bay--free) ~ .bay--free {
+    display: none;
+  }
+  .bay--free .bay__floor {
+    aspect-ratio: 4 / 2.4;
+  }
+  .bay__text {
+    margin: 26px 0 0;
+  }
+  .garage__act {
+    display: grid;
+    justify-content: stretch;
+  }
+  .sim,
+  .sell,
+  .contact__two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim__car {
+    width: 100%;
+    margin-block: -1rem 0;
+  }
+  .sim__inputs,
+  .sell__form,
+  .week {
+    margin-inline: calc(var(--pad) * -1 + 8px);
+    padding: 22px 16px 24px;
+    border-radius: 28px;
+  }
+  .sim .state__actions,
+  .sim .state__actions .btn {
+    width: 100%;
+  }
+  .sim__big strong {
+    font-size: min(16.4vw, 6rem);
+  }
+  .terms {
+    font-size: 1.1rem;
+  }
+  .terms__wide {
+    display: none;
+  }
+  .sell__stage {
+    position: static;
+    min-height: 0;
+  }
+  .sell__car {
+    padding-block: 1rem 26px;
+  }
+  .sell__shade {
+    bottom: 8px;
+    height: 14px;
+    filter: blur(7px);
+  }
+  .sell__line {
+    margin-top: 0.75rem;
+  }
+  .contact__phone {
+    font-size: 11.8vw;
+  }
+  .legal__row {
+    grid-template-columns: 1fr;
+  }
+  .footer__info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer nav {
+    grid-area: auto;
+    margin-block: 0.5rem;
+  }
+  .footer__phone {
+    font-size: 11.6vw;
+  }
+  .road__bar .hint {
+    flex-basis: 100%;
+  }
+  .road__view {
+    height: 230px;
+  }
+}

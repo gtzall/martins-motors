@@ -1,8 +1,6 @@
 import {
-  AmbientLight,
   BackSide,
   BoxGeometry,
-  AdditiveBlending,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -16,10 +14,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
-  PointLight,
   Scene,
-  Sprite,
-  SpriteMaterial,
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
@@ -27,12 +22,12 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { MM_PATH } from "../components/Logo";
+import { MM_PATH } from "./mark";
 import { METALLIC } from "./paint";
 
 const MODEL = "/models/hatch.glb";
 const WHEEL_RADIUS = 0.302;
-const BULB = 1.6;
+const BULB = 0.5;
 const BLINK = 0.75; // seconds for both pulses
 
 export type CarPose = { yaw: number; travel: number };
@@ -46,36 +41,33 @@ export type CarScene = {
   release: (velocity: number) => void;
   /** A push from a tap or an arrow key: the car swings and springs back. */
   nudge: (velocity: number) => void;
+  setSize: (width: number, height: number, ratio: number) => void;
+  /** The picture as it is now, for the still image of the first paint (tools/shoot-poster.mjs). */
+  shoot: () => Promise<Blob>;
   /** The headlights blink twice, like a car being unlocked. */
   blink: () => void;
   dispose: () => void;
 };
 
-/** The shop's own plate: amber MM on black, as on the cars in its photos. */
+const sketch = (w: number, h: number) => new OffscreenCanvas(w, h).getContext("2d")!;
+
+/** The shop's own mark on the plate, in white. */
 function plateTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 168;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#0c0d0f";
+  const g = sketch(512, 168);
+  g.fillStyle = "#14161a";
   g.fillRect(0, 0, 512, 168);
-  g.fillStyle = "#f7b52c";
-  g.save();
-  g.translate(146, 14);
-  g.scale(0.26, 0.26);
+  g.fillStyle = "#f4f5f7";
+  g.translate(118, 17);
+  g.scale(0.335, 0.335);
   g.fill(new Path2D(MM_PATH));
-  g.restore();
-  g.font = "600 27px 'Archivo Variable', sans-serif";
-  g.textAlign = "center";
-  g.fillText("Martins Multimarcas", 256, 152);
-  const t = new CanvasTexture(c);
+  const t = new CanvasTexture(g.canvas);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
-/** Street at dusk for the reflections: sky bands, one long amber sign, lamp heads, dark asphalt. */
-function duskEnvironment(renderer: WebGLRenderer) {
+/** What the paint mirrors: a pale room, one long softbox overhead, a tall one on each side, and a dark line at the floor that gives the body its edge. */
+function studio(renderer: WebGLRenderer) {
   const world = new Scene();
   const box = new BoxGeometry();
   const add = (hex: string, power: number, pos: [number, number, number], size: [number, number, number], side?: typeof BackSide) => {
@@ -84,81 +76,53 @@ function duskEnvironment(renderer: WebGLRenderer) {
     m.scale.set(...size);
     world.add(m);
   };
-  add("#4b6475", 0.55, [0, 10, 0], [40, 20, 40], BackSide);
-  add("#2a3138", 0.35, [0, -0.6, 0], [40, 0.2, 40]);
-  add("#e99a5a", 0.8, [0, 1.1, -18], [38, 1.6, 0.2]);
-  add("#e99a5a", 0.9, [-18, 1.1, 0], [0.2, 1.6, 38]);
-  add("#9fb6c4", 2, [0, 4.4, 18], [38, 5, 0.2]);
-  add("#dce8ef", 9, [0, 1.5, 17], [38, 0.32, 0.2]); // lit shopfront across the street: the line that draws a dark car
-  add("#c7d6df", 2.4, [0, 0.95, 17], [38, 0.7, 0.2]);
-  add("#a9c0cd", 2.6, [18, 2.6, 8], [0.2, 2.6, 22]);
-  add("#ffdfb4", 2.4, [0, 5, -12], [15, 1.6, 0.2]);
-  // What the near flank and side windows mirror while the car is parked: bright sky between dark roofs.
-  add("#b9cfdb", 2.6, [-18, 5.2, 5], [0.2, 7, 17]);
-  for (const [z, w, h] of [[-2.2, 2.2, 5.4], [0.6, 1.5, 4.2], [2.6, 0.9, 6.6], [4.4, 1.7, 3.8], [6.1, 0.35, 9], [7.8, 2.2, 5], [10.6, 1.6, 6.2]]) add("#16202a", 1, [-17, h / 2, z], [0.2, h, w]);
-  for (const x of [-9, -3, 3, 9]) add("#ffffff", 14, [x, 7, 3], [2.4, 0.1, 0.5]);
-  add("#ffffff", 5, [0, 8.5, -1], [12, 0.1, 1.2]);
+  add("#dfe3ea", 0.2, [0, 9, 0], [40, 20, 40], BackSide);
+  add("#b9bec8", 0.16, [0, -0.6, 0], [40, 0.2, 40]);
+  for (const x of [-2.6, 2.6]) add("#ffffff", 34, [x, 7.2, 0.5], [1.1, 0.1, 13]);
+  add("#ffffff", 4, [0, 7.6, 0], [4.2, 0.1, 13]);
+  add("#ffffff", 9, [0, 4.6, 17.8], [30, 2.6, 0.2]);
+  add("#ffffff", 7, [-17.8, 4.4, 2], [0.2, 2.4, 24]);
+  add("#ffffff", 7, [17.8, 4.4, 2], [0.2, 2.4, 24]);
+  // Dark band at eye height: the edge the flanks and the glass mirror.
+  for (const [x, z, w, d] of [[0, 17.6, 36, 0.2], [0, -17.6, 36, 0.2], [-17.6, 0, 0.2, 36], [17.6, 0, 0.2, 36]]) add("#1d2026", 0.9, [x, 1.3, z], [w, 2.8, d]);
   const pmrem = new PMREMGenerator(renderer);
-  const target = pmrem.fromScene(world, 0.015, 0.1, 60);
+  const target = pmrem.fromScene(world, 0.02, 0.1, 60);
   pmrem.dispose();
   box.dispose();
   return target.texture;
 }
 
+/** Wide and soft for the body, tight and dark under the sills. Its canvas has room to fade out before the edge. */
 function shadowTexture() {
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 256;
-  const g = c.getContext("2d")!;
-  g.filter = "blur(12px)";
-  g.fillStyle = "#000";
-  g.beginPath();
-  g.roundRect(34, 34, 60, 188, 22);
-  g.fill();
-  return new CanvasTexture(c);
-}
-
-function flareTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgb(255 246 224 / 1)");
-  r.addColorStop(0.18, "rgb(255 226 166 / 0.6)");
-  r.addColorStop(1, "rgb(255 200 110 / 0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  return new CanvasTexture(c);
+  const g = sketch(256, 512);
+  for (const [blur, alpha, inset] of [[24, 0.42, 0], [8, 0.7, 12]]) {
+    g.filter = `blur(${blur}px)`;
+    g.fillStyle = `rgb(14 17 24 / ${alpha})`;
+    g.beginPath();
+    g.roundRect(80 + inset, 100 + inset, 96 - inset * 2, 312 - inset * 2, 40);
+    g.fill();
+  }
+  return new CanvasTexture(g.canvas);
 }
 
 /** Silver and grey are metallic paints: they show the street darker and clearer than a solid white does. */
 const metalOf = (hex: string) => (METALLIC.has(hex) ? 0.7 : 0.2);
 
-export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: string; pose: CarPose; still: boolean; onLost: () => void }): Promise<CarScene> {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("3d") });
+/** Runs in a worker (carWorker.ts) on a canvas handed over by the page, so loading and drawing never hold the page still. */
+export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: string; pose: CarPose; still: boolean; size: [number, number, number]; onLost: () => void }): Promise<CarScene> {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = 1.2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2));
+  renderer.toneMappingExposure = 0.86;
 
   const scene = new Scene();
-  scene.environment = duskEnvironment(renderer);
-  scene.add(new AmbientLight("#b9cfdd", 0.85));
-  const key = new DirectionalLight("#fff3e4", 3);
-  key.position.set(-4, 5, 6);
+  scene.environment = studio(renderer);
+  const key = new DirectionalLight("#ffffff", 1.7);
+  key.position.set(-5, 6, 3);
   scene.add(key);
 
-  // Rim light from behind, so roof and pillars part from the road even in black.
-  const rim = new DirectionalLight("#ffd9b0", 2);
-  rim.position.set(5, 4, -7);
-  scene.add(rim);
-
-  // Sodium street lamp overhead: it passes along the body as the car drives under the row of lamps.
-  const sodium = new PointLight("#ff9f45", 0, 7, 2);
-  scene.add(sodium);
-
   const camera = new PerspectiveCamera(18, 2, 0.5, 60);
-  camera.position.set(0, 1.2, 8.6);
-  camera.lookAt(new Vector3(0, 0.62, 0));
+  camera.position.set(0, 1.3, 8.7);
+  camera.lookAt(new Vector3(0, 0.6, 0));
 
   const car = new Group();
   scene.add(car);
@@ -169,7 +133,7 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   inner.add(body);
   car.add(inner);
 
-  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: metalOf(opts.paint), roughness: 0.32, ior: 1.7, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const paint = new MeshPhysicalMaterial({ color: opts.paint, metalness: metalOf(opts.paint), roughness: 0.34, ior: 1.8, clearcoat: 1, clearcoatRoughness: 0.03 });
   // New paint is laid nose to tail: a soft edge moves along the body, the old colour stays behind it.
   const sweep = { uOld: { value: new Color(opts.paint) }, uSweep: { value: 1 } };
   paint.onBeforeCompile = (sh) => {
@@ -200,13 +164,13 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     }
     else if (mat.name === "Rim") mat.side = DoubleSide;
     else if (mat.name === "Glass") {
-      // Tinted glass acts as a dim mirror of the dusk sky and the lamps.
-      mat.color.set("#5b7282");
-      mat.metalness = 0.92;
-      mat.roughness = 0.07;
+      // Tinted glass: nearly black, with the softboxes on it.
+      mat.color.set("#2a2f37");
+      mat.metalness = 0.75;
+      mat.roughness = 0.06;
     }
     else if (mat.name === "Bulb") {
-      mat.emissive = new Color("#ffe9c4");
+      mat.emissive = new Color("#ffffff");
       mat.emissiveIntensity = BULB;
       bulbs.push(mat);
     } else if (mat.name === "Tail") {
@@ -221,19 +185,10 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
   rear.rotation.set(0.2, Math.PI, 0);
   body.add(front, rear);
 
-  const shadow = new Mesh(new PlaneGeometry(2.9, 5.6), new MeshBasicMaterial({ map: shadowTexture(), transparent: true, opacity: 0.8, depthWrite: false }));
+  const shadow = new Mesh(new PlaneGeometry(4.3, 6.1), new MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.004;
   car.add(shadow);
-
-  // Light bloom in front of each headlamp, only visible while they blink.
-  const flare = new SpriteMaterial({ map: flareTexture(), blending: AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
-  for (const x of [-0.58, 0.58]) {
-    const s = new Sprite(flare);
-    s.position.set(x, 0.7, 1.82);
-    s.scale.setScalar(0.95);
-    body.add(s);
-  }
 
   let target = { ...opts.pose };
   let pointer = 0;
@@ -252,14 +207,9 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     car.rotation.y = now.yaw + now.pointer * 0.09 + spin.x;
     inner.rotation.x = now.pitch + bounce.x * 0.6;
     inner.position.y = -Math.abs(bounce.x) * 0.5;
-    // Lamps every 9 m; the light rides over the roof and fades out between them.
-    const lamp = ((((now.travel * 0.9) % 9) + 9) % 9) - 4.5;
-    sodium.position.set(-lamp * 1.2, 2.6, 0.6);
-    sodium.intensity = 14 * Math.max(0, 1 - Math.abs(lamp) / 3.2) * Math.min(1, now.travel);
     sweep.uSweep.value = sweepT;
     const pulse = blinkT < BLINK ? Math.sin((blinkT / BLINK) * Math.PI * 2) ** 2 : 0;
-    flare.opacity = pulse * Math.max(0, Math.cos(car.rotation.y)) ** 0.4; // no glow through the car from behind
-    for (const b of bulbs) b.emissiveIntensity = BULB + pulse * 9;
+    for (const b of bulbs) b.emissiveIntensity = BULB + pulse * 7;
     for (const w of wheels) w.rotation.x = now.travel / WHEEL_RADIUS;
     renderer.render(scene, camera);
   };
@@ -307,26 +257,30 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     if (!raf && visible && !dead) raf = requestAnimationFrame(frame);
   };
 
-  const resize = () => {
-    const { clientWidth: w, clientHeight: h } = canvas;
-    if (!w || !h) return;
+  const setSize = (w: number, h: number, ratio: number) => {
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    apply();
   };
-  const ro = new ResizeObserver(resize);
   const onLost = (e: Event) => {
     e.preventDefault();
     opts.onLost();
   };
   canvas.addEventListener("webglcontextlost", onLost);
-  // Shaders are linked off the main thread before the first draw, so the visitor's first scroll never waits for them.
+  setSize(...opts.size);
   await renderer.compileAsync(scene, camera);
-  resize();
-  ro.observe(canvas);
+  apply();
 
   return {
+    setSize: (w, h, ratio) => {
+      setSize(w, h, ratio);
+      apply();
+    },
+    shoot: () => {
+      apply();
+      return canvas.convertToBlob({ type: "image/png" });
+    },
     setPose: (p) => {
       target = p;
       wake();
@@ -380,7 +334,6 @@ export async function createCarScene(canvas: HTMLCanvasElement, opts: { paint: s
     dispose: () => {
       dead = true;
       cancelAnimationFrame(raf);
-      ro.disconnect();
       canvas.removeEventListener("webglcontextlost", onLost);
       scene.traverse((o) => {
         const m = o as Mesh;

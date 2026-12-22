@@ -1,0 +1,1100 @@
+/* The car */
+.pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.pic--photo {
+  object-fit: cover;
+}
+.pic--photo.is-whole {
+  object-fit: contain;
+}
+.pic--none {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.tag {
+  padding: 0.3rem 0.65rem;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.86);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.tag--ink {
+  background: var(--ink);
+  color: #fff;
+}
+
+.stock {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.car {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-card);
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.car__floor {
+  position: relative;
+  aspect-ratio: 441 / 330;
+  background: var(--floor);
+  overflow: hidden;
+}
+.car__floor .pic {
+  transition: scale 0.6s var(--ease);
+}
+.car__floor .pic--cut {
+  scale: 1.07;
+}
+.car__tag {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+}
+.car__tag + .car__tag {
+  left: auto;
+  right: 14px;
+}
+.car--sold .pic {
+  filter: grayscale(1) opacity(0.55);
+}
+.car__body {
+  flex: 1;
+  padding: 16px 18px 24px;
+}
+.car__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.car__brand {
+  color: var(--ink-2);
+  font-size: 0.97rem;
+  line-height: 1.25;
+}
+.car h2,
+.car h3 {
+  font-size: clamp(1.7rem, 2.5vw, 2.35rem);
+  line-height: 1.05;
+}
+.car__price {
+  font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+.car__line {
+  padding-top: 7px;
+  color: var(--ink-2);
+}
+.car__link {
+  text-decoration: none;
+}
+.car__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--r-card);
+}
+.car__link:focus-visible {
+  outline: none;
+}
+.car:has(.car__link:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.car .fav,
+.car .versus {
+  position: absolute;
+  top: 14px;
+  z-index: 2;
+}
+.car .fav {
+  right: 14px;
+}
+.car .versus {
+  left: 14px;
+  background: rgb(255 255 255 / 0.72);
+  font-size: 0.95rem;
+}
+.car .versus[aria-pressed="true"] {
+  background: var(--ink);
+}
+.car .versus:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.fav svg {
+  transition: scale 0.35s var(--ease);
+}
+.fav[aria-pressed="true"] svg {
+  animation: beat 0.45s var(--ease);
+}
+@keyframes beat {
+  35% {
+    scale: 1.28;
+  }
+}
+@media (hover: hover) {
+  .car:hover .pic--cut {
+    scale: 1.11;
+  }
+  .car:hover .pic--photo:not(.is-whole) {
+    scale: 1.02;
+  }
+}
+
+/* Stock */
+.stock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 2rem;
+  margin-bottom: 26px;
+}
+.stock-head h1 {
+  margin: 0 0 0 0.03em;
+}
+.stock-head .roll__face {
+  letter-spacing: -0.045em;
+}
+.stock-head .chips {
+  justify-content: flex-end;
+}
+.results {
+  scroll-margin-top: calc(var(--nav-h) + 6rem);
+}
+.wanted {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 1.1rem;
+  padding: 26px 24px;
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 2px var(--soft-2);
+}
+.wanted p {
+  max-width: 11ch;
+  font-size: clamp(1.9rem, 2.9vw, 2.8rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.filters {
+  display: grid;
+  gap: 1.6rem;
+  padding: 24px;
+}
+.filters__top,
+.filters__end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.filters__top h2 {
+  font-size: 2.1rem;
+}
+.filters fieldset,
+.filters__group {
+  display: grid;
+  gap: 0.6rem;
+}
+.filters legend {
+  float: left;
+  width: 100%;
+}
+.filters legend + * {
+  clear: both;
+}
+.filters__end {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -24px -24px;
+  padding: 16px 24px 24px;
+  background: linear-gradient(transparent, var(--sheet) 22%);
+}
+.filters__end .btn {
+  flex: 1;
+}
+
+.tray {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 26px auto 0;
+  padding: 10px 20px 10px 12px;
+  border-radius: 24px;
+  background: var(--sheet);
+  box-shadow: var(--shadow-up);
+  animation: tray-in 0.45s var(--spring);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
+.tray ul {
+  display: flex;
+  gap: 6px;
+}
+.tray li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+  border-radius: 16px;
+  background: #f1f3f6;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tray .pic {
+  width: 66px;
+  height: 50px;
+  border-radius: 10px;
+}
+.tray .square {
+  background: transparent;
+}
+.tray p {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tray .btn {
+  white-space: nowrap;
+}
+
+/* One car. On wide screens the car has the floor and the sheet stands beside it. */
+.vehicle {
+  padding-top: var(--nav-h);
+}
+.crumbs {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.vd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 31vw, 480px);
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  align-items: start;
+}
+.offer {
+  position: relative;
+  padding: 30px 28px 28px;
+}
+.offer__brand {
+  color: var(--ink-2);
+}
+.offer h1 {
+  font-size: clamp(2.9rem, 4.6vw, 4.6rem);
+  margin-left: -0.03em;
+}
+.offer__line {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+.offer__top {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+}
+.offer__top .square {
+  background: #f1f3f6;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 20px 0;
+}
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: var(--r-btn);
+  background: var(--soft);
+}
+.facts dd {
+  font-size: 1.28rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.facts dt {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.offer__price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 18px;
+}
+.offer__price strong {
+  display: block;
+  font-size: clamp(2.15rem, 2.9vw, 2.7rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.offer__price span {
+  display: block;
+  margin-top: 4px;
+  text-wrap: pretty;
+  color: var(--ink-2);
+  font-size: 0.97rem;
+}
+.offer__price a:not(.ask) {
+  flex: none;
+  padding: 12px 0;
+  color: var(--good);
+  font-weight: 700;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1.5px;
+}
+.offer__act {
+  display: grid;
+  gap: 10px;
+}
+.offer__act .hint {
+  text-align: center;
+}
+.offer__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 6vw, 7rem);
+  margin-top: clamp(4.5rem, 9vw, 9rem);
+}
+.about h2,
+.plan > h2,
+.similar h2 {
+  font-size: clamp(2.3rem, 4.4vw, 4.3rem);
+}
+.about__text {
+  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
+  line-height: 1.55;
+}
+.about__more {
+  margin-top: 1.75rem;
+  border-top: 1.5px solid var(--soft-2);
+}
+.about__more div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1rem;
+  padding: 0.95rem 0;
+  border-bottom: 1.5px solid var(--soft-2);
+}
+.about__more dt {
+  color: var(--ink-2);
+}
+.about__more dd {
+  font-weight: 600;
+}
+.plan {
+  margin-top: clamp(4.5rem, 9vw, 9rem);
+  scroll-margin-top: 2rem;
+}
+.plan > h2 {
+  margin-bottom: clamp(1.5rem, 3vw, 2.75rem);
+}
+.similar {
+  margin-top: clamp(4.5rem, 9vw, 9rem);
+}
+.similar h2 {
+  margin-bottom: 1.75rem;
+}
+.buybar {
+  display: none;
+}
+
+/* Gallery: the car on the floor first, then the shop's own photos, whole. */
+.gallery {
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--nav-h) + 0.5rem);
+}
+.gallery__main {
+  position: relative;
+}
+.strip {
+  display: flex;
+  height: min(68dvh, 60vw);
+  min-height: 380px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--r-sheet);
+  overscroll-behavior-x: contain;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.strip__slide {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: center;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.strip__slide--cut {
+  cursor: default;
+}
+.strip__slide > img:not(.pic) {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 26px;
+}
+.strip__slide figcaption {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.gallery__nav {
+  position: absolute;
+  top: calc(50% - 24px);
+  width: 48px;
+  height: 48px;
+  box-shadow: var(--shadow);
+}
+.gallery__nav--prev {
+  left: 4px;
+}
+.gallery__nav--next {
+  right: 4px;
+}
+.gallery__open {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  box-shadow: var(--shadow);
+}
+.gallery__thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  justify-content: safe center;
+}
+.gallery__thumbs button {
+  flex: none;
+  width: 84px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--floor);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+.gallery__thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery__thumbs button:hover {
+  opacity: 1;
+}
+.gallery__thumbs button[aria-current="true"] {
+  opacity: 1;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.lightbox {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--bg-top);
+  color: var(--ink);
+}
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  animation: lightbox-in 0.35s var(--ease);
+}
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+.lightbox__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--pad);
+  font-weight: 600;
+}
+.lightbox__stage {
+  position: relative;
+  min-height: 0;
+}
+.strip--full {
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+.strip--full .strip__slide {
+  cursor: default;
+  padding-inline: 8px;
+}
+.lightbox .gallery__nav--prev {
+  left: var(--pad);
+}
+.lightbox .gallery__nav--next {
+  right: var(--pad);
+}
+.lightbox .gallery__thumbs {
+  margin: 10px 0;
+  padding-inline: var(--pad);
+}
+
+/* Comparison: two cars meet on the same floor, and the line under the pointer says which one steps forward. */
+.duel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.duel-head h1 {
+  margin-bottom: 0;
+}
+.duel {
+  position: relative;
+  margin-inline: calc(var(--pad) * -1);
+  padding-inline: var(--pad);
+  overflow-x: clip;
+}
+.duel__cars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  max-width: min(1500px, 124dvh);
+  margin-inline: auto;
+}
+.duel--3 .duel__cars {
+  max-width: 1500px;
+}
+.duel__car {
+  position: relative;
+  margin-inline: -6%;
+  transition: scale 0.55s var(--spring), opacity 0.35s, filter 0.35s;
+  transform-origin: 50% 88%;
+}
+.duel__car > a {
+  display: block;
+  aspect-ratio: 4 / 3;
+}
+.duel__car .pic {
+  filter: none;
+}
+.duel__car .pic--photo {
+  width: 78%;
+  height: 84%;
+  margin: 8% auto 0;
+  border-radius: 26px;
+}
+.duel__car.leads {
+  scale: 1.05;
+  z-index: 1;
+}
+.duel__car.trails {
+  scale: 0.94;
+  opacity: 0.62;
+}
+.duel__out {
+  position: absolute;
+  right: 11%;
+  top: 5%;
+  z-index: 2;
+}
+.duel__car:first-child .duel__out {
+  right: auto;
+  left: 11%;
+}
+.duel__tag {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  translate: -50% 0;
+}
+.duel__slot {
+  display: grid;
+  place-items: center;
+  align-self: end;
+  aspect-ratio: 4 / 3;
+  padding: 1rem;
+}
+.duel__slot span {
+  position: relative;
+  color: var(--ink-2);
+  font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+  font-weight: 600;
+  text-align: center;
+}
+/* The place of a car that has not come yet: only its shade on the floor. */
+.duel__slot span::after,
+.bay__shade {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 26px);
+  width: min(26vw, 380px);
+  height: 26px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgb(17 19 23 / 0.2);
+  filter: blur(12px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duel__car {
+    animation: arrive 0.9s var(--spring) backwards;
+  }
+  .duel__car:nth-child(1) {
+    --from: -46%;
+  }
+  .duel__car:nth-child(2) {
+    --from: 46%;
+  }
+  .duel__car:nth-child(3) {
+    --from: 60%;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+.duel__sheet {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: -1.5% auto 0;
+  padding: clamp(14px, 2vw, 26px) clamp(16px, 3.4vw, 52px) clamp(20px, 3vw, 40px);
+}
+.duel__row {
+  display: grid;
+  grid-template-columns: 1fr minmax(104px, 170px) 1fr;
+  align-items: center;
+  min-height: 84px;
+  padding: 10px 0;
+  border-bottom: 1.5px solid var(--line);
+  text-align: center;
+}
+.duel--3 .duel__row {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 12px;
+}
+.duel--3 .duel__label {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.duel--1 .duel__row {
+  grid-template-columns: 1fr 1fr;
+}
+.duel__label {
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+.duel__cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.duel__cell .roll__face {
+  letter-spacing: -0.035em;
+}
+.duel__cell.wins {
+  color: var(--good);
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+  font-weight: 800;
+}
+.duel__cell small {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.duel__cell ul {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.duel__name {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+}
+.duel__name span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.duel__same {
+  padding: 20px 0;
+  color: var(--ink-2);
+  text-align: center;
+}
+.duel__same strong {
+  color: var(--ink);
+}
+.duel__plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 520px;
+  margin: 18px auto 0;
+}
+.duel__plan p {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.duel__act {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+  margin: 24px auto 0;
+}
+.others {
+  margin-top: clamp(3rem, 6vw, 5.5rem);
+}
+.others h2 {
+  margin-bottom: 1.25rem;
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+}
+.others ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.others button {
+  display: block;
+  width: 100%;
+  padding: 0 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease);
+}
+.others button:active {
+  transform: scale(0.97);
+}
+.others .car__floor {
+  display: block;
+  aspect-ratio: 4 / 2.7;
+}
+.others strong,
+.others small {
+  display: block;
+  padding-inline: 16px;
+}
+.others strong {
+  padding-top: 12px;
+  font-size: 1.3rem;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.others small {
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+@media (hover: hover) {
+  .others button:hover .pic--cut {
+    scale: 1.04;
+  }
+}
+
+@media (max-width: 1100px) {
+  .stock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vd {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 1.25rem;
+  }
+  .offer {
+    padding: 24px 20px 20px;
+  }
+  .facts dd {
+    font-size: 1.1rem;
+  }
+}
+@media (max-width: 860px) {
+  .vehicle .crumbs {
+    display: none;
+  }
+  .vd {
+    display: block;
+  }
+  .gallery {
+    position: static;
+    margin-inline: calc(var(--pad) * -1);
+  }
+  .strip {
+    height: min(46dvh, 82vw);
+    min-height: 260px;
+    border-radius: 0;
+  }
+  .strip__slide > img:not(.pic) {
+    border-radius: 20px;
+  }
+  .gallery__main .gallery__nav,
+  .gallery__main .gallery__open {
+    display: none;
+  }
+  .gallery__thumbs {
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  /* Dots: a 44 px target around a small mark. */
+  .gallery:not(.lightbox) > .gallery__thumbs button {
+    position: relative;
+    width: 24px;
+    height: 44px;
+    background: none;
+    opacity: 1;
+    box-shadow: none;
+    transition: width 0.3s var(--ease);
+  }
+  .gallery > .gallery__thumbs button::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    translate: -50% -50%;
+    border-radius: 4px;
+    background: #9a9fa9;
+    transition: width 0.3s var(--ease), background 0.2s;
+  }
+  .gallery > .gallery__thumbs img {
+    display: none;
+  }
+  .gallery > .gallery__thumbs button[aria-current="true"] {
+    width: 36px;
+    box-shadow: none;
+  }
+  .gallery > .gallery__thumbs button[aria-current="true"]::after {
+    width: 22px;
+    background: var(--ink);
+  }
+  .offer {
+    margin-inline: calc(var(--pad) * -1);
+    padding: 24px 20px 28px;
+    border-radius: var(--r-sheet);
+  }
+  .offer h1 {
+    font-size: clamp(2.9rem, 12vw, 3.6rem);
+  }
+  .facts dd {
+    font-size: 1.25rem;
+  }
+  .about {
+    grid-template-columns: 1fr;
+  }
+  .buybar {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 3rem calc(var(--pad) * -1) calc(clamp(5rem, 9vw, 9rem) * -1);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) 20px;
+    background: rgb(255 255 255 / 0.94);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -8px 30px rgb(17 19 23 / 0.08);
+  }
+  .buybar strong {
+    display: block;
+    font-size: 1.35rem;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+  .buybar span {
+    color: var(--ink-2);
+    font-size: 0.92rem;
+  }
+  .buybar .btn {
+    min-height: 50px;
+    padding-inline: 1.2rem;
+    border-radius: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .stock {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-inline: -6px;
+  }
+  .stock-head {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .stock-head h1 {
+    max-width: 8ch;
+  }
+  .stock-head .chips {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-inline: calc(var(--pad) * -1);
+    padding: 4px var(--pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100vw;
+  }
+  .car__floor {
+    aspect-ratio: 362 / 240;
+  }
+  .car__body {
+    padding: 15px 18px 20px;
+  }
+  .tray {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .tray ul {
+    flex: 1 0 100%;
+  }
+  .tray li {
+    flex: 1;
+    min-width: 0;
+    justify-content: space-between;
+    font-size: 0.95rem;
+  }
+  .tray li > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tray .pic {
+    width: 44px;
+    height: 34px;
+  }
+  .duel-head {
+    flex-wrap: wrap;
+  }
+  .duel .duel__cars {
+    max-width: none;
+    margin-inline: calc(var(--pad) * -1);
+  }
+  .duel--2 .duel__car {
+    margin-inline: -7%;
+  }
+  .duel__out,
+  .duel__car:first-child .duel__out {
+    top: -8%;
+  }
+  .duel-head {
+    margin-bottom: 1.6rem;
+  }
+  .duel__sheet {
+    margin-inline: calc(var(--pad) * -1);
+    padding: 12px 18px 28px;
+  }
+  .duel__row {
+    grid-template-columns: 1fr 96px 1fr;
+    min-height: 64px;
+  }
+  .duel__cell {
+    font-size: 1.15rem;
+  }
+  .duel__cell.wins {
+    font-size: 1.35rem;
+  }
+  .duel--3 .duel__cell,
+  .duel--3 .duel__cell.wins {
+    font-size: 1.02rem;
+  }
+  .duel__cell small,
+  .duel__label {
+    font-size: 0.9rem;
+  }
+  .others ul {
+    display: flex;
+    margin-inline: calc(var(--pad) * -1);
+    padding: 4px var(--pad) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .others li {
+    flex: 0 0 62vw;
+    scroll-snap-align: center;
+  }
+}
+@media (max-width: 400px) {
+  .facts div {
+    padding: 11px 10px;
+  }
+  .facts dd {
+    font-size: 1.08rem;
+  }
+}

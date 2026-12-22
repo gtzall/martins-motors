@@ -1,16 +1,14 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
-import { factRows, Sticker } from "../components/Sticker";
 import { useVehicles } from "../lib/api";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, type AppraisalErrors } from "../lib/appraisal";
-import { PAINT_NAMES } from "../lib/paint";
+import { PAINT_NAMES, paintVars } from "../lib/paint";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { PAGES } from "../lib/pages";
 import { useKept } from "../lib/useKept";
 import { useMeta } from "../lib/useMeta";
-import { usePaint } from "../lib/usePaint";
 import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
 
 export default function Avaliacao() {
@@ -24,7 +22,6 @@ export default function Avaliacao() {
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
   const form = useRef<HTMLFormElement>(null);
-  usePaint(f.cor || undefined);
 
   const set = (k: keyof Appraisal, value: string) => {
     const next = { ...f, [k]: value };
@@ -51,19 +48,15 @@ export default function Avaliacao() {
     setSent(true);
   };
 
-  const line = (k: keyof Appraisal, label: string, input: ReactNode) => (
-    <div className="lines__row">
-      <label className="lines__label" htmlFor={`f-${k}`}>
-        {label}
-      </label>
-      <div>
-        {input}
-        {errors[k] && (
-          <p className="error-text" id={`e-${k}`}>
-            {errors[k]}
-          </p>
-        )}
-      </div>
+  const line = (k: keyof Appraisal, label: string, input: ReactNode, wide = false) => (
+    <div className={`field ${wide ? "field--wide" : ""}`}>
+      <label htmlFor={`f-${k}`}>{label}</label>
+      {input}
+      {errors[k] && (
+        <p className="error-text" id={`e-${k}`}>
+          {errors[k]}
+        </p>
+      )}
     </div>
   );
   const field = (k: "nome" | "marca" | "modelo" | "ano", extra: Record<string, string | number> = {}) => (
@@ -79,75 +72,73 @@ export default function Avaliacao() {
   );
 
   return (
-    <div className="page wrap">
-      <h1 className="page-title">Avalie seu carro</h1>
-      <div className="appraise">
-        <form ref={form} className="paper lines appraise__form" onSubmit={submit} noValidate>
-          <fieldset className="lines__row">
-            <legend className="lines__label">Você quer</legend>
-            <div className="checks">
-              {(["Vender", "Trocar"] as const).map((o) => (
-                <label key={o} className="check">
-                  <input type="radio" name="objetivo" checked={f.objetivo === o} onChange={() => set("objetivo", o)} />
-                  <span>{o === "Vender" ? "Vender o carro" : wanted ? `Dar na troca pelo ${carName(wanted)}` : "Dar na troca"}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {line("nome", "Seu nome", field("nome", { autoComplete: "name" }))}
-          {line("marca", "Marca", field("marca"))}
-          {line("modelo", "Modelo e versão", field("modelo"))}
-          {line("ano", "Ano", field("ano", { inputMode: "numeric", maxLength: 4 }))}
-          {line("km", "Quilometragem, se souber", <MoneyInput id="f-km" prefix="" suffix="km" maxDigits={7} value={f.km ? Number(f.km) : null} onChange={(v) => set("km", v == null ? "" : String(v))} />)}
-          {line("cor", "Cor, se quiser", select("cor", PAINT_NAMES, "Escolha a cor"))}
-          {line("combustivel", "Combustível", select("combustivel", COMBUSTIVEIS))}
-          {line("cambio", "Câmbio", select("cambio", CAMBIOS))}
-          {line("obs", "Observações, se houver", <textarea id="f-obs" className="input" maxLength={800} placeholder="Revisões, batidas, multas, financiamento em aberto" value={f.obs} onChange={(e) => set("obs", e.target.value)} />)}
-          <div className="lines__row lines__row--end">
-            <button type="submit" className="btn btn--ink">
-              <IconWhatsApp /> Abrir a mensagem no WhatsApp
-            </button>
-          </div>
-        </form>
-
-        <div className="appraise__side">
-          <Sticker titleAs="p" brand={f.marca || "Seu"} model={f.modelo || "carro"} cor={f.cor} rows={factRows({ ...f, versao: "", ano: Number(f.ano) || 0, km: f.km ? Number(f.km) : null })
-              .slice(1)
-              .map(([k, v]) => [k, v === "Consultar" ? "A preencher" : v])}>
-            <p className="sticker__price sticker__price--open">
-              <span>Valor</span>
-              <strong>A loja avalia</strong>
-            </p>
-          </Sticker>
-          {sent ? (
-            <div className="appraise__sent" role="status">
-              <p>O WhatsApp abriu em outra aba com a mensagem pronta. Falta você enviar e juntar as fotos.</p>
-              <p>
-                Não abriu?{" "}
-                <a className="link" href={url} target="_blank" rel="noopener noreferrer">
-                  Abrir de novo
-                </a>{" "}
-                ou{" "}
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() =>
-                    navigator.clipboard.writeText(message).then(
-                      () => setCopied(true),
-                      () => setCopied(false),
-                    )
-                  }
-                >
-                  {copied ? "mensagem copiada" : "copiar a mensagem"}
-                </button>{" "}
-                e mandar para {BUSINESS.phoneDisplay}.
-              </p>
-            </div>
-          ) : (
-            <p className="hint">O formulário só escreve a mensagem, e ela vai do seu WhatsApp para a loja. O rascunho fica nesta aba até você fechar.</p>
-          )}
+    <div className="page wrap sell">
+      <div className="sell__stage">
+        <h1 className="page-title">Venda o seu</h1>
+        {/* What is being typed stands where the car will stand. */}
+        <div className="sell__car" style={f.cor ? paintVars(f.cor) : undefined} aria-hidden="true">
+          <p className={`sell__name ${f.modelo ? "" : "is-empty"}`} style={{ "--letters": Math.max(6, (f.modelo || "Seu carro").length) } as CSSProperties}>
+            {f.modelo || "Seu carro"}
+          </p>
+          <span className="sell__shade" />
         </div>
+        <p className="sell__line">
+          {!f.marca && !f.modelo ? "O que você preencher aparece aqui. O valor, a loja avalia." : `${[f.marca, f.ano, f.km && `${Number(f.km).toLocaleString("pt-BR")} km`, f.cor && f.cor.toLowerCase(), f.cambio.toLowerCase()].filter(Boolean).join(", ")}. O valor, a loja avalia.`}
+        </p>
       </div>
+
+      <form ref={form} className="sheet sell__form" onSubmit={submit} noValidate>
+        <fieldset className="field--wide">
+          <legend className="sr-only">Você quer</legend>
+          <div className="chips">
+            {(["Vender", "Trocar"] as const).map((o) => (
+              <label key={o} className="chip">
+                <input type="radio" name="objetivo" checked={f.objetivo === o} onChange={() => set("objetivo", o)} />
+                {o === "Vender" ? "Vender" : wanted ? `Dar na troca pelo ${carName(wanted)}` : "Dar na troca"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {line("nome", "Seu nome", field("nome", { autoComplete: "name" }), true)}
+        {line("marca", "Marca", field("marca"))}
+        {line("modelo", "Modelo e versão", field("modelo"))}
+        {line("ano", "Ano", field("ano", { inputMode: "numeric", maxLength: 4 }))}
+        {line("km", "Km, se souber", <MoneyInput id="f-km" prefix="" suffix="km" maxDigits={7} value={f.km ? Number(f.km) : null} onChange={(v) => set("km", v == null ? "" : String(v))} />)}
+        {line("cor", "Cor, se quiser", select("cor", PAINT_NAMES, "Escolha"))}
+        {line("cambio", "Câmbio", select("cambio", CAMBIOS))}
+        {line("combustivel", "Combustível", select("combustivel", COMBUSTIVEIS), true)}
+        {line("obs", "Observações, se houver", <textarea id="f-obs" className="input" maxLength={800} placeholder="Revisões, batidas, multas, financiamento em aberto" value={f.obs} onChange={(e) => set("obs", e.target.value)} />, true)}
+        <button type="submit" className="btn field--wide">
+          <IconWhatsApp /> Abrir a mensagem no WhatsApp
+        </button>
+        {sent ? (
+          <div className="sell__sent field--wide" role="status">
+            <p>O WhatsApp abriu em outra aba com a mensagem pronta. Falta você enviar e juntar as fotos.</p>
+            <p>
+              Não abriu?{" "}
+              <a className="link" href={url} target="_blank" rel="noopener noreferrer">
+                Abrir de novo
+              </a>{" "}
+              ou{" "}
+              <button
+                type="button"
+                className="linkish"
+                onClick={() =>
+                  navigator.clipboard.writeText(message).then(
+                    () => setCopied(true),
+                    () => setCopied(false),
+                  )
+                }
+              >
+                {copied ? "mensagem copiada" : "copiar a mensagem"}
+              </button>{" "}
+              e mandar para {BUSINESS.phoneDisplay}.
+            </p>
+          </div>
+        ) : (
+          <p className="hint field--wide">O formulário só escreve a mensagem, e ela vai do seu WhatsApp para a loja. O rascunho fica nesta aba até você fechar.</p>
+        )}
+      </form>
     </div>
   );
 }

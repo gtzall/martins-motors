@@ -12,8 +12,8 @@ export function ShareButton({ title, path = location.pathname }: { title: string
     window.setTimeout(() => setNote(""), 4000);
   };
   return (
-    <button type="button" className="tool" onClick={share}>
-      <IconShare size={20} />
+    <button type="button" className="chip" onClick={share}>
+      <IconShare size={18} />
       <span role="status">{note || "Compartilhar"}</span>
     </button>
   );

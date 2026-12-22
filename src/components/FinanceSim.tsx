@@ -1,15 +1,16 @@
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
+import { Link } from "react-router-dom";
 import { DEFAULT_ENTRY, parseRate, simulate, TERMS } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import type { Plan, usePlan } from "../lib/usePlan";
-import { carName, type Vehicle } from "../lib/vehicle";
+import { carName, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { CarPic } from "./CarPic";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
 import { Roll } from "./Roll";
 
-
-/** Financing laid out as a printed table: inputs on ruled lines, one row per term. */
+/** The month first, as large as the page allows; what changes it on the sheet beside; every term below, to compare. */
 export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[]; plan: ReturnType<typeof usePlan> }) {
   const id = useId();
   const [{ chosenId, price, entry, months, rate }, setPlan] = plan;
@@ -28,13 +29,53 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
     set(v ? { chosenId: carId, price: v.preco, entry: Math.round(v.preco * DEFAULT_ENTRY) } : { chosenId: "" });
   };
 
+  const other = `/avaliacao?objetivo=trocar${picked ? `&por=${picked.id}` : ""}`;
+
   return (
     <div className="sim">
-      <div className="lines sim__inputs">
+      <div className="sim__stage">
+        {!car && picked && (
+          <div className="sim__car">
+            <CarPic v={picked} eager sizes="(max-width: 860px) 92vw, 50vw" />
+            {isIllustrative(picked.imagens[0]) && <span className="tag">Imagem ilustrativa</span>}
+          </div>
+        )}
+        <p className="sim__big">
+          {tooMuch || covered || !price ? (
+            <strong>{tooMuch ? "Confira a entrada" : covered ? "Sem parcela" : "Diga o valor"}</strong>
+          ) : (
+            <>
+              <span>{months}x de</span>
+              <strong>
+                <Roll text={formatMoney(chosen.installment)} />
+              </strong>
+            </>
+          )}
+        </p>
+        <p id={`${id}-note`} className={tooMuch ? "error-text" : "sim__note"} role="status">
+          {tooMuch
+            ? `A entrada (${formatPrice(entry ?? 0)}) é maior que o valor do carro (${formatPrice(price ?? 0)}).`
+            : covered
+              ? "A entrada cobre o valor todo: não sobra nada para financiar."
+              : "A taxa é um exemplo. Troque pela que o seu banco passou. A condição real sai da análise de crédito."}
+        </p>
+        <div className="state__actions">
+          {!tooMuch && chosen.financed > 0 && (
+            <a className="btn" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
+              <IconWhatsApp /> Pedir as condições reais
+            </a>
+          )}
+          <Link className="btn btn--soft" to={other}>
+            Dar meu carro de entrada
+          </Link>
+        </div>
+      </div>
+
+      <div className="sheet sim__inputs">
         {!car && cars?.length !== 0 && (
-          <label className="lines__row">
-            <span className="lines__label">Carro</span>
-            <select className="input" value={chosenId} disabled={!cars} onChange={(e) => choose(e.target.value)}>
+          <label className="field">
+            <span>Carro</span>
+            <select className="input" value={chosenId ?? ""} disabled={!cars} onChange={(e) => choose(e.target.value)}>
               <option value="">Outro valor</option>
               {cars?.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -44,60 +85,50 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
             </select>
           </label>
         )}
-        {car ? (
-          <p className="lines__row">
-            <span className="lines__label">Valor do carro</span>
-            <strong>{formatPrice(car.preco)}</strong>
-          </p>
-        ) : (
-          <label className="lines__row">
-            <span className="lines__label">Valor do carro</span>
-            <MoneyInput
-              value={price}
-              onChange={(v) => set({ price: v, chosenId: "" })}
-            />
+        {!car && (
+          <label className="field">
+            <span>Valor do carro</span>
+            <MoneyInput value={price} onChange={(v) => set({ price: v, chosenId: "" })} />
           </label>
         )}
-        <label className="lines__row">
-          <span className="lines__label">Entrada</span>
+        <label className="field">
+          <span>Entrada</span>
           <MoneyInput value={entry} onChange={(v) => set({ entry: v })} aria-invalid={tooMuch} aria-describedby={`${id}-note`} />
         </label>
-        <label className="lines__row">
-          <span className="lines__label">Taxa ao mês</span>
+        {/* The same figure by hand or by feel. */}
+        <input
+          className="slide"
+          type="range"
+          aria-label="Entrada, arrastando"
+          min={0}
+          max={price ?? 0}
+          step={500}
+          value={Math.min(entry ?? 0, price ?? 0)}
+          style={{ "--fill": `${price ? (Math.min(entry ?? 0, price) / price) * 100 : 0}%` } as CSSProperties}
+          onChange={(e) => set({ entry: Number(e.target.value) })}
+        />
+        <label className="field">
+          <span>Taxa ao mês</span>
           <span className="money">
-            <input className="input tnum" inputMode="decimal" value={rate} maxLength={5} onChange={(e) => set({ rate: e.target.value.replace(/[^\d,.]/g, "") })} />
+            <input className="input" inputMode="decimal" value={rate} maxLength={5} onChange={(e) => set({ rate: e.target.value.replace(/[^\d,.]/g, "") })} />
             <span aria-hidden="true">%</span>
           </span>
         </label>
-        <p className="lines__row">
-          <span className="lines__label">Valor financiado</span>
-          <strong>{tooMuch ? "Confira a entrada" : <Roll text={formatMoney(chosen.financed)} />}</strong>
-        </p>
-        <p id={`${id}-note`} className={`sim__note ${tooMuch ? "error-text" : "hint"}`} role="status">
-          {tooMuch ? `A entrada (${formatPrice(entry ?? 0)}) é maior que o valor do carro (${formatPrice(price ?? 0)}).` : covered ? "A entrada cobre o valor todo: não sobra nada para financiar." : "A taxa é um exemplo. Troque pela que o seu banco passou."}
-        </p>
       </div>
 
-      <div className="sim__out">
-        <table className="ptable tnum">
-          <caption className="sr-only">Parcelas por prazo. Escolha uma linha para mandar no WhatsApp.</caption>
+      {!tooMuch && (
+        <table className="terms">
+          <caption className="sr-only">Parcelas por prazo. A linha escolhida vai na mensagem do WhatsApp.</caption>
           <thead>
             <tr>
               <th scope="col">Prazo</th>
               <th scope="col">Parcela</th>
               <th scope="col">Juros</th>
-              <th scope="col" className="ptable__opt">Total com entrada</th>
+              <th scope="col" className="terms__wide">Total com entrada</th>
             </tr>
           </thead>
           <tbody>
-            {tooMuch && (
-              <tr>
-                <td colSpan={4} className="ptable__empty">
-                  Diminua a entrada para ver as parcelas.
-                </td>
-              </tr>
-            )}
-            {!tooMuch && TERMS.map((t) => {
+            {TERMS.map((t) => {
               const r = run(t);
               return (
                 <tr key={t} className={t === months ? "is-on" : undefined}>
@@ -107,13 +138,13 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
                       {t}x
                     </label>
                   </th>
-                  <td className="ptable__pmt">
+                  <td>
                     <Roll text={formatMoney(r.installment)} />
                   </td>
                   <td>
                     <Roll text={formatMoney(r.totalInterest)} />
                   </td>
-                  <td className="ptable__opt">
+                  <td className="terms__wide">
                     <Roll text={formatMoney(r.totalCost)} />
                   </td>
                 </tr>
@@ -121,18 +152,10 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
             })}
           </tbody>
         </table>
-        {!tooMuch && chosen.financed > 0 && (
-          <a className="btn btn--ink sim__send" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
-            <IconWhatsApp />{" "}
-            <span>
-              Mandar {months}x de {formatMoney(chosen.installment)} no WhatsApp
-            </span>
-          </a>
-        )}
-        <p className="hint">
-          Parcela fixa (tabela Price), sem IOF nem tarifas. Não é proposta de crédito: as condições reais saem da análise. No cartão, a loja parcela em até {BUSINESS.cardInstallments}x.
-        </p>
-      </div>
+      )}
+      <p className="hint sim__legal">
+        Parcela fixa (tabela Price), sem IOF nem tarifas. Não é proposta de crédito. No cartão, a loja parcela em até {BUSINESS.cardInstallments}x, conforme o limite.
+      </p>
     </div>
   );
 }

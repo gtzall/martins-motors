@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
 import { FinanceSim } from "../components/FinanceSim";
 import { useVehicles } from "../lib/api";
-import { BUSINESS } from "../lib/site";
 import { PAGES } from "../lib/pages";
+import { DEFAULT_ENTRY } from "../lib/finance";
 import { useMeta } from "../lib/useMeta";
 import { usePlan } from "../lib/usePlan";
 
@@ -11,32 +11,18 @@ export default function Financiamento() {
   const plan = usePlan();
   const { vehicles } = useVehicles();
   const cars = vehicles?.filter((v) => v.status !== "vendido" && v.preco > 0);
+  // The page opens with a real car of the yard, until the visitor picks one or types a value.
+  const [now, setPlan] = plan;
+  const first = now.chosenId === undefined ? cars?.[0] : undefined;
+  useEffect(() => {
+    if (first) setPlan({ ...now, chosenId: first.id, price: first.preco, entry: Math.round(first.preco * DEFAULT_ENTRY) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first?.id]);
+
   return (
     <div className="page wrap">
-      <h1 className="page-title">Parcelas</h1>
-      <div className="paper plan plan--page">
-        <FinanceSim cars={cars} plan={plan} />
-      </div>
-      <dl className="notes">
-        <div>
-          <dt>No cartão</dt>
-          <dd>Até {BUSINESS.cardInstallments}x, conforme o limite disponível.</dd>
-        </div>
-        <div>
-          <dt>Financiado</dt>
-          <dd>Entrada mais parcelas mensais. A taxa sai da análise de crédito, e a loja passa a condição real antes de você fechar.</dd>
-        </div>
-        <div>
-          <dt>Com troca</dt>
-          <dd>
-            Seu carro pode virar a entrada.{" "}
-            <Link className="link" to="/avaliacao?objetivo=trocar">
-              Mande os dados para avaliação
-            </Link>
-            .
-          </dd>
-        </div>
-      </dl>
+      <h1 className="page-title">Quanto fica por mês</h1>
+      <FinanceSim cars={cars} plan={plan} />
     </div>
   );
 }

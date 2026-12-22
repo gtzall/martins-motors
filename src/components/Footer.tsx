@@ -7,7 +7,8 @@ import { RoadGame } from "./RoadGame";
 const LINKS = [
   ["/estoque", "Estoque"],
   ["/financiamento", "Financiamento"],
-  ["/avaliacao", "Avalie seu carro"],
+  ["/avaliacao", "Venda o seu"],
+  ["/favoritos", "Favoritos"],
   ["/contato", "Contato"],
   ["/privacidade", "Privacidade"],
   ["/termos", "Termos de uso"],
@@ -18,7 +19,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="footer__info wrap">
-        <a className="footer__phone wide tnum" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
+        <a className="footer__phone" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
           {BUSINESS.phoneDisplay}
         </a>
         <p className="footer__line">

@@ -7,7 +7,7 @@ export default function Termos() {
   return (
     <div className="page wrap">
       <h1 className="page-title">Termos de uso</h1>
-      <div className="paper legal">
+      <div className="legal">
         <section className="legal__row">
           <h2>Preços e disponibilidade</h2>
           <p>

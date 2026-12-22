@@ -7,7 +7,7 @@ export default function Privacidade() {
   return (
     <div className="page wrap">
       <h1 className="page-title">Privacidade</h1>
-      <div className="paper legal">
+      <div className="legal">
         <p className="legal__lede">Resumo: este site não cria conta para visitante, não usa cookies de rastreamento e não envia a ninguém o que você digita nos formulários.</p>
         <section className="legal__row">
           <h2>Formulários</h2>

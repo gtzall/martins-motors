@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { IconPlus, IconTrash, IconUpload, IconChevron } from "../components/Icons";
 import { Logo } from "../components/Logo";
 import { MoneyInput } from "../components/MoneyInput";
+import { CarPic } from "../components/CarPic";
 import { CarCard } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
+import { opaqueBox } from "../lib/cutout";
 import { PAINT_NAMES } from "../lib/paint";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
@@ -30,28 +32,43 @@ export default function Admin() {
 
   if (error)
     return (
-      <div className="admin-gate">
-        <div className="state" role="alert">
-          <h1>Não deu para falar com o servidor.</h1>
+      <Gate>
+        <div className="gate__form" role="alert">
+          <h1>Sem resposta do servidor</h1>
           <p>{error}</p>
           <button className="btn" onClick={check}>Tentar de novo</button>
         </div>
-      </div>
+      </Gate>
     );
-  if (!auth) return <div className="admin-gate" aria-busy="true"><div className="skeleton" style={{ height: 260, width: "min(420px, 100%)" }} /></div>;
+  if (!auth) return <div className="gate" aria-busy="true" />;
   if (!auth.authenticated) return auth.setup === "closed" ? <SetupClosed /> : <AuthForm setup={auth.setup} onDone={check} />;
   return <Dashboard onLogout={check} />;
 }
 
+/** The shop before opening time: the shutter is down, a car waits behind it, and the right password rolls the shutter up. */
+function Gate({ lift = 0, children }: { /** 0 closed, 1 a gap while the password is typed, 2 open. */ lift?: number; children: ReactNode }) {
+  return (
+    <div className="gate" data-lift={lift}>
+      <div className="gate__floor" aria-hidden="true">
+        <img src="/images/recorte-freemont-2012.webp" alt="" width={1200} height={900} />
+      </div>
+      <div className="gate__door">
+        <Logo className="gate__mm" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function SetupClosed() {
   return (
-    <div className="admin-gate">
-      <div className="state">
+    <Gate>
+      <div className="gate__form">
         <h1>Falta o código de instalação.</h1>
         <p>O painel ainda não tem administrador. Para criar o primeiro, quem publica o site define a variável <code>ADMIN_SETUP_CODE</code> no servidor, com 12 caracteres ou mais, e publica de novo.</p>
         <Link to="/" className="link">Voltar ao site</Link>
       </div>
-    </div>
+    </Gate>
   );
 }
 
@@ -60,6 +77,8 @@ function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [falls, setFalls] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: FormEvent) => {
@@ -69,9 +88,11 @@ function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void 
     setError(null);
     try {
       await api("/api/auth", { method: "POST", body: JSON.stringify({ action: setup ? "setup" : "login", password, code: setup === "code" ? code : undefined }) });
-      onDone();
+      setOpen(true);
+      window.setTimeout(onDone, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); // the shutter goes up first
     } catch (err) {
       setError((err as Error).message);
+      setFalls((n) => n + 1);
       if (err instanceof ApiError && err.status === 409) onDone();
     } finally {
       setBusy(false);
@@ -79,10 +100,9 @@ function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void 
   };
 
   return (
-    <div className="admin-gate">
-      <form className="form admin-gate__form" onSubmit={submit}>
-        <p className="nav__brand"><Logo className="nav__mm" /><span className="nav__name">Painel da loja</span></p>
-        <h1>{setup ? "Criar administrador" : "Entrar"}</h1>
+    <Gate lift={open ? 2 : password ? 1 : 0}>
+      <form className={`gate__form ${falls % 2 ? "is-wrong" : falls ? "is-wrong is-wrong--again" : ""}`} onSubmit={submit}>
+        <h1>{setup ? "Criar administrador" : "Abrir a loja"}</h1>
         {setup && <p className="hint">Primeiro acesso. Escolha a senha do painel. Depois de criada, esta tela some e só essa senha entra.</p>}
         {setup === "code" && (
           <label className="field">
@@ -103,10 +123,10 @@ function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void 
           </label>
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
-        <button className="btn btn--ink" disabled={busy}>{busy ? "Aguarde" : setup ? "Criar e entrar" : "Entrar"}</button>
-        <Link to="/" className="link hint" style={{ paddingBlock: 8 }}>Voltar ao site</Link>
+        <button className="btn" disabled={busy || open}>{open ? "Abrindo" : busy ? "Conferindo" : setup ? "Criar e entrar" : "Entrar no painel"}</button>
+        <Link to="/" className="link">Voltar ao site</Link>
       </form>
-    </div>
+    </Gate>
   );
 }
 
@@ -122,6 +142,33 @@ async function shrink(file: File): Promise<Blob> {
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.84));
   if (blob && blob.type === "image/webp") return blob;
   return (await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86)))!;
+}
+
+/** Trims the empty margins of a cutout and stands it on the site's floor line, 1200 by 900 like the others, with the same soft shade. */
+async function fitCutout(file: File): Promise<{ blob: Blob; clear: boolean }> {
+  const bitmap = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const [w, h] = [Math.round(bitmap.width * k), Math.round(bitmap.height * k)];
+  const paper = (width: number, height: number) => Object.assign(document.createElement("canvas"), { width, height }).getContext("2d", { willReadFrequently: true })!;
+  const src = paper(w, h);
+  src.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+  const box = opaqueBox(src.getImageData(0, 0, w, h).data, w, h);
+  if (!box.w || (box.w === w && box.h === h && !box.holes)) return { blob: file, clear: false };
+  const out = paper(1200, 900);
+  const s = Math.min(800 / Math.sqrt(box.w * box.h), 1080 / box.w, 790 / box.h);
+  const [cw, ch] = [box.w * s, box.h * s];
+  const left = (1200 - cw) / 2;
+  out.filter = "blur(16px)";
+  out.fillStyle = "rgb(12 15 22 / 0.5)";
+  out.beginPath();
+  out.ellipse(600, 818, cw * 0.44, 20, 0, 0, 7);
+  out.fill();
+  out.filter = "none";
+  out.drawImage(src.canvas, box.x, box.y, box.w, box.h, left, 826 - ch, cw, ch);
+  const blob = await new Promise<Blob | null>((r) => out.canvas.toBlob(r, "image/webp", 0.86));
+  // A browser that cannot write WebP answers with PNG, which keeps the transparency too.
+  return { blob: blob!, clear: true };
 }
 
 function Dashboard({ onLogout }: { onLogout: () => void }) {
@@ -249,11 +296,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="admin">
       <header className="admin__top">
-        <p className="nav__brand"><Logo className="nav__mm" /><span className="nav__name">Painel</span></p>
+        <p className="admin__brand"><Logo className="nav__mm" /> <span className="sr-only">Painel</span></p>
         <SaveStatus save={save} onRetry={() => pending.current.forEach((_, id) => flush(id))} />
         <div className="admin__top-actions">
-          <Link to="/" className="btn btn--line btn--small" target="_blank">Ver site</Link>
-          <button className="btn btn--line btn--small" onClick={logout}>Sair</button>
+          <Link to="/" className="btn btn--soft btn--small" target="_blank">Ver site</Link>
+          <button className="btn btn--soft btn--small" onClick={logout}>Sair</button>
         </div>
       </header>
 
@@ -261,7 +308,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <section className="admin__list" aria-label="Veículos">
           <div className="admin__list-head">
             <h1>Veículos {vehicles && <span className="tnum hint">({vehicles.length})</span>}</h1>
-            <button className="btn btn--ink btn--small" onClick={create}><IconPlus size={16} /> Novo</button>
+            <button className="btn btn--small" onClick={create}><IconPlus size={16} /> Novo</button>
           </div>
           <input className="input" type="search" placeholder="Buscar marca, modelo ou ano" aria-label="Buscar veículo" value={query} onChange={(e) => setQuery(e.target.value)} />
           {loadError && (
@@ -276,10 +323,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                   setSelected(v.id);
                   if (window.innerWidth < 860) requestAnimationFrame(() => document.getElementById("editor")?.scrollIntoView());
                 }} aria-current={v.id === selected}>
-                  {v.imagens[0] ? <img src={v.imagens[0]} alt="" /> : <span className="admin__nothumb" />}
+                  <span className="admin__thumb"><CarPic v={v} sizes="84px" still /></span>
                   <span>
                     <strong>{v.marca || "Sem marca"} {v.modelo}</strong>
-                    <span className="hint tnum">{v.ano}{v.destaque ? ", destaque" : ""}</span>
+                    <span className="hint">{v.ano}{v.destaque ? ", destaque" : ""}</span>
                   </span>
                 </button>
                 <label className="admin__inline">
@@ -305,9 +352,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                   <li key={v.id}>
                     <span>
                       <strong>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Sem nome"} {v.ano}</strong>
-                      <span className="hint tnum">Excluído em {new Date(deletedAt).toLocaleDateString("pt-BR")}</span>
+                      <span className="hint">Excluído em {new Date(deletedAt).toLocaleDateString("pt-BR")}</span>
                     </span>
-                    <button className="btn btn--line btn--small" onClick={() => restore(v.id)}>Restaurar</button>
+                    <button className="btn btn--soft btn--small" onClick={() => restore(v.id)}>Restaurar</button>
                   </li>
                 ))}
               </ul>
@@ -326,7 +373,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="toast" role="status">
           <span>{toast.text}</span>
           {toast.undo && <button className="btn btn--small" onClick={() => toast.undo?.()}>Desfazer</button>}
-          <button className="btn btn--line btn--small" aria-label="Fechar aviso" onClick={() => setToast(null)}>Ok</button>
+          <button className="btn btn--soft btn--small" aria-label="Fechar aviso" onClick={() => setToast(null)}>Ok</button>
         </div>
       )}
     </div>
@@ -362,7 +409,9 @@ function Editor({
   const [opcionais, setOpcionais] = useState(v.opcionais.join("\n"));
   const [uploading, setUploading] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
+  const [cutting, setCutting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cutInput = useRef<HTMLInputElement>(null);
   const imgs = useRef(v.imagens);
   imgs.current = v.imagens;
 
@@ -393,6 +442,21 @@ function Editor({
     }
   };
 
+  /** The cutout only makes sense with its background gone, so a picture without any transparent pixel is refused here. */
+  const uploadCut = async (file: File) => {
+    setCutting(true);
+    try {
+      const { blob, clear } = await fitCutout(file);
+      if (!clear) throw new Error("essa imagem ainda tem fundo. Envie um PNG ou WebP com o fundo transparente.");
+      const { ref } = await api<{ ref: string }>("/api/upload", { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
+      patch({ recorte: ref }, 0);
+    } catch (err) {
+      showToast({ text: `${file.name}: ${(err as Error).message}` });
+    } finally {
+      setCutting(false);
+    }
+  };
+
   const move = (from: number, to: number) => {
     if (to < 0 || to >= v.imagens.length || from === to) return;
     const next = [...v.imagens];
@@ -413,19 +477,19 @@ function Editor({
         <div className="admin__form-head">
           <h2>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Novo veículo"}</h2>
           <div className="admin__top-actions">
-            <button className="btn btn--line btn--small admin__back" onClick={() => window.scrollTo({ top: 0 })}>Lista</button>
-            {v.status !== "rascunho" && <Link className="btn btn--line btn--small" to={vehiclePath(v)} target="_blank">Ver no site</Link>}
-            <button className="btn btn--line btn--small" onClick={onDelete}><IconTrash size={16} /> Excluir</button>
+            <button className="btn btn--soft btn--small admin__back" onClick={() => window.scrollTo({ top: 0 })}>Lista</button>
+            {v.status !== "rascunho" && <Link className="btn btn--soft btn--small" to={vehiclePath(v)} target="_blank">Ver no site</Link>}
+            <button className="btn btn--soft btn--small" onClick={onDelete}><IconTrash size={16} /> Excluir</button>
           </div>
         </div>
 
         <fieldset className="admin__fieldset">
           <legend className="label">Situação</legend>
-          <div className="checks">
+          <div className="chips">
             {STATUSES.map((s) => (
-              <label key={s} className="check">
+              <label key={s} className="chip">
                 <input type="radio" name="status" checked={v.status === s} onChange={() => patch({ status: s }, 0)} />
-                <span>{STATUS_LABEL[s]}</span>
+                {STATUS_LABEL[s]}
               </label>
             ))}
           </div>
@@ -443,17 +507,17 @@ function Editor({
         <label className="field"><span>Versão</span><input className="input" maxLength={80} {...text("versao")} /></label>
         <div className="form__row">
           <label className="field"><span>Preço</span><MoneyInput value={v.preco} onChange={(preco) => patch({ preco: preco ?? 0 })} /></label>
-          <label className="field"><span>Ano</span><input className="input tnum" type="number" min={1950} max={new Date().getFullYear() + 1} {...int("ano")} /></label>
+          <label className="field"><span>Ano</span><input className="input" type="number" min={1950} max={new Date().getFullYear() + 1} {...int("ano")} /></label>
         </div>
         <div className="form__row">
           <label className="field">
             <span>Quilometragem</span>
-            <input className="input tnum" inputMode="numeric" placeholder="Deixe vazio se não souber" value={v.km ?? ""} onChange={(e) => {
+            <input className="input" inputMode="numeric" placeholder="Deixe vazio se não souber" value={v.km ?? ""} onChange={(e) => {
               const d = e.target.value.replace(/\D/g, "").slice(0, 7);
               patch({ km: d ? Number(d) : null });
             }} />
           </label>
-          <label className="field"><span>Cor</span><input className="input" maxLength={30} list="cores" {...text("cor")} /><datalist id="cores">{PAINT_NAMES.map((c) => <option key={c} value={c} />)}</datalist><span className="hint">A cor pinta a ficha e a página do carro.</span></label>
+          <label className="field"><span>Cor</span><input className="input" maxLength={30} list="cores" {...text("cor")} /><datalist id="cores">{PAINT_NAMES.map((c) => <option key={c} value={c} />)}</datalist></label>
         </div>
         <div className="form__row">
           <label className="field"><span>Combustível</span>
@@ -481,6 +545,29 @@ function Editor({
           }} />
           <span className="hint">Um item por linha.</span>
         </label>
+
+        <div className="admin__fieldset cutout">
+          <div className="cutout__pic">{v.recorte ? <img src={v.recorte} alt="Recorte atual" /> : <span className="hint">Sem recorte</span>}</div>
+          <div>
+            <p className="label">Carro recortado</p>
+            <p className="hint">Opcional. Um PNG ou WebP do carro com o fundo transparente. Sem ele, o card usa a primeira foto.</p>
+            <div className="chips">
+              <button type="button" className="chip" disabled={cutting} onClick={() => cutInput.current?.click()}>
+                <IconUpload size={18} /> {cutting ? "Enviando" : v.recorte ? "Trocar recorte" : "Enviar recorte"}
+              </button>
+              {v.recorte && (
+                <button type="button" className="chip" onClick={() => {
+                  const before = v.recorte;
+                  patch({ recorte: "" }, 0);
+                  showToast({ text: "Recorte removido. O card usa a primeira foto.", undo: () => { patch({ recorte: before }, 0); showToast(null); } });
+                }}>
+                  Usar a foto
+                </button>
+              )}
+            </div>
+            <input ref={cutInput} type="file" accept="image/png,image/webp" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadCut(file); e.target.value = ""; }} />
+          </div>
+        </div>
 
         <fieldset className="admin__fieldset">
           <legend className="label">Fotos ({v.imagens.length}) <span className="hint">A primeira é a capa. Arraste ou use as setas para ordenar.</span></legend>

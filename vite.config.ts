@@ -71,10 +71,10 @@ function pageFiles(): Plugin {
     configResolved: (config) => void (out = config.build.outDir),
     transformIndexHtml: {
       order: "post",
-      // The two fonts of the first screen load with the page, so text does not change width later.
+      // The font of the first screen loads with the page, so text does not change width later.
       handler: (_html, { bundle }) =>
         Object.keys(bundle ?? {})
-          .filter((f) => /(archivo-latin-wdth|public-sans-latin-wght)-normal.*\.woff2$/.test(f))
+          .filter((f) => /host-grotesk-latin-wght-normal.*\.woff2$/.test(f))
           .map((f) => ({ tag: "link", attrs: { rel: "preload", href: `/${f}`, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" as const })),
     },
     closeBundle() {

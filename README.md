@@ -7,7 +7,7 @@ Site: https://mm-ten-blond.vercel.app
 ## Stack
 
 - Vite, React 19 e TypeScript
-- three.js puro no carro 3D da página inicial (carregado depois da primeira pintura, sobre uma imagem estática; com movimento reduzido ele fica parado). Dá para girar arrastando ou pelo teclado. As outras páginas não baixam nada de 3D
+- three.js puro no carro 3D da página inicial, desenhado em um worker (OffscreenCanvas) para a página nunca travar enquanto ele carrega. Uma imagem estática aparece antes; sem suporte, com economia de dados ou em aparelho fraco, ela fica. Dá para girar arrastando ou pelo teclado. As outras páginas não baixam nada de 3D
 - Funções da Vercel em `api/` e um Vercel Blob privado como banco chave/valor (`server/store.ts`)
 - Vitest para os testes
 
@@ -29,6 +29,16 @@ Abra `/admin`. Enquanto não existir administrador, a tela pede para criar a sen
 Tentativas de entrar são contadas no banco, para todas as instâncias juntas: 5 a cada 15 minutos por endereço e 50 no total da conta. Senha esquecida: apague `admin/account.json` no Blob e faça o primeiro acesso de novo. Carros excluídos ficam 30 dias na lixeira do painel.
 
 Um carro só sai de rascunho com marca, modelo e preço preenchidos. A API recusa o resto.
+
+## Visual
+
+Estúdio claro: chão cinza, tinta preta, folhas brancas, uma família de letra. O verde só marca o melhor valor. As cores, raios e sombras ficam no começo de `src/styles/base.css`; a cor da marca MM é o token `--mark`.
+
+### Carro recortado
+
+Cada carro pode ter um recorte: a foto sem o fundo, em pé no chão do site. Os cinco primeiros foram contornados à mão em `tools/build-cutouts.mjs`, que roda fora do site e não entra no `package.json`. Para um carro novo, envie no painel um PNG ou WebP com fundo transparente: o painel acerta o tamanho, a linha do chão e a sombra. Sem recorte, o card usa a primeira foto. As fotos originais continuam na galeria.
+
+Depois de mexer no carro 3D ou na luz: `BROWSER=... node tools/shoot-poster.mjs http://localhost:5182` refaz a imagem de abertura e a de compartilhamento.
 
 ## Imagens e modelo 3D
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { isIllustrative } from "../lib/vehicle";
+import { cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { CarPic } from "./CarPic";
 import { IconChevron, IconClose, IconExpand } from "./Icons";
 
 /** A strip of photos that scrolls natively, so a swipe follows the finger. The arrows and thumbnails drive the same scroll. */
@@ -42,10 +43,10 @@ function Controls({ n, go, index }: { n: number; index: number; go: (i: number) 
   if (n < 2) return null;
   return (
     <>
-      <button type="button" className="gallery__nav gallery__nav--prev" onClick={() => go(index - 1)} aria-label="Foto anterior">
+      <button type="button" className="square gallery__nav gallery__nav--prev" onClick={() => go(index - 1)} aria-label="Foto anterior">
         <IconChevron dir="left" />
       </button>
-      <button type="button" className="gallery__nav gallery__nav--next" onClick={() => go(index + 1)} aria-label="Próxima foto">
+      <button type="button" className="square gallery__nav gallery__nav--next" onClick={() => go(index + 1)} aria-label="Próxima foto">
         <IconChevron />
       </button>
     </>
@@ -63,51 +64,61 @@ function Thumbs({ images, index, go }: { images: string[]; index: number; go: (i
   return (
     <div ref={box} className="gallery__thumbs" role="group" aria-label="Escolher foto">
       {images.map((src, i) => (
-        <button key={src + i} type="button" aria-current={i === index} aria-label={`Ver foto ${i + 1}`} onClick={() => go(i)}>
-          <img src={src} alt="" loading="lazy" />
+        <button key={src + i} type="button" aria-current={i === index} aria-label={`Ver foto ${i + 1} de ${images.length}`} onClick={() => go(i)}>
+          <img src={cutSet(src)?.split(" ")[0] ?? src} alt="" loading="lazy" />
         </button>
       ))}
     </div>
   );
 }
 
-export function Gallery({ images, title, carId }: { images: string[]; title: string; carId: string }) {
-  const n = images.length;
+/** First the car on the studio floor, then the shop's own photos, whole and untouched. */
+export function Gallery({ v, title }: { v: Vehicle; title: string }) {
+  const slides = v.recorte ? [v.recorte, ...v.imagens] : v.imagens;
+  const n = slides.length;
+  const shift = n - v.imagens.length;
   const [open, setOpen] = useState(false);
   const { strip, index, go, onScroll, onKeyDown } = useStrip(n);
   const last = useRef(0);
-  if (!n) return <div className="gallery__main gallery__main--empty">Sem fotos ainda</div>;
+  if (!n) return <div className="gallery strip pic--none">Sem fotos ainda</div>;
+  const enlarge = (i: number) => {
+    last.current = i;
+    setOpen(true);
+  };
 
   return (
     <div className="gallery">
-      <div className="gallery__main" data-car={carId} onKeyDown={onKeyDown}>
-        <div ref={strip} className={`strip ${n === 1 ? "strip--one" : ""}`} tabIndex={n > 1 ? 0 : undefined} role="group" aria-label={`Fotos: ${title}`} onScroll={onScroll}>
-          {images.map((src, i) => (
-            <figure key={src + i} className={`strip__slide ${isIllustrative(src) ? "is-illustrative" : ""}`} onClick={() => { last.current = i; setOpen(true); }}>
-              <img src={src} alt={`${title}, foto ${i + 1} de ${n}`} width={960} height={1280} draggable={false} loading={i > 1 ? "lazy" : "eager"} fetchPriority={i === 0 ? "high" : "auto"} />
-              {isIllustrative(src) && <figcaption className="illustrative">Imagem ilustrativa. Peça fotos do carro pelo WhatsApp.</figcaption>}
+      <div className="gallery__main" onKeyDown={onKeyDown}>
+        <div ref={strip} className="strip" tabIndex={n > 1 ? 0 : undefined} role="group" aria-label={`Fotos: ${title}`} onScroll={onScroll}>
+          {v.recorte && (
+            <figure className="strip__slide strip__slide--cut">
+              <CarPic v={v} eager alt={title} sizes="(max-width: 860px) 100vw, 66vw" />
+              {isIllustrative(v.imagens[0]) && <figcaption className="tag">Imagem ilustrativa</figcaption>}
+            </figure>
+          )}
+          {v.imagens.map((src, i) => (
+            <figure key={src + i} className="strip__slide" onClick={() => enlarge(i)}>
+              <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={960} height={1280} draggable={false} loading={i + shift > 1 ? "lazy" : "eager"} />
+              {isIllustrative(src) && <figcaption className="tag">Imagem ilustrativa. Peça fotos do carro pelo WhatsApp.</figcaption>}
             </figure>
           ))}
         </div>
         <Controls n={n} index={index} go={go} />
-        {n > 1 && (
-          <span className="gallery__count tnum" aria-hidden="true">
-            {index + 1}/{n}
-          </span>
+        {v.imagens.length > 0 && (
+          <button type="button" className="btn btn--small btn--soft gallery__open" onClick={() => enlarge(Math.max(0, index - shift))}>
+            <IconExpand size={18} /> Ampliar fotos
+          </button>
         )}
-        <button type="button" className="btn btn--small gallery__open" onClick={() => { last.current = index; setOpen(true); }}>
-          <IconExpand size={16} /> Ampliar
-        </button>
       </div>
-      <Thumbs images={images} index={index} go={go} />
+      <Thumbs images={slides} index={index} go={go} />
       {open && (
         <Lightbox
-          images={images}
+          images={v.imagens}
           title={title}
           first={last.current}
           onClose={(i) => {
             setOpen(false);
-            go(i, true);
+            go(i + shift, true);
           }}
         />
       )}
@@ -130,7 +141,7 @@ function Lightbox({ images, title, first, onClose }: { images: string[]; title: 
         <span className="tnum" role="status">
           {index + 1} de {n}
         </span>
-        <button type="button" className="lightbox__close" onClick={() => dialog.current?.close()} autoFocus>
+        <button type="button" className="chip" onClick={() => dialog.current?.close()} autoFocus>
           <IconClose size={18} /> Fechar
         </button>
       </div>

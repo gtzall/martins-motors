@@ -3,11 +3,11 @@
 | File | Source | Licence |
 |---|---|---|
 | `models/hatch.glb` | Modelled for this site by `tools/build-hatch.mjs`. No third-party model, badge or texture. | Belongs to the project |
-| `hero-poster.webp`, `og.jpg` | Rendered from `hatch.glb` on the home page (`/?3d`). | Belongs to the project |
-| `asphalt.webp` | Generated noise, `tools/build-asphalt.cjs`. | Belongs to the project |
-| `favicon.svg`, `apple-touch-icon.png` | Vector redraw of `images/mm-logo.png`. | The shop's mark |
+| `hero-poster.webp`, `og.jpg` | Rendered from `hatch.glb` by `tools/shoot-poster.mjs`. | Belongs to the project |
+| `images/recorte-*.webp` | The shop's own photos with the background removed and a studio shade added, by `tools/build-cutouts.mjs`. The car keeps its own pixels. | Same as the photo each one comes from |
+| `favicon.svg`, `apple-touch-icon.png` | Vector redraw of `images/mm-logo.png`, in ink and white. | The shop's mark |
 | `images/mm-logo.png` | Previous version of the site. | The shop's mark |
 | `images/corolla-*`, `fox-*`, `freemont-*` | Car photos from the previous version of the site. | Supplied by the shop, not confirmed in writing |
-| `images/uno-verde-1.jpg`, `images/spin-2017-1.jpg` | Previous version of the site. Both carry a visible AI editing mark. | The site shows them whole and labels them "Imagem ilustrativa" until the shop sends originals |
+| `images/uno-verde-1.jpg`, `images/spin-2017-1.jpg` | Previous version of the site. Both carry a visible AI editing mark. | The site labels them, and their cutouts, "Imagem ilustrativa" until the shop sends originals |
 
-Fonts: Archivo and Public Sans, both SIL Open Font License 1.1, installed from Fontsource.
+Font: Host Grotesk, SIL Open Font License 1.1, installed from Fontsource and served by the site itself.

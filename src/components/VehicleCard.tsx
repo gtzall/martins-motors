@@ -1,83 +1,85 @@
 import { Link, useLocation } from "react-router-dom";
 import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
-import { paintVars } from "../lib/paint";
 import { askUrl } from "../lib/site";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
-import { CompareCheck, FavButton } from "./SaveButtons";
+import { CarPic } from "./CarPic";
+import { CompareToggle, FavButton } from "./SaveButtons";
 
 /** "Consultar" is a question to the shop, so it opens the question. */
-export function Ask({ what, car }: { what: string; car: string }) {
+export function Ask({ what, car, children = "Consultar" }: { what: string; car: string; children?: string }) {
   return (
-    <a className="ask" href={askUrl(what, car)} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${what} do ${car} pelo WhatsApp`}>
-      Consultar
+    <a className="ask" href={askUrl(what, car)} target="_blank" rel="noopener noreferrer" aria-label={`${children}: ${what} do ${car}, pelo WhatsApp`}>
+      {children}
     </a>
   );
 }
 
-/** One car as one sticker: a photo big enough to choose by, then what decides. Hover floods it with the car's paint. */
-export function CarCard({ v, preview = false, as: Title = "h2" }: { v: Vehicle; preview?: boolean; as?: "h2" | "h3" }) {
-  const name = (
+/** What decides, in one sentence: version, year, gearbox, distance. */
+export function CarLine({ v, plain = false }: { v: Vehicle; plain?: boolean }) {
+  return (
     <>
-      <span className="car__brand">{v.marca || "Marca"}</span> {v.modelo || "Modelo"}
+      {[v.versao, v.ano].filter(Boolean).join(", ")}. {v.cambio}.{" "}
+      {v.km != null ? `${formatNumber(v.km)} km.` : plain ? "Consultar km." : <Ask what="a quilometragem" car={carName(v)}>Consultar km</Ask>}
     </>
   );
+}
+
+/** One car on its piece of floor. A listing without a cutout shows the shop's photo filling the same piece. */
+export function CarCard({ v, preview = false, as: Title = "h2" }: { v: Vehicle; preview?: boolean; as?: "h2" | "h3" }) {
   const { pathname, search } = useLocation();
   const { onLink } = useMorph();
   // The car page knows the list it was opened from, filters included.
   const state = { from: pathname + search };
   const Tag = preview ? "div" : "li";
-  const ask = (what: string) => (preview ? "Consultar" : <Ask what={what} car={carName(v)} />);
+  const name = v.modelo || "Modelo";
   return (
-    <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`} style={paintVars(v.cor)}>
-      <div data-car={preview ? undefined : v.id} className={`car__photo ${isIllustrative(v.imagens[0]) ? "is-illustrative" : ""}`}>
-        {v.imagens[0] ? <img src={v.imagens[0]} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} width={480} height={432} loading="lazy" decoding="async" /> : <span>Sem foto</span>}
-        {isIllustrative(v.imagens[0]) && <span className="illustrative">Imagem ilustrativa</span>}
-        {v.status !== "disponivel" && <strong className="car__status">{STATUS_LABEL[v.status]}</strong>}
+    <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`}>
+      <div className="car__floor">
+        <CarPic v={v} still={preview} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw" />
+        {isIllustrative(v.imagens[0]) && <span className="tag car__tag">Imagem ilustrativa</span>}
+        {v.status !== "disponivel" && <strong className="tag tag--ink car__tag">{STATUS_LABEL[v.status]}</strong>}
       </div>
       <div className="car__body">
         <div className="car__head">
-          <Title>{preview ? name : <Link to={vehiclePath(v)} state={state} className="car__link" onClick={onLink(vehiclePath(v), [v.id], { state })}>{name}</Link>}</Title>
-          <p className="car__price tnum">{v.preco > 0 ? formatPrice(v.preco) : ask("o preço")}</p>
+          <div>
+            <p className="car__brand">{v.marca || "Marca"}</p>
+            <Title>
+              {preview ? (
+                name
+              ) : (
+                <Link to={vehiclePath(v)} state={state} className="car__link" onClick={onLink(vehiclePath(v), [v.id], { state })}>
+                  <span className="sr-only">{v.marca} </span>
+                  {name}
+                </Link>
+              )}
+            </Title>
+          </div>
+          <p className="car__price">{v.preco > 0 ? formatPrice(v.preco) : preview ? "Consultar" : <Ask what="o preço" car={carName(v)} />}</p>
         </div>
-        <p className="car__version">{v.versao || <>Versão: {ask("a versão")}</>}</p>
-        <dl className="car__specs tnum">
-          <div>
-            <dt>Ano</dt>
-            <dd>{v.ano}</dd>
-          </div>
-          <div>
-            <dt>Km</dt>
-            <dd>{v.km == null ? ask("a quilometragem") : formatNumber(v.km)}</dd>
-          </div>
-          <div>
-            <dt>Câmbio</dt>
-            <dd>{v.cambio}</dd>
-          </div>
-          <div>
-            <dt>Cor</dt>
-            <dd>
-              <span className="swatch" aria-hidden="true" />
-              {v.cor || ask("a cor")}
-            </dd>
-          </div>
-        </dl>
-        {!preview && <CompareCheck v={v} />}
+        <p className="car__line">
+          <CarLine v={v} plain={preview} />
+        </p>
       </div>
-      {!preview && <FavButton v={v} />}
+      {!preview && (
+        <>
+          <CompareToggle v={v} />
+          <FavButton v={v} />
+        </>
+      )}
     </Tag>
   );
 }
 
-export function CarSkeletons({ n = 6 }: { n?: number }) {
+export function CarSkeletons({ n = 3 }: { n?: number }) {
   return (
     <ul className="stock" aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
         <li key={i} className="car">
-          <div className="car__photo skeleton" />
+          <div className="car__floor" />
           <div className="car__body">
-            <div className="skeleton" style={{ height: 52, width: "75%" }} />
-            <div className="skeleton" style={{ height: 88, marginBottom: 60 }} />
+            <div className="skeleton" style={{ height: 34, width: "62%", marginTop: 26 }} />
+            <div className="skeleton" style={{ height: 18, width: "84%", marginTop: 16 }} />
           </div>
         </li>
       ))}
@@ -90,7 +92,7 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
     <div className="state" role="alert">
       <h2>O estoque não carregou.</h2>
       <p>{message}</p>
-      <button type="button" className="btn btn--ink" onClick={retry}>
+      <button type="button" className="btn" onClick={retry}>
         Tentar de novo
       </button>
     </div>

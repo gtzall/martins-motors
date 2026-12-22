@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CAR_X, hop, newRoad, stepRoad, type Road } from "../lib/road";
-import { MM_PATH } from "./Logo";
+import { MM_PATH } from "../lib/mark";
 import { Roll } from "./Roll";
 
 const H = 300; // world height; the canvas scales to the element
@@ -16,80 +16,36 @@ const puff = (x: number, kick: number): Puff => ({ x, y: GROUND + 2, vx: -20 - M
 const blowDust = (dust: Puff[], dt: number) =>
   dust.filter((p) => p.age < 0.7).map((p) => ({ ...p, age: p.age + dt, x: p.x + p.vx * dt, y: Math.min(GROUND + 4, p.y + p.vy * dt), vy: p.vy + 60 * dt }));
 
-const ROOFS = [90, 64, 112, 74, 96, 58, 126, 80, 100, 66, 138, 76];
-
-function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], colors: { paint: string; ground: string }, lit: boolean) {
+function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], paint: string) {
   const d = r.dist;
   g.clearRect(0, 0, w, H);
 
-  // rooftops, three depths
-  for (const [depth, alpha, scale] of [[0.05, 0.16, 1.25], [0.12, 0.28, 0.8], [0.3, 0.5, 1]] as const) {
-    g.fillStyle = `rgb(18 25 32 / ${alpha})`;
-    const step = 118 * scale;
-    const first = Math.floor((d * depth) / step);
-    for (let i = first; i * step - d * depth < w + step; i++) {
-      const h = ROOFS[((i % ROOFS.length) + ROOFS.length) % ROOFS.length] * scale;
-      const x = i * step - d * depth;
-      g.fillRect(x, 190 - h, step + 1, h + 4);
-      if (scale === 1 && i % 3 === 0) {
-        g.save();
-        g.fillStyle = "#f7b52c";
-        g.globalAlpha = 0.75;
-        g.fillRect(x + 26, 190 - h + 22, 10, 13);
-        g.restore();
-      }
-    }
-  }
-
-  // kerb and road
-  g.fillStyle = "rgb(255 255 255 / 0.22)";
-  g.fillRect(0, 190, w, 5);
-  g.fillStyle = colors.ground;
-  g.fillRect(0, 195, w, H - 195);
-  g.fillStyle = "rgb(0 0 0 / 0.28)";
-  g.fillRect(0, 195, w, H - 195);
-  g.fillStyle = "#f7b52c";
-  for (let x = -(d % 120); x < w; x += 120) g.fillRect(x, 268, 62, 5);
-
-  // roadside: lamp posts and the shop's own sign
-  for (let i = Math.floor(d / 520) - 1; i * 520 - d < w + 80; i++) {
-    const x = i * 520 - d + 420;
-    g.strokeStyle = "#151c23";
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(x, 192);
-    g.lineTo(x, 64);
-    g.quadraticCurveTo(x, 48, x + 18, 48);
-    g.lineTo(x + 44, 48);
-    g.stroke();
-    g.fillStyle = "#ffe2a6";
-    g.fillRect(x + 28, 48, 20, 5);
-    if (((i % 4) + 4) % 4 === 1) {
-      g.fillStyle = "#151c23";
-      g.fillRect(x + 150, 120, 4, 72);
-      g.fillRect(x + 234, 120, 4, 72);
-      g.fillRect(x + 134, 78, 120, 60);
-      g.save();
-      g.translate(x + 154, 88);
-      g.scale(0.1, 0.1);
-      g.fillStyle = "#f7b52c";
-      g.fill(MARK);
-      g.restore();
-    }
+  // One floor line, marks passing under it, and the shop's sign now and then.
+  g.fillStyle = "rgb(17 19 23 / 0.14)";
+  g.fillRect(0, GROUND + 8, w, 1.5);
+  g.fillStyle = "rgb(17 19 23 / 0.2)";
+  for (let x = -(d % 120); x < w; x += 120) g.fillRect(x, 268, 46, 4);
+  for (let i = Math.floor(d / 1900) - 1; i * 1900 - d < w; i++) {
+    g.save();
+    g.translate(i * 1900 - d + 1150, 128);
+    g.scale(0.2, 0.2);
+    g.fillStyle = "rgb(17 19 23 / 0.1)";
+    g.fill(MARK);
+    g.restore();
   }
 
   for (const o of r.obstacles) {
     const x = o.x - d;
     if (x > w + 60 || x < -90) continue;
     if (o.kind === "buraco") {
-      g.fillStyle = "#0c1116";
+      g.fillStyle = "#c3c8d1";
       g.beginPath();
-      g.ellipse(x + o.w / 2, GROUND + 3, o.w / 2, 7, 0, 0, 7);
+      g.ellipse(x + o.w / 2, GROUND + 7, o.w / 2, 7, 0, 0, 7);
       g.fill();
-      g.strokeStyle = "rgb(255 255 255 / 0.28)";
+      g.strokeStyle = "rgb(255 255 255 / 0.9)";
       g.lineWidth = 1.5;
       g.beginPath();
-      g.ellipse(x + o.w / 2, GROUND + 4, o.w / 2, 7, 0, 0.2, 2.9);
+      g.ellipse(x + o.w / 2, GROUND + 8, o.w / 2, 7, 0, 0.2, 2.9);
       g.stroke();
     } else {
       g.save();
@@ -98,7 +54,7 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], col
       g.clip();
       g.fillStyle = "#12171c";
       g.fillRect(x, GROUND - 14, o.w, 20);
-      g.fillStyle = "#f7b52c";
+      g.fillStyle = "#fff";
       for (let s = -8; s < o.w + 10; s += 17) {
         g.beginPath();
         g.moveTo(x + s, GROUND + 6);
@@ -114,7 +70,7 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], col
   // the car, in the paint on show
   for (const p of dust) {
     const t = p.age / 0.7;
-    g.fillStyle = `rgb(214 205 190 / ${(0.5 * (1 - t)).toFixed(3)})`;
+    g.fillStyle = `rgb(150 156 168 / ${(0.5 * (1 - t)).toFixed(3)})`;
     g.beginPath();
     g.arc(p.x - d, p.y, p.size * (1 + t * 1.8), 0, 7);
     g.fill();
@@ -122,22 +78,10 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], col
 
   const lift = -r.y * 0.82;
   const squat = r.dip * 3;
-  g.fillStyle = "rgb(0 0 0 / 0.4)";
+  g.fillStyle = "rgb(17 19 23 / 0.24)";
   g.beginPath();
   g.ellipse(CAR_X, GROUND + 5, 42 - r.y * 0.1, 5, 0, 0, 7);
   g.fill();
-  if (lit) {
-    const beam = g.createLinearGradient(CAR_X + 36, 0, CAR_X + 210, 0);
-    beam.addColorStop(0, "rgb(255 226 166 / 0.5)");
-    beam.addColorStop(1, "rgb(255 226 166 / 0)");
-    g.fillStyle = beam;
-    g.beginPath();
-    g.moveTo(CAR_X + 38, GROUND - 15 + lift);
-    g.lineTo(CAR_X + 210, GROUND - 24 + lift * 0.6);
-    g.lineTo(CAR_X + 210, GROUND + 8);
-    g.lineTo(CAR_X + 38, GROUND - 9 + lift);
-    g.fill();
-  }
   g.save();
   g.translate(CAR_X, GROUND + lift);
   g.rotate(Math.max(-0.16, Math.min(0.12, -r.vy / 4200)));
@@ -151,14 +95,14 @@ function draw(g: CanvasRenderingContext2D, w: number, r: Road, dust: Puff[], col
     g.fill();
   }
   g.translate(0, squat);
-  g.fillStyle = colors.paint;
+  g.fillStyle = paint;
   g.fill(HATCH);
   g.strokeStyle = "rgb(255 255 255 / 0.35)";
   g.lineWidth = 1;
   g.stroke(HATCH);
   g.fillStyle = "#0f161c";
   g.fill(GLASS);
-  g.fillStyle = "#ffe9bf";
+  g.fillStyle = "#ffffff";
   g.fillRect(33, -19, 5, 5);
   g.fillStyle = "#d3261a";
   g.fillRect(-37, -19, 4, 5);
@@ -213,8 +157,7 @@ export function RoadGame() {
     let width = 0;
 
     const paint = () => {
-      const css = getComputedStyle(document.documentElement);
-      draw(g, width, road.current, dust.current, { paint: css.getPropertyValue("--paint").trim() || "#15181b", ground: css.getPropertyValue("--ground").trim() || "#34404a" }, true);
+      draw(g, width, road.current, dust.current, getComputedStyle(document.documentElement).getPropertyValue("--paint").trim());
     };
     const size = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -259,17 +202,13 @@ export function RoadGame() {
       run();
     });
     const ro = new ResizeObserver(size);
-    // The page tint can change while the road is parked.
-    const mo = new MutationObserver(() => requestAnimationFrame(paint));
     io.observe(el);
     ro.observe(el);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
     document.addEventListener("visibilitychange", run);
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
-      mo.disconnect();
       document.removeEventListener("visibilitychange", run);
     };
   }, [driving]);
@@ -295,7 +234,7 @@ export function RoadGame() {
         ref={host}
         className="road__view"
         role="group"
-        aria-label="Avenida para dirigir"
+        aria-label="Pista para dirigir"
         tabIndex={driving ? 0 : -1}
         onKeyDown={onKey}
         onPointerDown={(e) => {
@@ -308,7 +247,7 @@ export function RoadGame() {
       </div>
       {!still && (
         <div className="road__bar wrap">
-          <button type="button" className="btn btn--small" onClick={toggle} aria-pressed={driving}>
+          <button type="button" className="btn btn--small btn--soft" onClick={toggle} aria-pressed={driving}>
             {driving ? "Estacionar" : "Dirigir um pouco"}
           </button>
           {metres > 0 && (
@@ -317,7 +256,7 @@ export function RoadGame() {
             </p>
           )}
           <p className="hint" role="status">
-            {driving ? "Espaço, seta para cima ou um toque na rua pulam buraco e lombada. Esc estaciona." : "Uma volta pela avenida, se der vontade."}
+            {driving ? "Espaço, seta para cima ou um toque na pista pulam buraco e lombada. Esc estaciona." : "Uma volta, se der vontade."}
           </p>
         </div>
       )}

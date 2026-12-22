@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { comparePath, setCompare, toggleCompare, useSaved } from "../lib/saved";
 import { useMorph } from "../lib/morph";
 import { carName, type Vehicle } from "../lib/vehicle";
+import { CarPic } from "./CarPic";
 import { IconClose } from "./Icons";
 
 /** Sticks to the bottom of the list while it is on screen, then rests under it: it never covers the last car. */
@@ -15,9 +16,9 @@ export function CompareTray({ vehicles }: { vehicles: Vehicle[] }) {
       <ul>
         {cars.map((v) => (
           <li key={v.id}>
-            {v.imagens[0] && <img data-car={v.id} src={v.imagens[0]} alt="" width={48} height={48} />}
+            <CarPic v={v} sizes="72px" still />
             <span>{v.modelo}</span>
-            <button type="button" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => toggleCompare(v.id)}>
+            <button type="button" className="square" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => toggleCompare(v.id)}>
               <IconClose size={16} />
             </button>
           </li>
@@ -25,7 +26,7 @@ export function CompareTray({ vehicles }: { vehicles: Vehicle[] }) {
       </ul>
       {cars.length > 1 ? (
         <Link className="btn btn--small" to={path} onClick={onLink(path, cars.map((v) => v.id))}>
-          Comparar {cars.length}
+          Comparar os {cars.length}
         </Link>
       ) : (
         <p>Escolha mais um</p>

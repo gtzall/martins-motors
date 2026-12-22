@@ -192,6 +192,7 @@ export function Avenue({ vehicles, error }: { vehicles: Vehicle[] | null; error:
               {!still && <TurnButton turn={(n) => scene.current?.nudge(n)} />}
             </div>
           </div>
+          {!vehicles && !error && <div className="keys keys--wait" aria-hidden="true" />}
           {cars.length > 1 && (
             <fieldset className="keys">
               <legend>Veja a avenida na cor de um carro do pátio</legend>

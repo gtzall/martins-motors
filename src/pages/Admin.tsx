@@ -6,6 +6,7 @@ import { MoneyInput } from "../components/MoneyInput";
 import { CarCard } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
 import { PAINT_NAMES } from "../lib/paint";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { CAMBIOS, COMBUSTIVEIS, STATUSES, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
 
@@ -14,14 +15,7 @@ type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?:
 type Toast = { text: string; undo?: () => void } | null;
 
 export default function Admin() {
-  useMeta("Painel", "Área administrativa da MM Martins Multimarcas.", "/admin");
-  useEffect(() => {
-    const m = document.createElement("meta");
-    m.name = "robots";
-    m.content = "noindex";
-    document.head.appendChild(m);
-    return () => m.remove();
-  }, []);
+  useMeta(PAGES["/admin"], "/admin");
 
   const [auth, setAuth] = useState<Auth | null>(null);
   const [error, setError] = useState<string | null>(null);

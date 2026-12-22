@@ -8,9 +8,10 @@ import { ShareButton } from "../components/ShareButton";
 import { CarCard, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { similarCars } from "../lib/filters";
-import { formatKm, formatPrice } from "../lib/format";
+import { formatPrice } from "../lib/format";
 import { useSaved } from "../lib/saved";
 import { BUSINESS, interestUrl } from "../lib/site";
+import { carMeta, UNKNOWN_CAR } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
 import { carName, idFromParam, vehiclePath, vehicleTitle } from "../lib/vehicle";
@@ -23,11 +24,7 @@ export default function Veiculo() {
   const comparing = useSaved().compare.filter((id) => vehicles?.some((x) => x.id === id)).length;
   usePaint(v?.cor);
 
-  useMeta(
-    v ? `${vehicleTitle(v)} ${v.ano}, ${formatPrice(v.preco)}` : "Veículo",
-    v ? `${name}, ${v.cambio}, ${v.combustivel}${v.km == null ? "" : `, ${formatKm(v.km)}`}. ${formatPrice(v.preco)} na MM Martins Multimarcas, Guarulhos.` : "Veículo do estoque da MM Martins Multimarcas.",
-    v ? vehiclePath(v) : undefined,
-  );
+  useMeta(v ? carMeta(v) : UNKNOWN_CAR, v && vehiclePath(v));
 
   if (error)
     return (

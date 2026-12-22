@@ -7,12 +7,13 @@ import { useVehicles } from "../lib/api";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, type AppraisalErrors } from "../lib/appraisal";
 import { PAINT_NAMES } from "../lib/paint";
 import { BUSINESS, whatsappUrl } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { usePaint } from "../lib/usePaint";
 import { CAMBIOS, carName, COMBUSTIVEIS } from "../lib/vehicle";
 
 export default function Avaliacao() {
-  useMeta("Avalie seu carro", "Mande os dados do seu carro para a MM Martins avaliar, para venda ou troca. A mensagem sai pronta no WhatsApp.", "/avaliacao");
+  useMeta(PAGES["/avaliacao"], "/avaliacao");
   const [params] = useSearchParams();
   const [f, setF] = useState<Appraisal>({ ...EMPTY_APPRAISAL, objetivo: params.get("objetivo") === "trocar" ? "Trocar" : "Vender" });
   const [errors, setErrors] = useState<AppraisalErrors>({});

@@ -5,6 +5,7 @@ import { CarCard, CarSkeletons, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { applyFilters, parseFilters } from "../lib/filters";
 import { BUSINESS } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 const LANES = [
@@ -16,7 +17,7 @@ const LANES = [
 const byDefault = parseFilters(new URLSearchParams());
 
 export default function Home() {
-  useMeta("MM Martins Multimarcas | Carros usados em Guarulhos", "Carros usados em Guarulhos, com foto, preço e ficha de cada um. Compra, venda, troca e financiamento, em até 18x no cartão.", "/");
+  useMeta(PAGES["/"], "/");
   const { vehicles, error, retry } = useVehicles();
   const stock = vehicles && applyFilters(vehicles, byDefault);
 

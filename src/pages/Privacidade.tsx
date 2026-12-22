@@ -1,8 +1,9 @@
 import { BUSINESS } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 export default function Privacidade() {
-  useMeta("Política de privacidade", "Como o site da MM Martins Multimarcas trata os seus dados.", "/privacidade");
+  useMeta(PAGES["/privacidade"], "/privacidade");
   return (
     <div className="page wrap">
       <h1 className="page-title">Privacidade</h1>
@@ -17,7 +18,7 @@ export default function Privacidade() {
         </section>
         <section className="legal__row">
           <h2>Cookies</h2>
-          <p>O único cookie do site é o de login da área administrativa, usado pela equipe da loja. Visitantes não recebem cookies. Se você ligar a buzina no rodapé, essa escolha fica salva só no seu navegador.</p>
+          <p>O único cookie do site é o de login da área administrativa, usado pela equipe da loja. Visitantes não recebem cookies. Os carros que você favorita ou compara, e a buzina do rodapé, ficam salvos só no seu navegador.</p>
         </section>
         <section className="legal__row">
           <h2>Hospedagem</h2>

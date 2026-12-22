@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
+import { NOT_FOUND } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 export default function NotFound() {
-  useMeta("Página não encontrada", "Esta página não existe no site da MM Martins Multimarcas.");
+  useMeta(NOT_FOUND);
   return (
     <div className="page wrap deadend">
       <h1 className="page-title">Rua sem saída</h1>

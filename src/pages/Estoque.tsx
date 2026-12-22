@@ -10,6 +10,7 @@ import { activeFilterCount, applyFilters, filtersToParams, parseFilters, SORT_LA
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { useFlip } from "../lib/useFlip";
 import { useSaved } from "../lib/saved";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -38,7 +39,7 @@ function YearInput({ value, label, placeholder, onChange }: { value: number | nu
 }
 
 export default function Estoque() {
-  useMeta("Estoque de carros usados", "Todos os carros à venda na MM Martins Multimarcas, em Guarulhos. Filtre por marca, preço, ano, combustível e câmbio.", "/estoque");
+  useMeta(PAGES["/estoque"], "/estoque");
   const { vehicles, error, retry } = useVehicles();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -65,7 +66,13 @@ export default function Estoque() {
   const clear = () => setParams(filters.ordem === "relevancia" ? {} : { ordem: filters.ordem }, { replace: true });
 
   const group = (key: ListKey, legend: string) =>
-    options[key].length > 1 && (
+    !vehicles && !error ? (
+      <div className="lines__row" aria-hidden="true">
+        <span className="lines__label">{legend}</span>
+        <span className="skeleton" style={{ height: 44, maxWidth: "26rem" }} />
+      </div>
+    ) : (
+      options[key].length > 1 && (
       <fieldset className="lines__row">
         <legend className="lines__label">{legend}</legend>
         <div className="checks">
@@ -77,6 +84,7 @@ export default function Estoque() {
           ))}
         </div>
       </fieldset>
+      )
     );
 
   return (

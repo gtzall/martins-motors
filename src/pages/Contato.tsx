@@ -1,8 +1,9 @@
 import { BUSINESS, HELLO_URL } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 export default function Contato() {
-  useMeta("Contato", `WhatsApp e horário da MM Martins Multimarcas em Guarulhos: ${BUSINESS.phoneDisplay}.`, "/contato");
+  useMeta(PAGES["/contato"], "/contato");
   return (
     <div className="page wrap">
       <h1 className="page-title">Contato</h1>

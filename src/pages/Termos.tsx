@@ -1,8 +1,9 @@
 import { BUSINESS } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 export default function Termos() {
-  useMeta("Termos de uso", "Condições de uso do site da MM Martins Multimarcas.", "/termos");
+  useMeta(PAGES["/termos"], "/termos");
   return (
     <div className="page wrap">
       <h1 className="page-title">Termos de uso</h1>

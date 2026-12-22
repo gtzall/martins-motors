@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { fullTitle, type PageMeta } from "./pages";
 import { SITE_URL } from "./site";
 
 function setTag(selector: string, attr: string, value: string, create: () => HTMLElement) {
@@ -10,10 +11,10 @@ function setTag(selector: string, attr: string, value: string, create: () => HTM
   el.setAttribute(attr, value);
 }
 
-/** Per-page title, description, canonical and Open Graph tags. */
-export function useMeta(title: string, description: string, path = location.pathname) {
+/** Per-page title, description, canonical, robots and Open Graph tags. */
+export function useMeta({ title, description, noindex }: PageMeta, path = location.pathname) {
   useEffect(() => {
-    const full = title.includes("Martins") ? title : `${title} | MM Martins Multimarcas`;
+    const full = fullTitle(title);
     document.title = full;
     const meta = (name: string, value: string, prop = false) =>
       setTag(`meta[${prop ? "property" : "name"}="${name}"]`, "content", value, () => {
@@ -30,5 +31,7 @@ export function useMeta(title: string, description: string, path = location.path
       l.rel = "canonical";
       return l;
     });
-  }, [title, description, path]);
+    if (noindex) meta("robots", "noindex");
+    else document.head.querySelector('meta[name="robots"]')?.remove();
+  }, [title, description, noindex, path]);
 }

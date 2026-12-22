@@ -6,6 +6,7 @@ import { useVehicles } from "../lib/api";
 import { formatKm, formatPrice } from "../lib/format";
 import { MAX_COMPARE, toggleCompare, useSaved } from "../lib/saved";
 import { interestUrl } from "../lib/site";
+import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { carName, isIllustrative, vehiclePath, vehicleTitle, type Vehicle } from "../lib/vehicle";
 
@@ -34,7 +35,7 @@ function winner(cars: Vehicle[], best: Best): string | undefined {
 }
 
 export default function Comparar() {
-  useMeta("Comparar carros", "Dois ou três carros do estoque da MM Martins Multimarcas lado a lado.", "/comparar");
+  useMeta(PAGES["/comparar"], "/comparar");
   const { vehicles, error, retry } = useVehicles();
   const { compare } = useSaved();
   const cars = compare.flatMap((id) => vehicles?.find((v) => v.id === id) ?? []);

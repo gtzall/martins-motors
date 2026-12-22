@@ -206,6 +206,9 @@
   margin-bottom: 0.9rem;
   font-size: 0.97rem;
 }
+.keys--wait {
+  height: 98px;
+}
 .keys__row {
   display: flex;
   gap: 0.35rem;

@@ -22,7 +22,7 @@ export default function Privacidade() {
         </section>
         <section className="legal__row">
           <h2>Hospedagem</h2>
-          <p>O site é hospedado na Vercel, que registra dados técnicos de acesso (como endereço IP) por segurança, por tempo limitado.</p>
+          <p>O site é hospedado na Vercel, que registra dados técnicos de acesso (como endereço IP) por segurança, por tempo limitado. Quem tenta entrar no painel da loja tem as tentativas contadas por endereço, em código que não mostra o IP, por até dois dias.</p>
         </section>
         <section className="legal__row">
           <h2>Seus direitos</h2>

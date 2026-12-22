@@ -24,7 +24,9 @@ Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (fora do git). Na primeira 
 
 ## Painel
 
-Abra `/admin`. Enquanto não existir administrador, a tela pede para criar a senha; depois disso só a senha cadastrada entra. Os dados do administrador ficam criptografados (AES-256-GCM) no Blob, a senha usa scrypt e a sessão é um cookie HttpOnly assinado, válido por 7 dias.
+Abra `/admin`. Enquanto não existir administrador, a tela pede para criar a senha; depois disso só a senha cadastrada entra. No site publicado, esse primeiro acesso pede também o código definido na variável `ADMIN_SETUP_CODE` (12 caracteres ou mais). Sem ela o primeiro acesso fica fechado, para que ninguém crie o administrador antes da loja. Os dados do administrador ficam criptografados (AES-256-GCM) no Blob, a senha usa scrypt e a sessão é um cookie HttpOnly assinado, válido por 7 dias.
+
+Tentativas de entrar são contadas no banco, para todas as instâncias juntas: 5 a cada 15 minutos por endereço e 50 no total da conta. Senha esquecida: apague `admin/account.json` no Blob e faça o primeiro acesso de novo. Carros excluídos ficam 30 dias na lixeira do painel.
 
 Um carro só sai de rascunho com marca, modelo e preço preenchidos. A API recusa o resto.
 

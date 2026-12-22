@@ -12,7 +12,7 @@
   padding: 2rem;
 }
 .admin-gate__form h1 {
-  font-size: 2.4rem;
+  font-size: clamp(1.7rem, 8vw, 2.2rem);
 }
 .admin {
   min-height: 100dvh;
@@ -130,6 +130,9 @@
   flex: none;
   background: var(--ink);
 }
+.admin__row-main > span {
+  min-width: 0;
+}
 .admin__row-main strong {
   display: block;
   white-space: nowrap;
@@ -149,6 +152,27 @@
 }
 .admin__status--rascunho {
   color: var(--ink-2);
+}
+.admin__trash {
+  border-top: 1px dashed #8b969e;
+}
+.admin__trash summary {
+  padding-block: 0.6rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+.admin__trash li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding-block: 0.6rem;
+}
+.admin__trash li > span {
+  display: grid;
+}
+.admin__back {
+  display: none;
 }
 .admin__editor {
   display: grid;
@@ -264,7 +288,33 @@
 .photos__add:hover {
   background: #eef2f5;
 }
+@media (min-width: 1360px) {
+  .admin__editor {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .admin__preview {
+    order: 0;
+    position: sticky;
+    top: 80px;
+  }
+}
 @media (max-width: 860px) {
+  /* The name has the whole line; price and situation share the next one. */
+  .admin__row {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+  }
+  .admin__row-main {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+  .admin__preview {
+    order: 0;
+  }
+  .admin__back {
+    display: inline-flex;
+  }
   .admin__body {
     grid-template-columns: 1fr;
   }

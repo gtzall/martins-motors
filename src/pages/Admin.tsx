@@ -10,8 +10,9 @@ import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 import { CAMBIOS, COMBUSTIVEIS, STATUSES, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
 
-type Auth = { adminExists: boolean; authenticated: boolean };
+type Auth = { adminExists: boolean; authenticated: boolean; setup?: "open" | "code" | "closed" };
 type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?: string };
+type Trashed = { vehicle: Vehicle; deletedAt: string };
 type Toast = { text: string; undo?: () => void } | null;
 
 export default function Admin() {
@@ -38,11 +39,24 @@ export default function Admin() {
       </div>
     );
   if (!auth) return <div className="admin-gate" aria-busy="true"><div className="skeleton" style={{ height: 260, width: "min(420px, 100%)" }} /></div>;
-  if (!auth.authenticated) return <AuthForm setup={!auth.adminExists} onDone={check} />;
+  if (!auth.authenticated) return auth.setup === "closed" ? <SetupClosed /> : <AuthForm setup={auth.setup} onDone={check} />;
   return <Dashboard onLogout={check} />;
 }
 
-function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
+function SetupClosed() {
+  return (
+    <div className="admin-gate">
+      <div className="state">
+        <h1>Falta o código de instalação.</h1>
+        <p>O painel ainda não tem administrador. Para criar o primeiro, quem publica o site define a variável <code>ADMIN_SETUP_CODE</code> no servidor, com 12 caracteres ou mais, e publica de novo.</p>
+        <Link to="/" className="link">Voltar ao site</Link>
+      </div>
+    </div>
+  );
+}
+
+function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void }) {
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,7 +68,7 @@ function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/auth", { method: "POST", body: JSON.stringify({ action: setup ? "setup" : "login", password }) });
+      await api("/api/auth", { method: "POST", body: JSON.stringify({ action: setup ? "setup" : "login", password, code: setup === "code" ? code : undefined }) });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -70,9 +84,16 @@ function AuthForm({ setup, onDone }: { setup: boolean; onDone: () => void }) {
         <p className="nav__brand"><Logo className="nav__mm" /><span className="nav__name">Painel da loja</span></p>
         <h1>{setup ? "Criar administrador" : "Entrar"}</h1>
         {setup && <p className="hint">Primeiro acesso. Escolha a senha do painel. Depois de criada, esta tela some e só essa senha entra.</p>}
+        {setup === "code" && (
+          <label className="field">
+            <span>Código de instalação</span>
+            <input className="input" type="password" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+            <span className="hint">Quem publicou o site tem esse código.</span>
+          </label>
+        )}
         <label className="field">
           <span>Senha</span>
-          <input className="input" type="password" required minLength={setup ? 10 : 1} autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+          <input className="input" type="password" required minLength={setup ? 10 : 1} autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={setup !== "code"} />
           {setup && <span className="hint">Mínimo de 10 caracteres.</span>}
         </label>
         {setup && (
@@ -110,6 +131,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [save, setSave] = useState<Save>({ state: "idle" });
   const [toast, setToast] = useState<Toast>(null);
   const [query, setQuery] = useState("");
+  const [trash, setTrash] = useState<Trashed[]>([]);
   const listRef = useRef(vehicles);
   useEffect(() => {
     listRef.current = vehicles;
@@ -125,6 +147,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         setSelected((s) => s ?? d.vehicles[0]?.id ?? null);
       })
       .catch((e: Error) => setLoadError(e.message));
+    api<{ trash: Trashed[] }>("/api/vehicles?trash=1").then((d) => setTrash(d.trash), () => undefined); // the stock itself matters more
   }, []);
   useEffect(() => {
     load();
@@ -195,13 +218,21 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       setSelected((s) => (s === v.id ? null : s));
       showToast({
         text: v.marca || v.modelo ? `${v.marca} ${v.modelo} excluído.`.replace(/\s+/g, " ").trim() : "Veículo excluído.",
-        undo: async () => {
-          const { vehicle } = await api<{ vehicle: Vehicle }>(`/api/vehicles?restore=${v.id}`, { method: "POST" });
-          setVehicles((list) => [vehicle, ...(list ?? [])]);
-          setSelected(vehicle.id);
-          setToast(null);
-        },
+        undo: () => restore(v.id),
       });
+      setTrash((t) => [{ vehicle: v, deletedAt: new Date().toISOString() }, ...t]);
+    } catch (err) {
+      showToast({ text: (err as Error).message });
+    }
+  };
+
+  const restore = async (id: string) => {
+    try {
+      const { vehicle } = await api<{ vehicle: Vehicle }>(`/api/vehicles?restore=${id}`, { method: "POST" });
+      setVehicles((list) => [vehicle, ...(list ?? [])]);
+      setTrash((t) => t.filter((x) => x.vehicle.id !== id));
+      setSelected(vehicle.id);
+      showToast({ text: "De volta ao estoque." });
     } catch (err) {
       showToast({ text: (err as Error).message });
     }
@@ -264,6 +295,24 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
               </li>
             ))}
           </ul>
+          {vehicles && shown.length === 0 && vehicles.length > 0 && <p className="hint">Nenhum veículo com “{query}”.</p>}
+          {trash.length > 0 && (
+            <details className="admin__trash">
+              <summary>Lixeira ({trash.length})</summary>
+              <p className="hint">Um carro excluído fica aqui por 30 dias.</p>
+              <ul>
+                {trash.map(({ vehicle: v, deletedAt }) => (
+                  <li key={v.id}>
+                    <span>
+                      <strong>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Sem nome"} {v.ano}</strong>
+                      <span className="hint tnum">Excluído em {new Date(deletedAt).toLocaleDateString("pt-BR")}</span>
+                    </span>
+                    <button className="btn btn--line btn--small" onClick={() => restore(v.id)}>Restaurar</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
 
         {current ? (
@@ -277,7 +326,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="toast" role="status">
           <span>{toast.text}</span>
           {toast.undo && <button className="btn btn--small" onClick={() => toast.undo?.()}>Desfazer</button>}
-          <button className="btn btn--small" aria-label="Fechar aviso" onClick={() => setToast(null)}>Ok</button>
+          <button className="btn btn--line btn--small" aria-label="Fechar aviso" onClick={() => setToast(null)}>Ok</button>
         </div>
       )}
     </div>
@@ -364,6 +413,7 @@ function Editor({
         <div className="admin__form-head">
           <h2>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Novo veículo"}</h2>
           <div className="admin__top-actions">
+            <button className="btn btn--line btn--small admin__back" onClick={() => window.scrollTo({ top: 0 })}>Lista</button>
             {v.status !== "rascunho" && <Link className="btn btn--line btn--small" to={vehiclePath(v)} target="_blank">Ver no site</Link>}
             <button className="btn btn--line btn--small" onClick={onDelete}><IconTrash size={16} /> Excluir</button>
           </div>

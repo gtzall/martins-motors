@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import auth from "../api/auth";
-import { clientIp, resetRateLimit } from "../server/auth";
+import { clientIp, LIMITS, rateLimit, resetRateLimit } from "../server/auth";
 import image from "../api/image";
 import upload from "../api/upload";
 import vehicles from "../api/vehicles";
@@ -23,12 +23,37 @@ const cookieFrom = (res: Response) => res.headers.get("set-cookie")!.split(";")[
 const PASSWORD = `pw-${Math.random().toString(36).slice(2)}-local-test`;
 
 beforeEach(() => resetRateLimit("shared"));
+afterEach(() => vi.unstubAllEnvs());
 
 describe("admin setup and login", () => {
   let cookie = "";
 
+  it("keeps a published site closed to strangers until the setup code is typed", async () => {
+    const setup = (code?: string) => auth.fetch(req("/api/auth", { method: "POST", headers: { "x-vercel-forwarded-for": "2.2.2.2" }, body: { action: "setup", password: PASSWORD, code } }));
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+    vi.stubEnv("ADMIN_SETUP_CODE", "");
+    // The root secret is missing on this pretend server, so only the state is asked here.
+    const { setupState, setupCodeMatches } = await import("../server/auth");
+    expect(setupState()).toBe("closed");
+    vi.stubEnv("ADMIN_SETUP_CODE", "short");
+    expect(setupState()).toBe("closed");
+    vi.stubEnv("ADMIN_SETUP_CODE", "a-long-setup-code");
+    expect(setupState()).toBe("code");
+    expect(setupCodeMatches("a-long-setup-code")).toBe(true);
+    expect(setupCodeMatches("a-long-setup-cod")).toBe(false);
+
+    vi.stubEnv("VERCEL", "");
+    expect((await setup()).status).toBe(403);
+    expect((await setup("wrong")).status).toBe(403);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ADMIN_SETUP_CODE", "");
+    expect((await setup("")).status).toBe(503);
+    expect((await (await auth.fetch(req("/api/auth"))).json()).adminExists).toBe(false);
+  });
+
   it("starts with no admin and opens setup once", async () => {
-    expect(await (await auth.fetch(req("/api/auth"))).json()).toEqual({ adminExists: false, authenticated: false });
+    expect(await (await auth.fetch(req("/api/auth"))).json()).toEqual({ adminExists: false, authenticated: false, setup: "open" });
     const short = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "setup", password: "short" } }));
     expect(short.status).toBe(400);
     const ok = await auth.fetch(req("/api/auth", { method: "POST", body: { action: "setup", password: PASSWORD } }));
@@ -59,6 +84,15 @@ describe("admin setup and login", () => {
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses[6]).toBe(429);
     expect(clientIp(req("/", { headers: { "x-forwarded-for": "6.6.6.6", "x-vercel-forwarded-for": "1.2.3.4" } }), true)).toBe("1.2.3.4");
+  });
+
+  it("counts parallel tries, one IPv6 block as one address, and the account from anywhere", async () => {
+    const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => rateLimit(`2001:db8:1:2::${i + 1}`)));
+    expect(burst.filter((x) => x.allowed)).toHaveLength(LIMITS.ip);
+    let open = 0;
+    for (let i = 0; i < LIMITS.account; i++) open += Number((await rateLimit(`10.0.0.${i}`)).allowed);
+    expect(open).toBeLessThan(LIMITS.account);
+    expect((await rateLimit("10.0.1.1", Date.now() + 16 * 60_000)).allowed).toBe(true); // a new window
   });
 
   it("rejects cross-site writes", async () => {
@@ -101,6 +135,13 @@ describe("admin setup and login", () => {
     expect((await vehicles.fetch(req(`/api/vehicles?id=${created.id}`, { method: "DELETE", cookie }))).status).toBe(200);
     const restored = await vehicles.fetch(req(`/api/vehicles?restore=${created.id}`, { method: "POST", cookie }));
     expect((await restored.json()).vehicle.id).toBe(created.id);
+    expect((await vehicles.fetch(req("/api/vehicles?trash=1"))).status).toBe(401);
+    expect(await (await vehicles.fetch(req("/api/vehicles?trash=1", { cookie }))).json()).toEqual({ trash: [] });
+
+    // Two panels saving different cars at the same moment: both changes stay.
+    await Promise.all(["1", "3", "4", "5"].map((id) => vehicles.fetch(req(`/api/vehicles?id=${id}`, { method: "PATCH", cookie, body: { cor: `cor ${id}` } }))));
+    const after = (await (await vehicles.fetch(req("/api/vehicles"))).json()).vehicles as { id: string; cor: string }[];
+    for (const id of ["1", "3", "4", "5"]) expect(after.find((v) => v.id === id)?.cor).toBe(`cor ${id}`);
   });
 
   it("logout revokes the session", async () => {

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { mockVehicles } from "../src/mock/vehicleData.js";
 import { CAMBIOS, COMBUSTIVEIS, IMAGE_REF, missingToPublish, STATUSES, type Vehicle } from "../src/lib/vehicle.js";
-import { ConflictError, getJSON, putJSON } from "./store.js";
+import { ConflictError, getJSON, putJSON, updateJSON } from "./store.js";
 
 const KEY = "vehicles/inventory.json";
 const TRASH_DAYS = 30;
@@ -69,10 +69,17 @@ async function load(): Promise<Inventory> {
   }
 }
 
-async function save(inv: Inventory) {
-  const cutoff = Date.now() - TRASH_DAYS * 86_400_000;
-  inv.trash = inv.trash.filter((t) => Date.parse(t.deletedAt) > cutoff);
-  await putJSON(KEY, inv);
+/** Every change reads the newest stock and writes on top of it, so two open panels never erase each other. */
+async function edit<R>(change: (inv: Inventory) => R): Promise<R> {
+  let result!: R;
+  await updateJSON<Inventory>(KEY, (stored) => {
+    const inv = stored ?? { vehicles: seedFromMock(), trash: [] };
+    result = change(inv);
+    const cutoff = Date.now() - TRASH_DAYS * 86_400_000;
+    inv.trash = inv.trash.filter((t) => Date.parse(t.deletedAt) > cutoff);
+    return inv;
+  });
+  return result;
 }
 
 export async function listVehicles({ includeDrafts = false } = {}) {
@@ -81,7 +88,6 @@ export async function listVehicles({ includeDrafts = false } = {}) {
 }
 
 export async function createVehicle(): Promise<Vehicle> {
-  const inv = await load();
   const now = new Date().toISOString();
   const vehicle: Vehicle = {
     id: randomBytes(5).toString("hex"),
@@ -103,42 +109,46 @@ export async function createVehicle(): Promise<Vehicle> {
     createdAt: now,
     updatedAt: now,
   };
-  inv.vehicles.unshift(vehicle);
-  await save(inv);
+  await edit((inv) => inv.vehicles.unshift(vehicle));
   return vehicle;
 }
 
 /** A listing without brand, model or price may only exist as a draft. */
 export class IncompleteError extends Error {}
 
-export async function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle | null> {
-  const inv = await load();
-  const idx = inv.vehicles.findIndex((v) => v.id === id);
-  if (idx < 0) return null;
-  const next = { ...inv.vehicles[idx], ...patch, id, updatedAt: new Date().toISOString() };
-  const missing = next.status === "rascunho" ? [] : missingToPublish(next);
-  if (missing.length) throw new IncompleteError(`Para aparecer no site, falta preencher: ${missing.join(", ")}.`);
-  inv.vehicles[idx] = next;
-  await save(inv);
-  return next;
+export function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle | null> {
+  return edit((inv) => {
+    const idx = inv.vehicles.findIndex((v) => v.id === id);
+    if (idx < 0) return null;
+    const next = { ...inv.vehicles[idx], ...patch, id, updatedAt: new Date().toISOString() };
+    const missing = next.status === "rascunho" ? [] : missingToPublish(next);
+    if (missing.length) throw new IncompleteError(`Para aparecer no site, falta preencher: ${missing.join(", ")}.`);
+    return (inv.vehicles[idx] = next);
+  });
 }
 
-export async function deleteVehicle(id: string): Promise<boolean> {
-  const inv = await load();
-  const idx = inv.vehicles.findIndex((v) => v.id === id);
-  if (idx < 0) return false;
-  const [vehicle] = inv.vehicles.splice(idx, 1);
-  inv.trash.unshift({ vehicle, deletedAt: new Date().toISOString() });
-  await save(inv);
-  return true;
+export function deleteVehicle(id: string): Promise<boolean> {
+  return edit((inv) => {
+    const idx = inv.vehicles.findIndex((v) => v.id === id);
+    if (idx < 0) return false;
+    const [vehicle] = inv.vehicles.splice(idx, 1);
+    inv.trash.unshift({ vehicle, deletedAt: new Date().toISOString() });
+    return true;
+  });
 }
 
-export async function restoreVehicle(id: string): Promise<Vehicle | null> {
-  const inv = await load();
-  const idx = inv.trash.findIndex((t) => t.vehicle.id === id);
-  if (idx < 0) return null;
-  const [{ vehicle }] = inv.trash.splice(idx, 1);
-  inv.vehicles.unshift(vehicle);
-  await save(inv);
-  return vehicle;
+export function restoreVehicle(id: string): Promise<Vehicle | null> {
+  return edit((inv) => {
+    const idx = inv.trash.findIndex((t) => t.vehicle.id === id);
+    if (idx < 0) return null;
+    const [{ vehicle }] = inv.trash.splice(idx, 1);
+    inv.vehicles.unshift(vehicle);
+    return vehicle;
+  });
+}
+
+/** What was removed in the last days and can still come back. */
+export async function listTrash() {
+  const cutoff = Date.now() - TRASH_DAYS * 86_400_000;
+  return (await load()).trash.filter((t) => Date.parse(t.deletedAt) > cutoff);
 }

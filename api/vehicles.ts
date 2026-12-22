@@ -4,6 +4,7 @@ import {
   createVehicle,
   deleteVehicle,
   IncompleteError,
+  listTrash,
   listVehicles,
   restoreVehicle,
   updateVehicle,
@@ -18,6 +19,7 @@ export default {
     const admin = await isAdmin(req);
 
     if (req.method === "GET") {
+      if (url.searchParams.has("trash")) return admin ? json({ trash: await listTrash() }) : error("Faça login como administrador.", 401);
       const vehicles = await listVehicles({ includeDrafts: admin && url.searchParams.get("all") === "1" });
       return json({ vehicles });
     }

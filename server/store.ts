@@ -1,4 +1,4 @@
-import { del as blobDel, get as blobGet, list as blobList, put as blobPut, BlobError } from "@vercel/blob";
+import { del as blobDel, get as blobGet, list as blobList, put as blobPut, BlobError, BlobPreconditionFailedError } from "@vercel/blob";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { decryptJSON, encryptJSON, type Sealed } from "./crypto.js";
@@ -22,12 +22,12 @@ function localPath(key: string) {
   return path;
 }
 
-export async function getBytes(key: string): Promise<{ body: ReadableStream<Uint8Array> | Buffer; contentType: string } | null> {
+export async function getBytes(key: string): Promise<{ body: ReadableStream<Uint8Array> | Buffer; contentType: string; etag?: string } | null> {
   assertKey(key);
   if (blobEnabled()) {
     const res = await blobGet(key, { access: "private", useCache: false });
     if (!res || res.statusCode !== 200) return null;
-    return { body: res.stream, contentType: res.blob.contentType };
+    return { body: res.stream, contentType: res.blob.contentType, etag: res.blob.etag.replace(/^W\//, "") };
   }
   try {
     const body = await readFile(localPath(key));
@@ -38,13 +38,16 @@ export async function getBytes(key: string): Promise<{ body: ReadableStream<Uint
   }
 }
 
-export async function putBytes(key: string, body: Buffer | string, contentType: string, opts: { overwrite?: boolean } = {}) {
+type PutOptions = { overwrite?: boolean; /** Only write over this exact version. */ ifMatch?: string; ttlDays?: number };
+
+export async function putBytes(key: string, body: Buffer | string, contentType: string, opts: PutOptions = {}) {
   const overwrite = opts.overwrite ?? true;
   assertKey(key);
   if (blobEnabled()) {
     try {
-      await blobPut(key, body, { access: "private", addRandomSuffix: false, allowOverwrite: overwrite, contentType, cacheControlMaxAge: 60 });
+      await blobPut(key, body, { access: "private", addRandomSuffix: false, allowOverwrite: overwrite, contentType, cacheControlMaxAge: 60, ifMatch: opts.ifMatch, ttlDays: opts.ttlDays });
     } catch (err) {
+      if (err instanceof BlobPreconditionFailedError) throw new ConflictError(key);
       if (!overwrite && err instanceof BlobError && /exist/i.test(err.message)) throw new ConflictError(key);
       throw err;
     }
@@ -70,7 +73,7 @@ export async function getJSON<T>(key: string): Promise<T | null> {
   return res ? (JSON.parse(await streamToText(res.body)) as T) : null;
 }
 
-export async function putJSON(key: string, value: unknown, opts?: { overwrite?: boolean }) {
+export async function putJSON(key: string, value: unknown, opts?: PutOptions) {
   await putBytes(key, JSON.stringify(value), "application/json", opts);
 }
 
@@ -80,8 +83,41 @@ export async function getSecretJSON<T>(key: string): Promise<T | null> {
   return sealed ? decryptJSON<T>(sealed) : null;
 }
 
-export async function putSecretJSON(key: string, value: unknown, opts?: { overwrite?: boolean }) {
+export async function putSecretJSON(key: string, value: unknown, opts?: PutOptions) {
   await putJSON(key, encryptJSON(value), opts);
+}
+
+const TRIES = 6;
+const queues = new Map<string, Promise<unknown>>();
+
+/**
+ * Reads a record, changes it and writes it back without losing what another request wrote in between:
+ * on Blob the write names the version it read and starts over when that version is gone; locally writers wait in line.
+ * `change` may run more than once. Returning undefined leaves the record as it is.
+ */
+export async function updateJSON<T>(key: string, change: (current: T | null) => T | undefined, opts: { secret?: boolean; ttlDays?: number } = {}): Promise<void> {
+  const run = async (last: boolean) => {
+    const res = await getBytes(key);
+    const stored = res && JSON.parse(await streamToText(res.body));
+    const next = change(stored && (opts.secret ? decryptJSON<T>(stored as Sealed) : (stored as T)));
+    if (next === undefined) return;
+    // The last try writes whatever happens: a busy record must not stop the shop from saving.
+    const guard = last ? {} : res ? { ifMatch: res.etag || undefined } : { overwrite: false };
+    await putJSON(key, opts.secret ? encryptJSON(next) : next, { ttlDays: opts.ttlDays, ...guard });
+  };
+  if (!blobEnabled()) {
+    const turn = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => run(true));
+    queues.set(key, turn);
+    return turn.finally(() => queues.get(key) === turn && queues.delete(key));
+  }
+  for (let i = 1; ; i++) {
+    try {
+      return await run(i === TRIES);
+    } catch (err) {
+      if (!(err instanceof ConflictError) || i === TRIES) throw err;
+      await new Promise((done) => setTimeout(done, Math.random() * 60 * i));
+    }
+  }
 }
 
 export async function list(prefix: string): Promise<string[]> {

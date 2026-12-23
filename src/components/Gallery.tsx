@@ -97,8 +97,8 @@ export function Gallery({ v, title }: { v: Vehicle; title: string }) {
             </figure>
           )}
           {v.imagens.map((src, i) => (
-            <figure key={src + i} className="strip__slide" onClick={() => enlarge(i)}>
-              <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={960} height={1280} draggable={false} loading={i + shift > 0 ? "lazy" : "eager"} />
+            <figure key={src + i} className="strip__slide print" onClick={() => enlarge(i)}>
+              <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={900} height={1200} fetchPriority={!shift && i === 0 ? "high" : undefined} draggable={false} loading={i + shift > 0 ? "lazy" : "eager"} />
             </figure>
           ))}
         </div>
@@ -145,19 +145,21 @@ function Lightbox({ v, title, first, onClose }: { v: Vehicle; title: string; fir
         <span className="tnum" role="status">
           {index + 1} de {n}
         </span>
-        <button type="button" className="chip" onClick={() => dialog.current?.close()} autoFocus>
-          <IconClose size={18} /> Fechar
-        </button>
+        <div className="lightbox__keys">
+          <Controls n={n} index={index} go={go} />
+          <button type="button" className="chip" onClick={() => dialog.current?.close()} autoFocus>
+            <IconClose size={18} /> Fechar
+          </button>
+        </div>
       </div>
       <div className="lightbox__stage">
         <div ref={strip} className="strip strip--full" onScroll={onScroll}>
           {images.map((src, i) => (
-            <figure key={src + i} className="strip__slide">
+            <figure key={src + i} className="strip__slide print">
               <img src={src} alt={`${title}, foto ${i + 1} de ${n}`} draggable={false} loading={Math.abs(i - first) > 1 ? "lazy" : "eager"} />
             </figure>
           ))}
         </div>
-        <Controls n={n} index={index} go={go} />
       </div>
       <EditedNote v={v} className="gallery__note" />
       <Thumbs images={images} index={index} go={go} />

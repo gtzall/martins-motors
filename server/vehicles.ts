@@ -42,9 +42,9 @@ const CUTOUTS: Record<string, string> = {
   "/images/fox-2012-1.jpg": "/images/recorte-fox-2012.webp",
   "/images/fox-2012-2.jpg": "/images/recorte-fox-2012.webp",
   "/images/freemont-2012-1.jpeg": "/images/recorte-freemont-2012.webp",
-  "/images/spin-2017-1.jpg": "/images/recorte-spin-2017.webp",
-  "/images/uno-verde-1.jpg": "/images/recorte-uno-2014.webp",
 };
+/** The photos of these two cut the front of the car off, so their cutouts were withdrawn. Stock saved before that still names them. */
+const WITHDRAWN = new Set(["/images/recorte-spin-2017.webp", "/images/recorte-uno-2014.webp"]);
 type Seeded = Partial<Pick<Vehicle, "troca" | "trocaPor" | "financia">>;
 const termsOf = (m: object): Pick<Vehicle, "troca" | "trocaPor" | "financia"> => {
   const { troca = "consultar", trocaPor = "", financia = "consultar" } = m as Seeded;
@@ -54,7 +54,7 @@ const termsOf = (m: object): Pick<Vehicle, "troca" | "trocaPor" | "financia"> =>
 const complete = (v: Vehicle): Vehicle => ({
   ...termsOf(mockVehicles.find((m) => m.id === v.id && m.descricao === v.descricao) ?? {}),
   ...v,
-  recorte: v.recorte ?? CUTOUTS[v.imagens[0]] ?? "",
+  recorte: WITHDRAWN.has(v.recorte) ? "" : (v.recorte ?? CUTOUTS[v.imagens[0]] ?? ""),
 });
 
 /** First run: the real stock in src/mock/vehicleData.js becomes the store's initial content. */

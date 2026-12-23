@@ -106,12 +106,10 @@ export default function Favoritos() {
                 >
                   <span className="car__floor">
                     <CarPic v={v} sizes="260px" />
-                    <span className="square others__add" aria-hidden="true">
-                      <IconPlus />
-                    </span>
                   </span>
                   <strong>{v.modelo}</strong>
                   <small>{v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</small>
+                  <IconPlus />
                 </button>
               </li>
             ))}
@@ -131,7 +129,6 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
         <Link to={vehiclePath(v)} state={{ from }} onClick={link} tabIndex={-1} aria-hidden="true">
           <CarPic v={v} eager sizes={`${PHONE}(max-width: 700px) 92vw, 33vw`} />
         </Link>
-        {v.status !== "disponivel" && <span className="tag tag--ink bay__tag">{STATUS_LABEL[v.status]}</span>}
       </div>
       <div className="bay__text">
         <h2>
@@ -139,6 +136,7 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
             {v.modelo}
           </Link>
         </h2>
+        {v.status !== "disponivel" && <strong className="tag tag--ink">{STATUS_LABEL[v.status]}</strong>}
         <p className="bay__price">{v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</p>
         <p className="bay__line">
           <CarLine v={v} />

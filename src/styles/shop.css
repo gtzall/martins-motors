@@ -6,26 +6,24 @@
   object-fit: contain;
   user-select: none;
 }
-.pic--photo {
-  object-fit: cover;
+/* One frame for every photo, whatever its shape: a print standing on the studio floor, whole, its foot on the line of the tyres. */
+.print {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: end center;
+  width: 100%;
+  height: 100%;
+  padding: 3% 5% 5%;
+  contain: size; /* a tall photo never stretches the place it stands in */
 }
-.pic--photo.is-whole {
-  object-fit: contain;
-}
-/* A car whose nose the photo cut off drives out of a frame of its own: the edge of the picture is the edge of the frame. */
-.pic--bleed {
-  object-position: right center;
-  border-radius: var(--r-card);
-  background: var(--floor);
-}
-.car__floor .pic--bleed,
-.strip .pic--bleed {
-  border-radius: 0;
-  background: none;
-  transform-origin: 100% 85%;
-}
-.strip__slide:has(.pic--bleed) {
-  background: linear-gradient(#f9fafb, #d9dde5);
+.print > img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: clamp(8px, 1.4vw, 20px);
+  box-shadow: 0 1px 3px rgb(17 19 23 / 0.16), 0 26px 26px -20px rgb(17 19 23 / 0.5);
+  user-select: none;
 }
 .edited {
   color: var(--ink-2);
@@ -71,23 +69,33 @@
 }
 .car__floor {
   position: relative;
-  aspect-ratio: 441 / 330;
   background: var(--floor);
-  overflow: hidden;
 }
-.car__floor .pic {
+.car__strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 72px;
+  padding: 14px;
+}
+.car__strip > * {
+  position: relative;
+  z-index: 2;
+}
+.car__strip .fav {
+  margin-left: auto;
+}
+.car__pic {
+  aspect-ratio: 441 / 316;
+}
+.car__pic :is(.pic--cut, .print > img) {
   transition: scale 0.6s var(--ease);
+  transform-origin: 50% 92%;
 }
-.car__floor .pic--cut {
+.car__pic .pic--cut {
   scale: 1.07;
 }
-.car__tag {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  translate: -50% 0;
-}
-.car--sold .pic {
+.car--sold img {
   filter: grayscale(1) opacity(0.55);
 }
 .car__body {
@@ -138,17 +146,7 @@
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-.car .fav,
 .car .versus {
-  position: absolute;
-  top: 14px;
-  z-index: 2;
-}
-.car .fav {
-  right: 14px;
-}
-.car .versus {
-  left: 14px;
   background: rgb(255 255 255 / 0.72);
   font-size: 0.95rem;
 }
@@ -172,9 +170,9 @@
 }
 @media (hover: hover) {
   .car:hover .pic--cut {
-    scale: 1.11;
+    scale: 1.09;
   }
-  .car:hover .pic--photo:not(.is-whole) {
+  .car:hover .print > img {
     scale: 1.02;
   }
 }
@@ -290,10 +288,10 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.tray .pic {
+.tray :is(.pic, .print) {
   width: 66px;
   height: 50px;
-  border-radius: 10px;
+  padding: 0;
 }
 .tray .square {
   background: transparent;
@@ -484,6 +482,7 @@
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   border-radius: var(--r-sheet);
+  background: linear-gradient(#f9fafb, #d9dde5); /* the floor stays, the pictures pass over it */
   overscroll-behavior-x: contain;
 }
 .strip::-webkit-scrollbar {
@@ -494,21 +493,11 @@
   flex: 0 0 100%;
   margin: 0;
   scroll-snap-align: center;
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
   overflow: hidden;
   cursor: zoom-in;
 }
 .strip__slide--cut {
   cursor: default;
-}
-.strip__slide > img:not(.pic) {
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  border-radius: 26px;
 }
 .gallery__nav {
   position: absolute;
@@ -612,19 +601,26 @@
   min-height: 0;
 }
 .strip--full {
+  background: none;
   height: 100%;
   min-height: 0;
   border-radius: 0;
 }
 .strip--full .strip__slide {
   cursor: default;
-  padding-inline: 8px;
+  padding: 0 8px 8px;
+  place-items: center;
 }
-.lightbox .gallery__nav--prev {
-  left: var(--pad);
+.lightbox__keys {
+  display: flex;
+  gap: 8px;
 }
-.lightbox .gallery__nav--next {
-  right: var(--pad);
+.lightbox .gallery__nav {
+  position: static;
+  width: 44px;
+  height: 44px;
+  background: var(--quiet);
+  box-shadow: none;
 }
 .lightbox .gallery__thumbs {
   margin: 10px 0;
@@ -669,14 +665,18 @@
   display: block;
   aspect-ratio: 4 / 3;
 }
-.duel__car .pic {
-  filter: none;
+/* Taking a car out, and its status, live above the picture. */
+.duel__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding-bottom: 8px;
 }
-.duel__car .pic--photo {
-  width: 78%;
-  height: 84%;
-  margin: 8% auto 0;
-  border-radius: 26px;
+.duel__top .chip {
+  background: var(--sheet);
 }
 .duel__car.leads {
   scale: 1.05;
@@ -685,22 +685,6 @@
 .duel__car.trails {
   scale: 0.94;
   opacity: 0.62;
-}
-.duel__out {
-  position: absolute;
-  right: 11%;
-  top: 5%;
-  z-index: 2;
-}
-.duel__car:first-child .duel__out {
-  right: auto;
-  left: 11%;
-}
-.duel__tag {
-  position: absolute;
-  left: 50%;
-  top: 4%;
-  translate: -50% 0;
 }
 .duel__slot {
   display: grid;
@@ -887,6 +871,14 @@
   display: block;
   aspect-ratio: 4 / 2.7;
 }
+.others svg {
+  position: absolute;
+  right: 16px;
+  bottom: 22px;
+}
+.others button {
+  position: relative;
+}
 .others strong,
 .others small {
   display: block;
@@ -903,7 +895,7 @@
   font-size: 1rem;
 }
 @media (hover: hover) {
-  .others button:hover .pic--cut {
+  .others button:hover img {
     scale: 1.04;
   }
 }
@@ -945,9 +937,6 @@
     height: min(46dvh, 82vw);
     min-height: 260px;
     border-radius: 0;
-  }
-  .strip__slide > img:not(.pic) {
-    border-radius: 20px;
   }
   .gallery__row :is(.gallery__nav, .gallery__open) {
     display: none;
@@ -1063,8 +1052,8 @@
     scrollbar-width: none;
     max-width: 100vw;
   }
-  .car__floor {
-    aspect-ratio: 362 / 240;
+  .car__pic {
+    aspect-ratio: 362 / 232;
   }
   .car__body {
     padding: 15px 18px 20px;
@@ -1089,7 +1078,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .tray .pic {
+  .tray :is(.pic, .print) {
     width: 44px;
     height: 34px;
   }
@@ -1102,13 +1091,6 @@
   }
   .duel--2 .duel__car {
     margin-inline: -7%;
-  }
-  .duel__out,
-  .duel__car:first-child .duel__out {
-    top: -8%;
-  }
-  .duel-head {
-    margin-bottom: 1.6rem;
   }
   .duel__sheet {
     margin-inline: calc(var(--pad) * -1);

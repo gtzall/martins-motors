@@ -255,9 +255,9 @@
   border-radius: 12px;
   overflow: hidden;
 }
-.suggest__photo img {
-  width: 100%;
-  height: 100%;
+.suggest__photo .print,
+.admin__thumb .print {
+  padding: 0;
 }
 .suggest__name strong {
   display: block;

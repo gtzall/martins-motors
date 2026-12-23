@@ -84,13 +84,15 @@ export default function Comparar() {
                 );
               return (
                 <div key={v.id} className={`duel__car ${lead ? (lead === v.id ? "leads" : "trails") : ""}`}>
+                  <div className="duel__top">
+                    {v.status !== "disponivel" && <span className="tag tag--ink">{STATUS_LABEL[v.status]}</span>}
+                    <button type="button" className="chip" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => change(v.id)}>
+                      <IconClose size={16} /> Tirar
+                    </button>
+                  </div>
                   <Link to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })} tabIndex={-1} aria-hidden="true">
                     <CarPic v={v} eager sizes={`(max-width: 700px) 55vw, ${Math.round(100 / places)}vw`} />
                   </Link>
-                  {v.status !== "disponivel" && <span className="tag tag--ink duel__tag">{STATUS_LABEL[v.status]}</span>}
-                  <button type="button" className="square duel__out" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => change(v.id)}>
-                    <IconClose size={18} />
-                  </button>
                 </div>
               );
             })}

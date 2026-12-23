@@ -214,17 +214,8 @@
   display: block;
   aspect-ratio: 4 / 3;
 }
-.convoy__pic .pic {
+.convoy__pic img {
   transition: scale 0.6s var(--ease);
-}
-.convoy__pic .pic--bleed {
-  width: calc(100% - 16px);
-}
-.convoy__pic .pic--photo {
-  width: 64%;
-  height: 82%;
-  margin: 9% auto 0;
-  border-radius: var(--r-card);
 }
 /* The car is the subject: its name, price and line wait for it. */
 .convoy__name,
@@ -274,7 +265,7 @@
   padding-inline: 2vw 1vw;
 }
 @media (hover: hover) {
-  .convoy a:hover .pic {
+  .convoy a:hover img {
     scale: 1.03;
   }
 }
@@ -391,11 +382,6 @@
 .bays:not(:has(.bay:not(.bay--free))) .bay__floor {
   aspect-ratio: 4 / 2.5;
 }
-/* A car on a board of its own needs no painted bay. */
-.bay__floor:has(.pic--bleed)::before,
-.bay__floor:has(.pic--bleed)::after {
-  display: none;
-}
 /* The painted lines run away from the visitor, wider at the front. */
 .bay__floor::before {
   content: "";
@@ -411,12 +397,6 @@
   height: 3px;
   background: #fff;
 }
-.bay .pic--photo {
-  width: 62%;
-  height: 90%;
-  margin-inline: auto;
-  border-radius: 24px;
-}
 .bay__word {
   position: absolute;
   inset: auto 0 12%;
@@ -428,14 +408,6 @@
   color: #fff;
   transform: perspective(420px) rotateX(48deg);
   transform-origin: 50% 100%;
-}
-.bay__tag {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 2%;
-  translate: -50% 0;
-  white-space: nowrap;
 }
 .bay__text {
   position: relative;
@@ -479,12 +451,6 @@
   gap: 10px;
   margin-top: 2.25rem;
 }
-.others__add {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-}
-
 /* Instalments */
 .sim {
   display: grid;
@@ -504,10 +470,6 @@
 .sim__car .pic {
   aspect-ratio: 4 / 3;
   height: auto;
-}
-.sim__car .pic--photo {
-  aspect-ratio: 3 / 2;
-  border-radius: var(--r-card);
 }
 .sim__stage > .edited {
   margin: 0.5rem 0 1rem;

@@ -50,9 +50,16 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
   const name = v.modelo || "Modelo";
   return (
     <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`}>
+      {/* Controls and signs have a strip of their own above the car, whatever the shape of its picture. */}
       <div className="car__floor">
-        <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes={`${PHONE}(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw`} />
-        {v.status !== "disponivel" && <strong className="tag tag--ink car__tag">{STATUS_LABEL[v.status]}</strong>}
+        <div className="car__strip">
+          {!preview && <CompareToggle v={v} />}
+          {v.status !== "disponivel" && <strong className="tag tag--ink">{STATUS_LABEL[v.status]}</strong>}
+          {!preview && <FavButton v={v} />}
+        </div>
+        <div className="car__pic">
+          <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes={`${PHONE}(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw`} />
+        </div>
       </div>
       <div className="car__body">
         <div className="car__head">
@@ -76,12 +83,6 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
         </p>
         <EditedNote v={v} />
       </div>
-      {!preview && (
-        <>
-          <CompareToggle v={v} />
-          <FavButton v={v} />
-        </>
-      )}
     </Tag>
   );
 }

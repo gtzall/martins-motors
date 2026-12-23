@@ -60,8 +60,8 @@ describe("paint", () => {
 });
 
 describe("cutouts of the first stock", () => {
-  it("every car has one, in every width the pages ask for", () => {
-    for (const v of seedFromMock()) for (const file of cutSet(v.recorte)!.split(", ")) expect(existsSync(`public${file.split(" ")[0]}`), file).toBe(true);
+  it("every one named by the stock exists, in every width the pages ask for", () => {
+    for (const v of seedFromMock()) for (const file of cutSet(v.recorte)?.split(", ") ?? []) expect(existsSync(`public${file.split(" ")[0]}`), file).toBe(true);
   });
 });
 

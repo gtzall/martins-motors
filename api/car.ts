@@ -2,7 +2,7 @@ import { carData, carImage, escapeHtml, withHead } from "../server/head.js";
 import { listVehicles } from "../server/vehicles.js";
 import { carMeta, NOT_FOUND, UNKNOWN_CAR } from "../src/lib/pages.js";
 import { SITE_URL } from "../src/lib/site.js";
-import { bleeds, CAR_SIZES, carName, cutSet, idFromParam, type Vehicle } from "../src/lib/vehicle.js";
+import { CAR_SIZES, carName, cutSet, idFromParam, type Vehicle } from "../src/lib/vehicle.js";
 
 let shell: string | undefined; // a deployment never changes its own index.html
 
@@ -23,9 +23,11 @@ async function loadShell(req: Request): Promise<string> {
 
 /** Draws the car before any script runs, in the marks of Veiculo.tsx and Gallery.tsx, which take its place. */
 function withCar(html: string, car: Vehicle) {
-  const src = car.recorte;
-  const img = `<img class="pic pic--cut${bleeds(src) ? " pic--bleed" : ""}" src="${escapeHtml(src)}" srcset="${escapeHtml(cutSet(src) ?? src)}" sizes="${CAR_SIZES}" alt="${escapeHtml(carName(car))}" width="1200" height="900" fetchpriority="high" />`;
-  const drawn = `<article class="page wrap vehicle"><div class="crumbs"></div><div class="vd"><div class="gallery"><div class="gallery__main"><div class="strip"><figure class="strip__slide strip__slide--cut">${img}</figure></div></div></div></div></article>`;
+  const src = escapeHtml(car.recorte || car.imagens[0]);
+  const figure = car.recorte
+    ? `<figure class="strip__slide strip__slide--cut"><img class="pic pic--cut" src="${src}" srcset="${escapeHtml(cutSet(car.recorte) ?? car.recorte)}" sizes="${CAR_SIZES}" alt="${escapeHtml(carName(car))}" width="1200" height="900" fetchpriority="high" /></figure>`
+    : `<figure class="strip__slide print"><img src="${src}" alt="${escapeHtml(carName(car))}" width="900" height="1200" fetchpriority="high" /></figure>`;
+  const drawn = `<article class="page wrap vehicle"><div class="crumbs"></div><div class="vd"><div class="gallery"><div class="gallery__main"><div class="strip">${figure}</div></div></div></div></article>`;
   return html.replace('<div id="root"></div>', () => `<div id="root">${drawn}</div>`);
 }
 
@@ -46,6 +48,6 @@ export default {
     if (!car) return answer(withHead(html, NOT_FOUND), 404);
     const src = car.recorte || car.imagens[0];
     const page = withHead(html, { ...carMeta(car), image: carImage(car), picture: src ? { src, set: cutSet(src), sizes: CAR_SIZES } : undefined }, carData(car));
-    return answer(car.recorte ? withCar(page, car) : page, 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+    return answer(src ? withCar(page, car) : page, 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
   },
 };

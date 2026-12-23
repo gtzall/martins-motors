@@ -1196,6 +1196,9 @@
     gap: 1rem;
     padding: 13px 16px;
   }
+  .legal__facts dd {
+    white-space: nowrap;
+  }
   .legal__facts dt {
     margin: 0;
     text-align: right;

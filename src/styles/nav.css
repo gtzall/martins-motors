@@ -373,8 +373,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: rgb(244 245 248 / 0.9);
-    backdrop-filter: blur(12px);
+    background: rgb(244 245 248 / 0.96); /* no blur: its first drawing holds a slow phone for 0.2 s */
     opacity: 0;
     transition: opacity 0.2s;
   }

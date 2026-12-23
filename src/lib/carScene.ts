@@ -109,7 +109,8 @@ function shadowTexture() {
 const metalOf = (hex: string) => (METALLIC.has(hex) ? 0.7 : 0.2);
 
 /** Runs in a worker (carWorker.ts) on a canvas handed over by the page, so loading and drawing never hold the page still. */
-export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: string; pose: CarPose; still: boolean; size: [number, number, number]; onLost: () => void }): Promise<CarScene> {
+export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: string; pose: CarPose; still: boolean; size: [number, number, number]; calm: () => Promise<void>; onLost: () => void }): Promise<CarScene> {
+  await opts.calm();
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 0.86;
@@ -269,7 +270,9 @@ export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: str
   };
   canvas.addEventListener("webglcontextlost", onLost);
   setSize(...opts.size);
+  await opts.calm();
   await renderer.compileAsync(scene, camera);
+  await opts.calm();
   apply();
 
   return {

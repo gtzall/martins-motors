@@ -8,7 +8,7 @@ export function openCar(host: HTMLElement, opts: { paint: string; pose: CarPose;
   const canvas = document.createElement("canvas");
   host.append(canvas);
   const worker = new Worker(new URL("./carWorker.ts", import.meta.url), { type: "module" });
-  const size = (): [number, number, number] => [host.clientWidth, host.clientHeight, Math.min(devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2)];
+  const size = (): [number, number, number] => [host.clientWidth, host.clientHeight, Math.min(devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 2.25 : 2)];
   const order = (name: keyof CarScene) => (...args: unknown[]) => worker.postMessage({ name, args });
   const ro = new ResizeObserver(() => host.clientWidth && order("setSize")(...size()));
 

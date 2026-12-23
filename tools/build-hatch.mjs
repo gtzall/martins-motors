@@ -45,56 +45,57 @@ function curve1(pts) { // smooth monotone-ish interpolation through points
   };
 }
 
-// ---- body
-const AXF = 1.2, AXR = -1.26, WR = 0.302;
+/** Polygon with real round corners: [x, y, radius]. */
+function fillet(pts) {
+  const out = [], n = pts.length;
+  pts.forEach(([x, y, r = 0.02], i) => {
+    if (!r) return void out.push([x, y]); // a cut of no length would divide by zero
+    const [ax, ay] = pts[(i + n - 1) % n], [bx, by] = pts[(i + 1) % n];
+    const la = hyp(ax - x, ay - y), lb = hyp(bx - x, by - y), ux = (ax - x) / la, uy = (ay - y) / la, vx = (bx - x) / lb, vy = (by - y) / lb;
+    const half = Math.acos(clamp(ux * vx + uy * vy, -1, 1)) / 2, cut = Math.min(r / Math.tan(half), la * 0.48, lb * 0.48);
+    for (let k = 0; k <= 8; k++) { const t = k / 8, a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t; out.push([a * (x + ux * cut) + b * x + c * (x + vx * cut), a * (y + uy * cut) + b * y + c * (y + vy * cut)]); }
+  });
+  return polySD(out);
+}
+
+// ---- body: one smooth skin without holes; every opening is cut out of it afterwards, so its edge is an exact curve
+const AXF = 1.26, AXR = -1.25, WR = 0.322, ARCH = 0.366;
 const PROFILE = spline([
-  [1.80, 0.21], [1.90, 0.27], [1.945, 0.40], [1.95, 0.53], [1.925, 0.655], [1.87, 0.745], [1.75, 0.812], [1.5, 0.878], [1.2, 0.935], [1.0, 0.975],
-  [0.86, 1.05], [0.62, 1.215], [0.38, 1.365], [0.2, 1.44], [-0.05, 1.483], [-0.45, 1.5], [-0.9, 1.487], [-1.3, 1.445], [-1.52, 1.395], [-1.62, 1.33],
-  [-1.71, 1.18], [-1.79, 1.02], [-1.855, 0.9], [-1.885, 0.78], [-1.91, 0.66], [-1.935, 0.5], [-1.915, 0.33], [-1.84, 0.235], [-1.6, 0.2], [0, 0.185], [1.5, 0.195],
+  [1.84, 0.215], [1.935, 0.27], [1.975, 0.38], [1.985, 0.5], [1.97, 0.62], [1.925, 0.72], [1.83, 0.79], [1.6, 0.852], [1.35, 0.9], [1.12, 0.945],
+  [0.96, 1.005], [0.74, 1.135], [0.5, 1.268], [0.28, 1.365], [0.05, 1.42], [-0.25, 1.452], [-0.65, 1.455], [-1.05, 1.432], [-1.38, 1.39], [-1.56, 1.345],
+  [-1.63, 1.27], [-1.7, 1.12], [-1.765, 0.98], [-1.81, 0.87], [-1.845, 0.76], [-1.875, 0.64], [-1.89, 0.5], [-1.875, 0.35], [-1.8, 0.24], [-1.6, 0.2], [0, 0.185], [1.5, 0.195],
 ]);
 const side = polySD(PROFILE);
-const secW = curve1([[0.17, 0.765], [0.3, 0.805], [0.48, 0.826], [0.66, 0.832], [0.8, 0.826], [0.88, 0.812], [0.945, 0.782], [1.0, 0.757], [1.15, 0.708], [1.3, 0.652], [1.42, 0.6], [1.52, 0.55]]);
-const plan = curve1([[-2, 0.885], [-1.75, 0.93], [-1.4, 0.968], [-0.8, 0.995], [0, 1], [0.8, 0.995], [1.3, 0.975], [1.65, 0.93], [1.95, 0.86]]);
-const arch = (z, y) => Math.min(hyp(z - AXF, y - WR), hyp(z - AXR, y - WR));
+const secW = curve1([[0.17, 0.79], [0.3, 0.832], [0.48, 0.848], [0.66, 0.852], [0.78, 0.848], [0.86, 0.828], [0.93, 0.792], [1.0, 0.758], [1.15, 0.7], [1.3, 0.632], [1.4, 0.572], [1.5, 0.5]]);
+const plan = curve1([[-2, 0.88], [-1.75, 0.925], [-1.4, 0.968], [-0.8, 0.995], [0, 1], [0.8, 0.997], [1.3, 0.982], [1.65, 0.935], [1.98, 0.86]]);
+const wheelD = (z, y) => Math.min(hyp(z - AXF, y - WR), hyp(z - AXR, y - WR));
+const soft = (t, e) => (Math.sqrt(t * t + e * e) + t) / 2;
 function width(z, y) {
   let w = secW(y) * plan(z);
-  const a = arch(z, y);
-  w += 0.021 * Math.exp(-(((a - 0.365) / 0.05) ** 2)) * sstep(0.9, 0.6, y); // arch lip
-  w += 0.006 * (sstep(0.735, 0.745, y) - sstep(0.745, 0.83, y)) * sstep(1.7, 1.3, z) * sstep(-1.8, -1.4, z); // shoulder crease
-  w -= 0.012 * sstep(0.43, 0.36, y) * sstep(0.86, 0.7, Math.abs(z)); // door bottoms tuck under
+  const mid = sstep(1.75, 1.35, z) * sstep(-1.8, -1.4, z), door = sstep(0.95, 0.55, z) * sstep(-0.95, -0.55, z);
+  const line = 0.765 - 0.028 * z; // the shoulder line climbs towards the tail
+  w += 0.011 * Math.exp(-soft(y - line, 0.006) / 0.045) * Math.exp(-soft(line - y, 0.006) / 0.13) * mid;
+  w -= 0.017 * Math.exp(-(((y - 0.53) / 0.1) ** 2)) * door; // hollow in the doors
+  w += 0.01 * sstep(0.42, 0.33, y) * door; // sill
+  w += 0.024 * Math.exp(-(((wheelD(z, y) - ARCH) / 0.062) ** 2)) * sstep(0.86, 0.6, y); // wings swell round the wheels
   return w;
 }
-// Openings pressed into the nose: grille, lower intake, fog and head lamp housings.
-const inset = (poly, r) => { const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length; const g = polySD(poly.map(([x, y]) => { const d = hyp(x - cx, y - cy), k = (d - r * 1.35) / d; return [cx + (x - cx) * k, cy + (y - cy) * k]; })); return (x, y) => g(x, y) - r; };
-const GRILLE = [[-0.5, 0.622], [-0.5, 0.728], [0.35, 0.728], [0.405, 0.7], [0.375, 0.622]];
-const INTAKE = [[-0.8, 0.258], [-0.8, 0.4], [0.43, 0.4], [0.515, 0.258]];
-const LAMP = [[0.45, 0.67], [0.515, 0.731], [0.665, 0.777], [0.89, 0.805], [0.89, 0.712], [0.715, 0.659], [0.51, 0.649]];
-const grilleF = inset(GRILLE, 0.014), intakeF = inset(INTAKE, 0.02), lampF = inset(LAMP, 0.028);
-const recess = (ax, y, z) => {
-  if (z < 1.46 || y > 0.84) return 0;
-  const dip = (d, depth) => depth * sstep(0.001, -0.018, d);
-  return Math.max(dip(grilleF(ax, y), 0.035), dip(intakeF(ax, y), 0.04), dip(hyp(ax - 0.655, y - 0.345) - 0.06, 0.03), dip(lampF(ax, y), 0.03) * sstep(1.46, 1.56, z));
-};
-function body(x, y, z, S = side, pressed = true) {
+function body(x, y, z, S = side) {
   const ax = Math.abs(x);
   const crown = y > 0.6 ? 0.085 * sstep(0.6, 1.0, y) : 0;
   const bow = z > 0 ? 0.3 * sstep(0.9, 1.9, z) : 0.17 * sstep(-1.2, -1.9, z);
   const a = S(z + Math.sign(z) * bow * x * x, y + crown * x * x);
   const b = ax - width(z, y);
-  const r = 0.055 + 0.06 * sstep(1.2, 1.8, Math.abs(z)) + 0.035 * sstep(0.95, 1.4, y);
+  const r = 0.06 + 0.07 * sstep(1.2, 1.8, Math.abs(z)) + 0.035 * sstep(0.95, 1.35, y);
   const u = Math.max(a + r, 0), v = Math.max(b + r, 0);
-  const f = (Math.max(a, b) < -r ? Math.max(a, b) : hyp(u, v) - r) + (pressed ? recess(ax, y, z) : 0);
-  // wheel wells
-  const well = Math.max(arch(z, y) - 0.342, 0.52 - ax);
-  return Math.max(f, -well);
+  return Math.max(a, b) < -r ? Math.max(a, b) : hyp(u, v) - r;
 }
-const E = 0.0015;
+const E = 0.002;
 const grad = (x, y, z) => {
   const g = [body(x + E, y, z) - body(x - E, y, z), body(x, y + E, z) - body(x, y - E, z), body(x, y, z + E) - body(x, y, z - E)];
   const l = hyp(...g) || 1;
   return [g[0] / l, g[1] / l, g[2] / l, l / (2 * E)];
 };
-
 // tabulated side distance for the marching pass
 const TS = 0.005, TN = [900, 420], T0 = [-2.25, -0.2];
 const tab = new Float32Array(TN[0] * TN[1]);
@@ -138,77 +139,116 @@ function carve(field, to, from = ["Paint"]) {
   F = out;
 }
 const both = (...fs) => (x, y, z) => Math.max(...fs.map((f) => f(x, y, z)));
-const rpoly = (pts, r) => { // rounded polygon: shrink points toward the centroid, then offset
-  const f = polySD(pts); const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-  const g = polySD(pts.map(([x, y]) => { const d = hyp(x - cx, y - cy); const k = (d - r * 1.35) / d; return [cx + (x - cx) * k, cy + (y - cy) * k]; }));
-  return (x, y) => g(x, y) - r;
-};
-const S2 = (poly, r) => { const f = rpoly(poly, r); return (x, y, z) => Math.max(f(z, y), 0.4 - x); };
+const S2 = (f) => (x, y, z) => Math.max(f(z, y), 0.42 - x);
+// Round the corners of the car a flat front view tears; the angle round a point inside the car does not.
+const turnF = (x, z) => Math.atan2(x, z - 0.9), turnR = (x, z) => Math.atan2(x, -0.9 - z);
+
+// Parts that are not simplified: they carry the exact edges.
+const parts = new Map(); // material -> { pos, nor, idx }
+const part = (name) => { if (!parts.has(name)) parts.set(name, { pos: [], nor: [], idx: [] }); return parts.get(name); };
+const norm = (v) => { const l = hyp(...v) || 1; return v.map((c) => c / l); };
+const put = (g, p, n) => { g.pos.push(...p); g.nor.push(...n); return g.pos.length / 3 - 1; };
+const triN = (a, b, c) => { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
+const tri = (g, a, b, c) => { const at = (i) => g.pos.slice(i * 3, i * 3 + 3), t = triN(at(a), at(b), at(c)), n = g.nor.slice(a * 3, a * 3 + 3); if (t[0] * n[0] + t[1] * n[1] + t[2] * n[2] < 0) g.idx.push(a, c, b); else g.idx.push(a, b, c); };
+/** Edges with a face of `name` on one side only, without the ones on the middle of the car. */
+function rim(name) {
+  const seen = new Map();
+  for (const f of F) if (f[3] === name) for (let i = 0; i < 3; i++) { const a = f[i], b = f[(i + 1) % 3], k = a < b ? a * 4e6 + b : b * 4e6 + a; seen.has(k) ? seen.set(k, null) : seen.set(k, [a, b]); }
+  return [...seen.values()].filter((e) => e && !(P[e[0]][0] < 1e-4 && P[e[1]][0] < 1e-4));
+}
+/** Sweeps a profile along the edge of a hole: steps(p, n) gives [point, normal] pairs. */
+function sweep(edges, name, steps) {
+  const g = part(name), at = new Map();
+  const col = (v) => { if (!at.has(v)) at.set(v, steps(P[v], norm(grad(...P[v]).slice(0, 3))).map(([p, n]) => put(g, p, norm(n)))); return at.get(v); };
+  for (const [a, b] of edges) { const A = col(a), B = col(b); for (let i = 0; i + 1 < A.length; i++) { tri(g, A[i], B[i], B[i + 1]); tri(g, A[i], B[i + 1], A[i + 1]); } }
+}
+/** Turns a region into a box behind the skin: walls that start with a small round edge, and a floor `depth` further in. `cover` keeps the skin itself as a clear lens. */
+function pocket(name, depth, wall, floor, cover) {
+  const into = (p, k) => { const n = norm(grad(...p).slice(0, 3)); return p.map((v, i) => v - n[i] * k); };
+  const c = P.map(() => null); let mid = [0, 0, 0], m = 0;
+  const edges = rim(name); for (const [a] of edges) { mid = mid.map((v, i) => v + P[a][i]); m++; } mid = mid.map((v) => v / m);
+  sweep(edges, wall, (p, n) => { const inw = norm(mid.map((v, i) => v - p[i])); return [[p, n], [into(p, 0.002).map((v, i) => v + inw[i] * 0.0012), n.map((v, i) => v + inw[i])], [into(p, 0.006).map((v, i) => v + inw[i] * 0.002), inw], [into(p, depth), inw]]; });
+  const g = part(floor);
+  for (const f of F) if (f[3] === name) { const id = [0, 1, 2].map((i) => (c[f[i]] ??= put(g, into(P[f[i]], depth), norm(grad(...P[f[i]]).slice(0, 3))))); tri(g, ...id); }
+  F = cover ? F.map((f) => (f[3] === name ? [f[0], f[1], f[2], cover] : f)) : F.filter((f) => f[3] !== name);
+}
 
 carve((x) => x, "Drop"); F = F.filter((f) => f[3] !== "Drop"); // keep x >= 0, mirror later
-// wells and floor
-carve((x, y, z) => Math.max(arch(z, y) - 0.3435, 0.5 - x, y - 0.75), "Dark");
-carve((x, y, z) => y - 0.212, "Dark");
+for (const p of P) if (Math.abs(p[0]) < 1e-3) p[0] = 0;
+carve((x, y) => y - 0.215, "Dark");
+// wheel arches: an exact circle cut from the skin, folded inwards like sheet metal, then the liner
+for (const ax of [AXF, AXR]) {
+  carve((x, y, z) => Math.max(hyp(z - ax, y - WR) - ARCH, 0.44 - x), "Hole", ["Paint", "Dark"]);
+  const edge = rim("Hole").filter((e) => e.every((v) => P[v][0] > 0.6 && P[v][1] > 0.2));
+  const out = (p) => norm([0, p[1] - WR, p[2] - ax]);
+  const off = (p, r, x) => { const o = out(p); return [p[0] - x, p[1] - o[1] * r, p[2] - o[2] * r]; };
+  const back = (p) => out(p).map((v) => -v);
+  sweep(edge, "Paint", (p, n) => { const b = back(p); return [[p, n], [off(p, 0.0025, 0.0008), n.map((v, i) => v + b[i] * 0.5)], [off(p, 0.0055, 0.004), n.map((v, i) => v * 0.6 + b[i])], [off(p, 0.007, 0.011), b], [off(p, 0.007, 0.03), b]]; });
+  sweep(edge, "Dark", (p) => { const b = back(p); return [[off(p, 0.007, 0.029), b], [[0.42, ...off(p, 0.007, 0).slice(1)], b]]; });
+  F = F.filter((f) => f[3] !== "Hole");
+}
 // side glass: one black frame, three panes
-const DLO = [[0.83, 0.985], [0.35, 1.335], [0.16, 1.398], [-0.35, 1.424], [-0.95, 1.405], [-1.3, 1.352], [-1.47, 1.1], [-1.4, 1.03]];
-carve(S2(DLO, 0.02), "Trim");
-carve(S2([[0.72, 1.005], [0.31, 1.315], [0.13, 1.372], [-0.31, 1.395], [-0.31, 1.005]], 0.022), "Glass", ["Trim"]);
-carve(S2([[-0.39, 1.007], [-0.39, 1.395], [-0.9, 1.38], [-1.02, 1.36], [-1.09, 1.03]], 0.022), "Glass", ["Trim"]);
-carve(S2([[-1.16, 1.06], [-1.085, 1.345], [-1.26, 1.322], [-1.41, 1.12]], 0.022), "Glass", ["Trim"]);
+carve(S2(fillet([[0.9, 0.972, 0.02], [0.66, 1.125, 0.3], [0.33, 1.3, 0.3], [0.1, 1.362, 0.3], [-0.4, 1.385, 0.5], [-1.0, 1.362, 0.4], [-1.36, 1.29, 0.1], [-1.47, 1.135, 0.05], [-1.36, 1.04, 0.12], [-0.4, 0.99, 0.5]])), "Trim");
+carve(S2(fillet([[0.8, 0.997, 0.025], [0.62, 1.118, 0.3], [0.3, 1.278, 0.3], [0.09, 1.336, 0.3], [-0.29, 1.358, 0.03], [-0.29, 1.012, 0.025]])), "Glass", ["Trim"]);
+carve(S2(fillet([[-0.37, 1.014, 0.025], [-0.37, 1.36, 0.03], [-0.8, 1.348, 0.3], [-1.0, 1.332, 0.03], [-1.07, 1.044, 0.03]])), "Glass", ["Trim"]);
+carve(S2(fillet([[-1.13, 1.054, 0.025], [-1.065, 1.318, 0.03], [-1.33, 1.264, 0.05], [-1.42, 1.135, 0.04], [-1.34, 1.066, 0.06]])), "Glass", ["Trim"]);
 // windscreen and rear glass, with black borders
-const screen = (z0, z1, inset) => (x, y, z) => Math.max(z0 - z, z - z1, x - (width(z, y) - inset), 0.95 - y);
-const rearScreen = (y0, y1, inset) => (x, y, z) => Math.max(z + 1.5, y0 - y, y - y1, x - (width(z, y) - inset - 0.35 * Math.max(0, y0 + 0.09 - y)));
-carve(screen(0.235, 0.915, 0.062), "Trim");
-carve(screen(0.262, 0.87, 0.082), "Glass", ["Trim"]);
-carve(rearScreen(1.005, 1.352, 0.088), "Trim");
-carve(rearScreen(1.035, 1.33, 0.112), "Glass", ["Trim"]);
-// front: lamps, slim grille, lower intake, fogs
-const front = (z0) => (x, y, z) => z0 - z;
-const F2 = (poly, r) => { const f = rpoly(poly, r); return (x, y) => f(x, y); };
-const HEAD = [[0.43, 0.66], [0.5, 0.742], [0.66, 0.79], [0.9, 0.822], [0.9, 0.7], [0.72, 0.645], [0.5, 0.635]];
-carve(both(F2(HEAD, 0.03), front(1.47)), "Trim");
-carve(both(lampF, front(1.49)), "Lens", ["Trim"]);
-carve(both((x) => 0.765 - x, front(1.4)), "Amber", ["Lens"]);
-carve(both(grilleF, front(1.5)), "Dark");
-carve(both(intakeF, front(1.5)), "Dark");
-carve(both((x, y) => hyp(x - 0.655, (y - 0.345) * 1) - 0.062, front(1.4)), "Trim");
-// rear: upright lamps, plate recess, lower valance
-const TAIL = [[0.575, 0.74], [0.6, 0.97], [0.64, 1.055], [0.9, 1.055], [0.9, 0.74]];
-const back = (z0) => (x, y, z) => z - z0;
-carve(both(F2(TAIL, 0.035), back(-1.63)), "Trim");
-carve(both(F2([[0.588, 0.752], [0.612, 0.965], [0.65, 1.043], [0.9, 1.043], [0.9, 0.752]], 0.03), back(-1.645)), "Tail", ["Trim"]);
-carve(both(F2([[0.5, 0.845], [0.5, 0.885], [0.95, 0.885], [0.95, 0.845]], 0.004), back(-1.63)), "Lens", ["Tail"]);
-carve(both(F2([[-0.6, 0.7], [-0.6, 0.83], [0.29, 0.83], [0.31, 0.7]], 0.015), back(-1.5)), "Trim");
-carve(both((x, y) => y - 0.33, back(-1.5), (x) => x - 0.62), "Trim");
-// black rubbing strip on the doors
-carve(S2([[0.74, 0.5], [0.74, 0.545], [-0.83, 0.545], [-0.83, 0.5]], 0.008), "Trim");
-// panel gaps, 5 mm
-const gapLine = (d, when, t = 0.0026) => {
-  carve((x, y, z) => Math.max(d(x, y, z) - t, when(x, y, z)), "G1"); // everything up to +t
-  carve((x, y, z) => Math.max(d(x, y, z) + t, when(x, y, z)), "Paint", ["G1"]); // give back below -t
-  F = F.map((f) => f[3] === "G1" ? [f[0], f[1], f[2], "Gap"] : f);
+const screen = (m) => { const f = fillet([[-1, 0.995 + m], [0.735 - m * 1.15, 0.995 + m, 0.05], [0.578 - m * 1.15, 1.352 - m, 0.05], [-1, 1.4 - m]]); return (x, y, z) => Math.max(f(x, y), 0.2 - z); };
+carve(screen(0), "Trim");
+carve(screen(0.02), "Glass", ["Trim"]);
+const rear = (m) => { const f = fillet([[-1, 0.985 + m], [0.6 - m, 1.0 + m, 0.05], [0.535 - m, 1.3 - m, 0.05], [-1, 1.31 - m]]); return (x, y, z) => Math.max(f(x, y), z + 1.45); };
+carve(rear(0), "Trim");
+carve(rear(0.022), "Glass", ["Trim"]);
+// nose: head lamps that sweep into the wings, a slim grille between them, the lower intake and the fog lamps
+const round = (pts, turn, z0) => { const f = fillet(pts); return (x, y, z) => Math.max(f(turn(x, z), y), z0(z)); };
+const HEAD = [[0.435, 0.652, 0.02], [0.5, 0.727, 0.03], [0.75, 0.772, 0.2], [1.03, 0.822, 0.012], [0.98, 0.752, 0.05], [0.76, 0.678, 0.15]];
+carve(round(HEAD, turnF, (z) => 1.2 - z), "Lamp");
+pocket("Lamp", 0.05, "Trim", "Lens", "Cover");
+const flat = (pts, z0) => { const f = fillet(pts); return (x, y, z) => Math.max(f(x, y), z0 - z); };
+carve(flat([[-0.6, 0.632, 0], [-0.6, 0.7, 0], [0.4, 0.7, 0.018], [0.378, 0.632, 0.022]], 1.5), "Mouth");
+pocket("Mouth", 0.045, "Trim", "Dark");
+carve(flat([[-0.8, 0.265, 0], [-0.8, 0.41, 0], [0.45, 0.41, 0.03], [0.54, 0.265, 0.03]], 1.5), "Mouth");
+pocket("Mouth", 0.05, "Trim", "Dark");
+carve(round([[0.6, 0.31, 0.02], [0.63, 0.425, 0.03], [0.8, 0.45, 0.03], [0.8, 0.33, 0.03]], turnF, (z) => 1.4 - z), "Mouth");
+pocket("Mouth", 0.035, "Trim", "Dark");
+carve(both((x, y) => y - 0.245, (x, y, z) => 1.62 - z), "Trim"); // lower lip
+// tail: wrap-round lamps, black valance
+carve(round([[0.5, 0.8, 0.03], [0.53, 0.93, 0.03], [0.72, 0.965, 0.05], [1.05, 0.985, 0.02], [0.98, 0.86, 0.04], [0.76, 0.8, 0.05]], turnR, (z) => z + 1.3), "Tail");
+carve(round([[0.52, 0.872, 0.006], [0.52, 0.892, 0.006], [1.0, 0.918, 0.006], [1.0, 0.898, 0.006]], turnR, (z) => z + 1.3), "Lens", ["Tail"]);
+carve(both(fillet([[-0.7, 0.2, 0], [-0.7, 0.36, 0], [0.5, 0.36, 0.04], [0.6, 0.2, 0.02]]), (x, y, z) => z + 1.5), "Trim");
+// panel gaps, 4 mm: the distance must keep its sign on both sides, or the line comes out dashed
+const gapLine = (d, when, t = 0.002) => {
+  carve((x, y, z) => Math.max(d(x, y, z) - t, when(x, y, z)), "G1");
+  carve((x, y, z) => Math.max(d(x, y, z) + t, when(x, y, z)), "Paint", ["G1"]);
+  F = F.map((f) => (f[3] === "G1" ? [f[0], f[1], f[2], "Gap"] : f));
 };
-const doorF = rpoly([[0.87, 0.97], [0.87, 0.72], [0.8, 0.3], [-0.35, 0.3], [-0.35, 1.05], [-0.35, 1.2], [0.5, 1.2]], 0.03);
-const doorR = rpoly([[-0.35, 1.2], [-0.35, 0.3], [-0.86, 0.3], [-1.03, 0.66], [-1.12, 0.9], [-1.14, 1.2]], 0.03);
-const sideOnly = (y1) => (x, y, z) => Math.max(0.5 - x, y - y1, side(z, y) + 0.03);
-gapLine((x, y, z) => doorF(z, y), sideOnly(0.985));
-gapLine((x, y, z) => doorR(z, y), sideOnly(1.02));
-gapLine((x, y, z) => x - (0.735 - 0.12 * sstep(1.3, 1.8, z)), (x, y, z) => Math.max(0.93 - z, z - 1.83, 0.76 - y)); // bonnet sides
-gapLine((x, y, z) => hyp(0, z - (1.835 - 0.28 * x * x)), (x, y, z) => Math.max(x - 0.62, 0.7 - y, 1.6 - z));
-gapLine((x, y, z) => x - (0.655 - 0.0 * y), (x, y, z) => Math.max(z + 1.6, 1.06 - y, y - 1.36)); // hatch sides, upper
-gapLine((x, y, z) => y - 0.575, (x, y, z) => Math.max(z + 1.55, x - 0.66)); // hatch bottom
-gapLine((x, y, z) => x - 0.56, (x, y, z) => Math.max(z + 1.6, 0.575 - y, y - 0.74));
-gapLine((x, y, z) => hyp(z + 1.3, y - 0.86) - 0.062, (x, y, z) => Math.max(0.5 - x, -x)); // fuel flap
-gapLine((x, y) => y - 0.62, (x, y, z) => Math.max(1.28 - z, 0.43 - x)); // front bumper to wing
-gapLine((x, y) => y - 0.655, (x, y, z) => Math.max(z + 1.36, 0.58 - x)); // rear bumper to side
+const flank = (y1) => (x, y, z) => Math.max(0.5 - x, y - y1);
+const doorF = fillet([[0.8, 1.2, 0], [0.8, 0.62, 0.1], [0.74, 0.29, 0.05], [-0.33, 0.29, 0.03], [-0.33, 1.2, 0]]);
+const doorR = fillet([[-0.33, 1.2, 0], [-0.33, 0.29, 0.03], [-0.8, 0.29, 0.05], [-0.905, 0.56, 0.2], [-1.12, 0.8, 0.1], [-1.13, 1.2, 0]]);
+gapLine((x, y, z) => doorF(z, y), flank(1.0));
+gapLine((x, y, z) => doorR(z, y), flank(1.06));
+const bonnet = fillet([[-1, 0.8, 0], [0.735, 0.8, 0], [0.715, 1.3, 0.4], [0.6, 1.72, 0.12], [0.3, 1.815, 0.5], [-0.3, 1.815, 0.5], [-1, 1.7, 0]]);
+gapLine((x, y, z) => bonnet(x, z), (x, y, z) => Math.max(0.97 - z, 0.72 - y));
+const hatch = fillet([[-1, 0.6, 0], [0.6, 0.6, 0.06], [0.66, 0.85, 0.2], [0.6, 1.1, 0.3], [0.56, 1.345, 0.05], [-1, 1.36, 0]]);
+gapLine((x, y) => hatch(x, y), (x, y, z) => z + 1.5);
+gapLine((x, y, z) => z - 1.585, (x, y, z) => Math.max(0.6 - x, y - 0.75, 0.4 - y)); // bumper to wing
+gapLine((x, y, z) => z + 1.56, (x, y, z) => Math.max(0.6 - x, y - 0.83, 0.4 - y));
+const flap = fillet([[-1.215, 0.83, 0.03], [-1.215, 0.925, 0.03], [-1.315, 0.925, 0.03], [-1.315, 0.83, 0.03]]);
+gapLine((x, y, z) => flap(z, y), (x) => 0.5 - x); // fuel flap
 console.log("carved", P.length, F.length);
 
+// The inside of the shell, seen through the glass: the same skin 20 mm further in, facing inwards.
+{
+  const g = part("Cabin"), at = new Map();
+  const v = (i) => { if (!at.has(i)) { const n = norm(grad(...P[i]).slice(0, 3)); at.set(i, put(g, P[i].map((c, k) => c - n[k] * 0.02), n.map((c) => -c))); } return at.get(i); };
+  for (const f of F) if (f[3] !== "Glass" && f[3] !== "Cover" && f.slice(0, 3).every((i) => P[i][2] < 1.05 && P[i][1] > 0.21)) tri(g, v(f[0]), v(f[1]), v(f[2]));
+}
 // ---- simplify each material on its own with locked borders, then mirror
 const doc = new Document();
 const buf = doc.createBuffer();
 const scene = doc.createScene("hatch");
 const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-const MAT = { Paint: ["#b7c0c6", 0.2, 0.35], Glass: ["#0a0f13", 0, 0.05], Trim: ["#101417", 0, 0.5], Dark: ["#08090a", 0, 0.95], Gap: ["#050607", 0, 0.9], Lens: ["#77838c", 0.9, 0.2], Bulb: ["#fff6e2", 0, 0.2], Amber: ["#d8780f", 0.1, 0.2], Chrome: ["#dfe5e9", 1, 0.14], Tail: ["#a8120c", 0, 0.16], Tire: ["#0f1113", 0, 0.85], Rim: ["#c9d0d5", 0.85, 0.28], RimDark: ["#23282c", 0.4, 0.5] };
+const MAT = { Paint: ["#b7c0c6", 0.2, 0.35], Glass: ["#0a0f13", 0, 0.05], Cover: ["#ffffff", 0, 0.05], Cabin: ["#15181d", 0, 0.9], Seat: ["#3a4049", 0, 0.85], Trim: ["#0d1013", 0, 0.42], Dark: ["#08090a", 0, 0.95], Gap: ["#07080a", 0, 0.9], Lens: ["#8a939c", 0.95, 0.24], Bulb: ["#fff9ee", 0, 0.2], Chrome: ["#dfe5e9", 1, 0.12], Tail: ["#6e0705", 0, 0.12], Tire: ["#111315", 0, 0.85], Rim: ["#c9d0d5", 0.9, 0.24], RimDark: ["#1d2125", 0.5, 0.42] };
 const mats = {};
 const mat = (n) => (mats[n] ??= doc.createMaterial(n).setBaseColorFactor([...lin(MAT[n][0]), 1]).setMetallicFactor(MAT[n][1]).setRoughnessFactor(MAT[n][2]));
 const prim = (name, pos, nor, idx) => doc.createPrimitive().setMaterial(mat(name))
@@ -219,26 +259,29 @@ await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const bodyMesh = doc.createMesh("Body");
 scene.addChild(doc.createNode("Body").setMesh(bodyMesh));
 let total = 0;
-for (const name of new Set(F.map((f) => f[3]))) {
-  const map = new Map(), pos = [], nor = [], idx = [];
-  for (const f of F) if (f[3] === name) {
-    const A = P[f[0]], B = P[f[1]], C = P[f[2]];
-    const u = B.map((v, i) => v - A[i]), w = C.map((v, i) => v - A[i]);
-    if (hyp(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) < 1e-9) continue;
-    for (let i = 0; i < 3; i++) { const v = f[i]; if (!map.has(v)) { map.set(v, map.size); pos.push(...P[v]); nor.push(...grad(...P[v]).slice(0, 3)); } idx.push(map.get(v)); }
-  }
-  if (!idx.length) continue;
-  const [si] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(idx), new Float32Array(pos), 3, new Float32Array(nor), 3, [0.35, 0.35, 0.35], null, Math.floor(idx.length / 3 * 0.12) * 3, 0.0007, ["LockBorder"]);
-  const pn = [...pos], nn = [...nor], off = pos.length / 3, all = [...si];
+const LOOSE = { Cabin: [0.03, 0.006], Dark: [0.05, 0.004] }; // [share of triangles, error]
+const groups = new Map();
+for (const f of F) {
+  const [a, b, c, name] = f;
+  if (hyp(...triN(P[a], P[b], P[c])) < 1e-9) continue;
+  if (!groups.has(name)) groups.set(name, { pos: [], nor: [], idx: [], map: new Map() });
+  const g = groups.get(name);
+  for (const v of [a, b, c]) { if (!g.map.has(v)) g.map.set(v, put(g, P[v], norm(grad(...P[v]).slice(0, 3)))); g.idx.push(g.map.get(v)); }
+}
+const mirror = (name, { pos, nor, idx }, share, err) => {
+  if (!idx.length) return;
+  const [si] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(idx), new Float32Array(pos), 3, new Float32Array(nor), 3, [0.6, 0.6, 0.6], null, Math.floor((idx.length / 3) * share) * 3, err, share < 0.05 ? [] : ["LockBorder"]);
+  const off = pos.length / 3, all = [...si], pn = [...pos], nn = [...nor];
   for (let i = 0; i < off; i++) { pn.push(-pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nn.push(-nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); }
   for (let i = 0; i < si.length; i += 3) all.push(si[i] + off, si[i + 2] + off, si[i + 1] + off);
-  // compact
   const m2 = new Map(), p2 = [], n2 = [], i2 = [];
   for (const v of all) { if (!m2.has(v)) { m2.set(v, m2.size); p2.push(pn[v * 3], pn[v * 3 + 1], pn[v * 3 + 2]); n2.push(nn[v * 3], nn[v * 3 + 1], nn[v * 3 + 2]); } i2.push(m2.get(v)); }
   console.log(name, idx.length / 3, "->", si.length / 3);
   total += i2.length / 3;
   bodyMesh.addPrimitive(prim(name, p2, n2, i2));
-}
+};
+for (const [name, g] of groups) mirror(name, g, LOOSE[name]?.[0] ?? 0.1, LOOSE[name]?.[1] ?? 0.0004);
+for (const [name, g] of parts) mirror(name, g, LOOSE[name]?.[0] ?? 0.3, LOOSE[name]?.[1] ?? 0.0003);
 
 // ---- parts made from primitives
 function add(mesh, name, geo, m4) {
@@ -249,67 +292,82 @@ function add(mesh, name, geo, m4) {
   mesh.addPrimitive(prim(name, [...g.attributes.position.array], [...g.attributes.normal.array], idx));
 }
 const M = (p, r = [0, 0, 0], s = [1, 1, 1]) => new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s));
-const superball = (n = 3) => { const g = new T.SphereGeometry(1, 28, 18), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const v = [a.getX(i), a.getY(i), a.getZ(i)], l = (Math.abs(v[0]) ** n + Math.abs(v[1]) ** n + Math.abs(v[2]) ** n) ** (1 / n); a.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); } g.computeVertexNormals(); return g; };
+const superball = (n = 3) => { const g = new T.SphereGeometry(1, 20, 14), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const v = [a.getX(i), a.getY(i), a.getZ(i)], l = (Math.abs(v[0]) ** n + Math.abs(v[1]) ** n + Math.abs(v[2]) ** n) ** (1 / n); a.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); } g.computeVertexNormals(); return g; };
 const extras = doc.createMesh("Extras");
 scene.addChild(doc.createNode("Extras").setMesh(extras));
+const wellBack = () => { const g = new T.CircleGeometry(ARCH, 40), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, Math.max(a.getY(i), 0.21 - WR)); return g; }; // nothing hangs below the floor
 for (const s of [1, -1]) {
-  add(extras, "Paint", superball(3), M([s * 0.895, 1.045, 0.63], [0, s * 0.16, 0], [0.098, 0.066, 0.05]));
-  add(extras, "Trim", superball(3.4), M([s * 0.898, 1.045, 0.603], [0, s * 0.16, 0], [0.086, 0.055, 0.032]));
-  add(extras, "Trim", superball(2.6), M([s * 0.8, 1.005, 0.65], [0, 0, s * 0.3], [0.06, 0.018, 0.03]));
-  for (const [z, y] of [[-0.22, 0.8], [-0.93, 0.815]]) add(extras, "Paint", superball(2.6), M([s * (width(z, y) + 0.012), y, z], [0, 0, 0], [0.016, 0.015, 0.085]));
+  for (const z of [AXF, AXR]) add(extras, "Dark", wellBack(), M([s * 0.43, WR, z], [0, s * Math.PI / 2, 0])); // back of the wheel well
+  add(extras, "Paint", superball(2.7), M([s * 0.925, 1.035, 0.665], [0, s * 0.2, s * -0.06], [0.1, 0.066, 0.055]));
+  add(extras, "Trim", superball(3.4), M([s * 0.925, 1.035, 0.634], [0, s * 0.2, s * -0.06], [0.086, 0.054, 0.032]));
+  add(extras, "Trim", superball(2.6), M([s * 0.82, 0.995, 0.68], [0, 0, s * 0.35], [0.07, 0.016, 0.028]));
+  for (const [z, y] of [[-0.2, 0.822], [-0.95, 0.84]]) {
+    add(extras, "Gap", superball(2.4), M([s * (width(z, y) - 0.004), y - 0.004, z + 0.015], [0, 0, 0], [0.008, 0.02, 0.06])); // the hollow for the hand
+    add(extras, "Paint", superball(2.8), M([s * (width(z, y) + 0.016), y, z], [0, 0, 0], [0.012, 0.012, 0.092]));
+  }
+  // cabin
+  const seat = (x, z, w) => {
+    add(extras, "Seat", superball(4), M([x, 0.56, z + 0.22], [-0.12, 0, 0], [w, 0.09, 0.26]));
+    add(extras, "Seat", superball(4), M([x, 0.84, z - 0.08], [-0.25, 0, 0], [w, 0.32, 0.075]));
+  };
+  seat(s * 0.36, -0.22, 0.235);
+  seat(s * 0.34, -1.02, 0.33);
+  for (const z of [-0.4, -1.2]) add(extras, "Seat", superball(3.4), M([s * 0.36, 1.19, z], [-0.2, 0, 0], [0.125, 0.075, 0.045]));
 }
-// nose: slats, chrome bars, projector lamps, fogs, all hung from the unpressed skin
-const skin = (x0, y) => { const x = Math.abs(x0); let a = 1.3, b = 2.1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (body(x, y, m, side, false) < 0) a = m; else b = m; } return a; };
-const bar = (name, pts, r, back, seg = 26) => add(extras, name, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, skin(x, y) - back))), seg, r, 6));
-const across = (w, y, n = 9) => Array.from({ length: n }, (_, i) => [-w + (2 * w * i) / (n - 1), y]);
-for (const [y, w] of [[0.642, 0.365], [0.6585, 0.372], [0.675, 0.379], [0.6915, 0.384]]) bar("RimDark", across(w, y), 0.0042, 0.012);
-bar("Chrome", across(0.352, 0.7185), 0.0075, 0.002);
-for (const [y, w] of [[0.285, 0.475], [0.3125, 0.46], [0.34, 0.445], [0.3675, 0.43]]) bar("RimDark", across(w, y), 0.005, 0.014);
-bar("Trim", across(0.66, 0.232, 13), 0.013, 0.0, 34); // lower lip
-const lampAt = (x, y, r, back, turn) => {
-  const p = [x, y, skin(Math.abs(x), y) - back], rot = [0, Math.sign(x) * turn, 0];
-  add(extras, "Chrome", new T.TorusGeometry(r, r * 0.13, 8, 30), M(p, rot));
-  add(extras, "Bulb", new T.SphereGeometry(r * 0.9, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.45), M(p, rot));
+add(extras, "Cabin", superball(5), M([0, 0.86, 0.7], [0, 0, 0], [0.68, 0.13, 0.2]));
+add(extras, "Seat", new T.TorusGeometry(0.175, 0.014, 8, 32), M([0.36, 0.93, 0.42], [-0.45, 0, 0]));
+add(extras, "Cabin", superball(4), M([0, 1.235, 0.33], [0, 0, 0], [0.11, 0.032, 0.018])); // inner mirror
+// nose: hung from the skin, found along a ray from inside the car
+const reach = (at, a = 0.3, b = 1.6) => { for (let i = 0; i < 32; i++) { const m = (a + b) / 2; if (body(...at(m)) < 0) a = m; else b = m; } return at(a); };
+const skin = (x, y) => reach((m) => [Math.abs(x), y, m], 1.2, 2.2)[2];
+const onF = (t, y, back) => reach((m) => [m * Math.sin(t), y, 0.9 + m * Math.cos(t)]).map((v, i) => v - [Math.sin(t), 0, Math.cos(t)][i] * back);
+const tube = (name, pts, r, seg) => add(extras, name, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, 8));
+const across = (w, y, back, n = 11) => Array.from({ length: n }, (_, i) => { const x = -w + (2 * w * i) / (n - 1); return [x, y, skin(x, y) - back]; });
+for (const y of [0.65, 0.667, 0.684]) tube("RimDark", across(0.375, y, 0.02), 0.0042, 28);
+tube("Chrome", across(0.392, 0.7, 0.003), 0.0042, 34);
+for (const [y, w] of [[0.295, 0.5], [0.32, 0.49], [0.345, 0.475], [0.37, 0.465]]) tube("RimDark", across(w, y, 0.022), 0.005, 28);
+const lampAt = (t, s, y, r, back) => {
+  const p = onF(t, y, back), m = (q) => M([s * p[0], p[1], p[2]], [0, s * t * 0.55, 0], q);
+  add(extras, "RimDark", new T.CylinderGeometry(r * 1.32, r * 1.1, 0.03, 36, 1, true).rotateX(Math.PI / 2), m());
+  add(extras, "Chrome", new T.TorusGeometry(r * 1.18, r * 0.12, 10, 40), m());
+  add(extras, "Bulb", new T.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.5), m());
 };
 for (const s of [1, -1]) {
-  lampAt(s * 0.632, 0.718, 0.04, 0.02, 0.2);
-  lampAt(s * 0.53, 0.692, 0.025, 0.016, 0.12);
-  lampAt(s * 0.655, 0.345, 0.034, 0.018, 0.15);
-  bar("Bulb", [[0.5, 0.661], [0.56, 0.663], [0.64, 0.668], [0.71, 0.679], [0.755, 0.695]].map(([x, y]) => [s * x, y]), 0.0035, 0.008, 18); // running light
+  lampAt(0.57, s, 0.703, 0.024, 0.026);
+  lampAt(0.68, s, 0.722, 0.026, 0.026);
+  tube("Bulb", [[0.8, 0.703], [0.88, 0.73], [0.95, 0.758], [0.99, 0.795]].map(([t, y]) => { const p = onF(t, y, 0.014); return [s * p[0], p[1], p[2]]; }), 0.0042, 20); // running light
+  lampAt(0.715, s, 0.385, 0.025, 0.018);
 }
 // exhaust, wipers
-add(extras, "RimDark", new T.CylinderGeometry(0.022, 0.022, 0.12, 14), M([0.45, 0.225, -1.9], [Math.PI / 2, 0, 0]));
-for (const x of [0.05, -0.5]) add(extras, "Trim", new T.BoxGeometry(0.5, 0.008, 0.012), M([x + 0.22, 1.035, 0.905 - 0.02], [0.6, 0, 0.07]));
+add(extras, "Chrome", new T.CylinderGeometry(0.024, 0.024, 0.1, 20, 1, true), M([0.42, 0.235, -1.83], [Math.PI / 2, 0, 0]));
+for (const x of [0.02, -0.56]) tube("Trim", Array.from({ length: 7 }, (_, i) => { const q = x + (0.52 * i) / 6, y = 1.022 + 0.03 * (i / 6); return [q, y, reach((m) => [q, y, m], 0.2, 1.3)[2] + 0.008]; }), 0.0055, 12);
 
-// ---- wheels: 14 inch, five twin spokes
-const tyre = [[0.188, 0.07], [0.2, 0.086], [0.235, 0.095], [0.272, 0.094], [0.2735, 0.0965], [0.277, 0.0935], [0.292, 0.085], [0.3005, 0.067], [0.3015, 0.05], [0.294, 0.048], [0.294, 0.041], [0.302, 0.039], [0.302, 0.006], [0.294, 0.004], [0.294, -0.004], [0.302, -0.006], [0.302, -0.039], [0.294, -0.041], [0.294, -0.048], [0.3015, -0.05], [0.292, -0.083], [0.26, -0.094], [0.2, -0.086], [0.188, -0.07]];
-const barrel = [[0.192, 0.076], [0.189, 0.083], [0.183, 0.082], [0.176, 0.07], [0.172, 0.03], [0.168, -0.07]];
-const lathe = (pts, n) => { const g = new T.LatheGeometry(pts.map(([r, x]) => new T.Vector2(r, x)), n); return g; };
-const toX = (s) => new T.Matrix4().makeRotationZ(-Math.PI / 2 * s);
+// ---- wheels: 15 inch, five twin spokes
+const tyre = new T.SplineCurve([[0.196, 0.076], [0.204, 0.088], [0.23, 0.0965], [0.262, 0.0975], [0.29, 0.092], [0.309, 0.079], [0.318, 0.062], [0.3215, 0.045]].map((p) => new T.Vector2(...p))).getPoints(16).map((p) => [p.x, p.y]);
+const tyreFull = [...tyre, [0.314, 0.0445], [0.314, 0.0385], [0.322, 0.038], [0.322, 0.0035], [0.314, 0.003], [0.314, -0.003], [0.322, -0.0035], [0.322, -0.038], [0.314, -0.0385], [0.314, -0.0445], ...tyre.slice().reverse().map(([r, x]) => [r, -x])];
+const barrel = [[0.202, 0.078], [0.2015, 0.085], [0.197, 0.0875], [0.191, 0.085], [0.186, 0.074], [0.182, 0.03], [0.178, -0.07]];
+const lathe = (pts, n) => new T.LatheGeometry(pts.map(([r, x]) => new T.Vector2(r, x)), n);
+const toX = (s) => new T.Matrix4().makeRotationZ((-Math.PI / 2) * s);
 for (const [name, sx, z] of [["FL", 1, AXF], ["FR", -1, AXF], ["RL", 1, AXR], ["RR", -1, AXR]]) {
   const mesh = doc.createMesh("Wheel_" + name);
-  scene.addChild(doc.createNode("Wheel_" + name).setMesh(mesh).setTranslation([sx * 0.722, WR, z]));
-  const put = (n, g) => { // lathe axis is y; turn it to +-x, outside face outward
-    add(mesh, n, g, toX(sx));
-  };
-  const flip = (g) => { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.computeVertexNormals(); return g; };
-  const tread = lathe(tyre, 84); // shoulder blocks: every other step of the outer ring sits lower
-  { const a = tread.attributes.position; for (let i = 0; i < a.count; i++) { const r = hyp(a.getX(i), a.getZ(i)), y = a.getY(i); if (y > 0.06 && r > 0.285 && Math.floor(i / tyre.length) % 2) { const k = (r - 0.0065) / r; a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); } } }
-  put("Tire", flip(tread));
-  put("Chrome", new T.RingGeometry(0.06, 0.128, 40).rotateX(-Math.PI / 2).translate(0, 0.026, 0)); // brake disc
-  put("RimDark", new T.BoxGeometry(0.05, 0.03, 0.095).translate(0.112, 0.036, 0)); // caliper
-  for (let k = 0; k < 5; k++) put("RimDark", new T.CylinderGeometry(0.0055, 0.0055, 0.012, 8).translate(0.036, 0.064, 0).rotateY(((k + 0.5) / 5) * Math.PI * 2));
-  put("Rim", flip(lathe(barrel, 56)));
-  put("RimDark", new T.CircleGeometry(0.175, 40).rotateX(-Math.PI / 2).translate(0, 0.02, 0));
-  put("Rim", flip(lathe([[0.0, 0.066], [0.03, 0.066], [0.046, 0.06], [0.05, 0.045], [0.05, 0.02]].reverse(), 30)).clone());
+  scene.addChild(doc.createNode("Wheel_" + name).setMesh(mesh).setTranslation([sx * 0.752, WR, z]));
+  const fit = (n, g) => add(mesh, n, g, toX(sx)); // the lathe axis is y; the outside face goes outwards
+  const flip = (g) => { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.computeVertexNormals(); const n = g.attributes.normal, p = g.attributes.position, c = p.count; for (let i = 0; i < c; i++) for (let j = c - 80; j < c; j++) if (i < 80 && hyp(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j)) < 1e-6) { const s = [n.getX(i) + n.getX(j), n.getY(i) + n.getY(j), n.getZ(i) + n.getZ(j)], l = hyp(...s) || 1; n.setXYZ(i, ...s.map((v) => v / l)); n.setXYZ(j, ...s.map((v) => v / l)); } return g; };
+  fit("Tire", flip(lathe(tyreFull, 96)));
+  fit("Chrome", new T.RingGeometry(0.06, 0.135, 44).rotateX(-Math.PI / 2).translate(0, 0.022, 0)); // brake disc
+  fit("RimDark", new T.BoxGeometry(0.05, 0.03, 0.095).translate(0.118, 0.03, 0)); // caliper
+  fit("Rim", flip(lathe(barrel, 72)));
+  fit("Dark", new T.CircleGeometry(0.185, 44).rotateX(-Math.PI / 2).translate(0, 0.012, 0));
+  fit("Rim", flip(lathe([[0.0005, 0.064], [0.026, 0.064], [0.03, 0.0615], [0.056, 0.055], [0.062, 0.046], [0.062, 0.02]].reverse(), 40)));
+  for (let k = 0; k < 5; k++) fit("RimDark", new T.CylinderGeometry(0.0062, 0.0062, 0.006, 12).translate(0.043, 0.0595, 0).rotateY(((k + 0.5) / 5) * Math.PI * 2));
   for (let k = 0; k < 5; k++) for (const o of [-1, 1]) {
-    const sh = new T.Shape(); const w0 = 0.0135, w1 = 0.0115, c0 = 0.018 * o, c1 = 0.04 * o;
-    sh.moveTo(0.035, c0 - w0); sh.lineTo(0.182, c1 - w1); sh.lineTo(0.182, c1 + w1); sh.lineTo(0.035, c0 + w0); sh.closePath();
-    const g = new T.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
-    g.rotateX(-Math.PI / 2).translate(0, 0.04, 0);
-    const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const r = hyp(a.getX(i), a.getZ(i)); a.setY(i, a.getY(i) - 0.004 + 0.14 * (r / 0.18) ** 2 * 0.06); }
+    const sh = new T.Shape(), w0 = 0.0125, w1 = 0.0095, c0 = 0.022 * o, c1 = 0.047 * o;
+    sh.moveTo(0.045, c0 - w0); sh.quadraticCurveTo(0.11, (c0 + c1) / 2 - w1 * 0.8, 0.192, c1 - w1); sh.lineTo(0.192, c1 + w1); sh.quadraticCurveTo(0.11, (c0 + c1) / 2 + w1 * 0.8, 0.045, c0 + w0); sh.closePath();
+    const g = new T.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 6 });
+    g.rotateX(-Math.PI / 2).translate(0, 0.03, 0);
+    const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const r = hyp(a.getX(i), a.getZ(i)); a.setY(i, a.getY(i) + 0.022 * (r / 0.19) ** 2); }
     g.computeVertexNormals(); g.rotateY((k / 5) * Math.PI * 2);
-    put("Rim", g);
+    fit("Rim", g);
   }
 }
 console.log("triangles", total);

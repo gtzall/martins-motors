@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BackSide,
   BoxGeometry,
   CanvasTexture,
@@ -26,7 +27,7 @@ import { MM_PATH } from "./mark";
 import { METALLIC } from "./paint";
 
 const MODEL = "/models/hatch.glb";
-const WHEEL_RADIUS = 0.302;
+const WHEEL_RADIUS = 0.322;
 const BULB = 0.5;
 const BLINK = 0.75; // seconds for both pulses
 
@@ -77,7 +78,10 @@ function studio(renderer: WebGLRenderer) {
     world.add(m);
   };
   add("#dfe3ea", 0.2, [0, 9, 0], [40, 20, 40], BackSide);
-  add("#b9bec8", 0.16, [0, -0.6, 0], [40, 0.2, 40]);
+  // The floor under the car is dark and gets lighter away from it: the doors mirror that as a slow fade.
+  add("#b9bec8", 0.5, [0, -0.6, 0], [40, 0.2, 40]);
+  add("#8f959f", 0.2, [0, -0.45, 0], [13, 0.1, 15]);
+  add("#5b616b", 0.12, [0, -0.35, 0], [6, 0.1, 9]);
   for (const x of [-2.6, 2.6]) add("#ffffff", 34, [x, 7.2, 0.5], [1.1, 0.1, 13]);
   add("#ffffff", 4, [0, 7.6, 0], [4.2, 0.1, 13]);
   add("#ffffff", 9, [0, 4.6, 17.8], [30, 2.6, 0.2]);
@@ -153,6 +157,7 @@ export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: str
   const plate = new MeshStandardMaterial({ map: plateTexture(), roughness: 0.5 });
   const wheels: Object3D[] = [];
   const bulbs: MeshStandardMaterial[] = [];
+  const panes: Mesh[] = [];
   body.traverse((o) => {
     if (o.name.startsWith("Wheel_")) wheels.push(o);
     const mesh = o as Mesh;
@@ -164,26 +169,31 @@ export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: str
       mat.metalness = 0;
     }
     else if (mat.name === "Rim") mat.side = DoubleSide;
-    else if (mat.name === "Glass") {
-      // Tinted glass: nearly black, with the softboxes on it.
-      mat.color.set("#2a2f37");
-      mat.metalness = 0.75;
-      mat.roughness = 0.06;
-    }
+    else if (mat.name === "Glass" || mat.name === "Cover") panes.push(mesh);
     else if (mat.name === "Bulb") {
       mat.emissive = new Color("#ffffff");
       mat.emissiveIntensity = BULB;
       bulbs.push(mat);
     } else if (mat.name === "Tail") {
       mat.emissive = new Color("#ff2410");
-      mat.emissiveIntensity = 0.45;
+      mat.emissiveIntensity = 0.12;
     }
   });
+  // Glass is drawn twice: a tint that lets the cabin through, and the room mirrored on top of it.
+  const mirror = new MeshPhysicalMaterial({ color: "#000000", roughness: 0.02, ior: 1.75, transparent: true, blending: AdditiveBlending, depthWrite: false });
+  for (const pane of panes) {
+    const shine = new Mesh(pane.geometry, mirror);
+    shine.renderOrder = 2;
+    pane.add(shine);
+    const tint = (pane.material as MeshStandardMaterial).name === "Glass" ? 0.42 : 0.04;
+    pane.material = new MeshBasicMaterial({ color: "#0b1016", opacity: tint, transparent: true, depthWrite: false });
+    pane.renderOrder = 1;
+  }
   const front = new Mesh(new PlaneGeometry(0.4, 0.13), plate);
-  front.position.set(0, 0.515, 1.962);
+  front.position.set(0, 0.52, 1.99);
   const rear = new Mesh(new PlaneGeometry(0.4, 0.13), plate);
-  rear.position.set(0, 0.765, -1.9);
-  rear.rotation.set(0.2, Math.PI, 0);
+  rear.position.set(0, 0.705, -1.868);
+  rear.rotation.set(0.23, Math.PI, 0);
   body.add(front, rear);
 
   const shadow = new Mesh(new PlaneGeometry(4.3, 6.1), new MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));

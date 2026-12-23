@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Poster } from "../components/Poster";
 import { Showroom } from "../components/Showroom";
 import { LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
@@ -28,6 +29,7 @@ export default function Home() {
           <LoadError message={error} retry={retry} />
         </div>
       )}
+      {stock && <Poster vehicles={stock} />}
       <section className="services wrap" aria-label="O que mais a loja faz">
         {SERVICES.map((s) => (
           <Link key={s.word} to={s.to} className="service">

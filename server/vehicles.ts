@@ -31,6 +31,7 @@ export const vehicleFields = z.object({
   opcionais: z.array(text(60).min(1)).max(40),
   imagens: z.array(z.string().regex(IMAGE_REF)).max(30),
   recorte: z.union([z.literal(""), z.string().regex(IMAGE_REF)]),
+  cartaz: z.union([z.literal(""), z.string().refine((s) => /^[^#]+#[a-z0-9]{1,13}$/.test(s) && IMAGE_REF.test(s.split("#")[0]))]),
 });
 
 export const vehiclePatch = vehicleFields.partial().strict();
@@ -45,6 +46,15 @@ const CUTOUTS: Record<string, string> = {
 };
 /** The photos of these two cut the front of the car off, so their cutouts were withdrawn. Stock saved before that still names them. */
 const WITHDRAWN = new Set(["/images/recorte-spin-2017.webp", "/images/recorte-uno-2014.webp"]);
+/** Share images of the first stock (tools/build-posters.mjs), by listing: the key of the facts each one shows. */
+const POSTERS: Record<string, string> = {
+  "1": "1cmfarn",
+  "2": "1iji04o",
+  "3": "l4o84u",
+  "4": "1pl18zq",
+  "5": "1509g97",
+};
+const posterFor = (id: string) => (POSTERS[id] ? `/images/cartaz-${id}.jpg#${POSTERS[id]}` : "");
 type Seeded = Partial<Pick<Vehicle, "troca" | "trocaPor" | "financia">>;
 const termsOf = (m: object): Pick<Vehicle, "troca" | "trocaPor" | "financia"> => {
   const { troca = "consultar", trocaPor = "", financia = "consultar" } = m as Seeded;
@@ -55,6 +65,7 @@ const complete = (v: Vehicle): Vehicle => ({
   ...termsOf(mockVehicles.find((m) => m.id === v.id && m.descricao === v.descricao) ?? {}),
   ...v,
   recorte: WITHDRAWN.has(v.recorte) ? "" : (v.recorte ?? CUTOUTS[v.imagens[0]] ?? ""),
+  cartaz: v.cartaz || posterFor(v.id),
 });
 
 /** First run: the real stock in src/mock/vehicleData.js becomes the store's initial content. */
@@ -78,6 +89,7 @@ export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
     opcionais: m.opcionais ?? [],
     imagens: m.imagens ?? [],
     recorte: CUTOUTS[m.imagens?.[0]] ?? "",
+    cartaz: posterFor(m.id),
     createdAt: now,
     updatedAt: now,
   }));
@@ -135,6 +147,7 @@ export async function createVehicle(): Promise<Vehicle> {
     opcionais: [],
     imagens: [],
     recorte: "",
+    cartaz: "",
     createdAt: now,
     updatedAt: now,
   };

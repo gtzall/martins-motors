@@ -33,6 +33,9 @@ export function paintHex(cor: string): string {
   return PAINTS.find(([key]) => name.includes(key))?.[1] ?? UNKNOWN;
 }
 
+/** White and other very light paints need a darker room behind them. */
+export const isPale = (cor: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(paintHex(cor).slice(i, i + 2), 16), 0) > 600;
+
 /** Paints with metal flakes, by hex. */
 export const METALLIC = new Set(["Prata", "Cinza", "Grafite"].map(paintHex));
 

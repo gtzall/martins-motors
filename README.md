@@ -38,7 +38,9 @@ Estúdio claro: chão cinza, tinta preta, folhas brancas, uma família de letra.
 
 ### Carro recortado
 
-Cada carro pode ter um recorte: a foto sem o fundo, em pé no chão do site. Três dos primeiros foram contornados à mão em `tools/build-cutouts.mjs`, que roda fora do site e não entra no `package.json`. Todos usam a mesma escala, a partir do comprimento real de cada carro (medidas e fontes no próprio arquivo). As fotos do Uno e da Spin cortam a frente do carro, então esses dois não têm recorte: a foto original aparece inteira. Para um carro novo, envie no painel um PNG ou WebP com fundo transparente: o painel acerta o tamanho, a linha do chão e a sombra. Sem recorte, a primeira foto aparece inteira, em pé no mesmo chão, seja qual for o formato dela. Nenhum botão fica em cima do carro: os controles têm uma faixa própria acima dele. As fotos originais continuam na galeria.
+Cada carro pode ter um recorte: a foto sem o fundo, em pé no chão do site. Três dos primeiros foram contornados à mão em `tools/build-cutouts.mjs`, que roda fora do site e não entra no `package.json`. Todos usam a mesma escala, a partir do comprimento real de cada carro (medidas e fontes no próprio arquivo). As fotos do Uno e da Spin cortam a frente do carro, então esses dois não têm recorte: a foto original aparece inteira. Para um carro novo, envie no painel um PNG ou WebP com fundo transparente: o painel acerta o tamanho, a linha do chão e a sombra. O cartaz de cada carro (a imagem que aparece ao compartilhar o link) é desenhado pelo próprio painel, com o nome do modelo na cor do carro, e refeito sozinho quando nome, ano, cor ou foto mudam. Os dos cinco primeiros saem de `tools/build-posters.mjs`. Foto editada não entra no cartaz.
+
+Sem recorte, a primeira foto aparece inteira, em pé no mesmo chão, seja qual for o formato dela. Nenhum botão fica em cima do carro: os controles têm uma faixa própria acima dele. As fotos originais continuam na galeria.
 
 Depois de mexer no carro 3D ou na luz: `BROWSER=... node tools/shoot-poster.mjs http://localhost:5182` refaz a imagem de abertura e a de compartilhamento.
 

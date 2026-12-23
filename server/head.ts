@@ -1,7 +1,7 @@
 import { fullTitle, type PageMeta } from "../src/lib/pages.js";
 import { BUSINESS, SITE_URL } from "../src/lib/site.js";
 import { claimsKm, financeTerms, tradeTerms } from "../src/lib/terms.js";
-import { carName, isIllustrative, vehiclePath, type Vehicle } from "../src/lib/vehicle.js";
+import { carName, isIllustrative, posterOf, vehiclePath, type Vehicle } from "../src/lib/vehicle.js";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
@@ -39,8 +39,8 @@ export function withHead(shell: string, meta: PageMeta, data?: unknown): string 
 
 const AVAILABILITY = { disponivel: "InStock", reservado: "Reserved", vendido: "SoldOut", rascunho: "OutOfStock" } as const;
 
-/** First photo that shows the real car; the two edited ones stay off shared cards. */
-export const carImage = (v: Vehicle) => v.imagens.find((src) => !isIllustrative(src));
+/** The poster while it matches the listing, else the first photo that shows the real car; the two edited ones stay off shared cards. */
+export const carImage = (v: Vehicle) => posterOf(v) ?? v.imagens.find((src) => !isIllustrative(src));
 
 /** schema.org Car with what the listing says and nothing else: a missing value is left out. */
 export function carData(v: Vehicle) {

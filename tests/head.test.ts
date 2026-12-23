@@ -38,7 +38,9 @@ describe("page heads", () => {
     for (const key of ["mileageFromOdometer", "color", "vehicleConfiguration", "image"]) expect(sparse).not.toHaveProperty(key);
     expect(sparse.offers).not.toHaveProperty("price");
     expect(sparse.additionalProperty).toEqual([{ "@type": "PropertyValue", name: "Financiamento", value: "Não é financiado" }]);
-    expect(carImage(uno)).toBeUndefined(); // the edited photo is never the share image
+    expect(carImage({ ...uno, cartaz: "" })).toBeUndefined(); // the edited photo is never the share image
+    expect(carImage(uno)).toBe("/images/cartaz-2.jpg");
+    expect(carImage({ ...uno, ano: 2015 })).toBeUndefined(); // a poster made for other facts is not shown
   });
 });
 
@@ -56,7 +58,7 @@ describe("/veiculo", () => {
     expect(ok.status).toBe(200);
     const html = await ok.text();
     expect(html).toContain("<title>Toyota Corolla 2009, ");
-    expect(html).toContain('property="og:image" content="https://mm-ten-blond.vercel.app/images/corolla-2009-1.jpg"');
+    expect(html).toContain('property="og:image" content="https://mm-ten-blond.vercel.app/images/cartaz-1.jpg"');
     expect(data(html).name).toBe("Toyota Corolla 2009 XEi 1.8");
     expect(html).toMatch(/<div id="root"><article.*recorte-corolla-2009-480\.webp 480w.*<\/article><\/div>/); // the car shows before the script
     const gone = await open("777-nada");

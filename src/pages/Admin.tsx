@@ -9,9 +9,10 @@ import { CarCard } from "../components/VehicleCard";
 import { api, ApiError } from "../lib/api";
 import { opaqueBox } from "../lib/cutout";
 import { PAINT_NAMES } from "../lib/paint";
+import { drawPoster } from "../lib/poster";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
-import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, posterKey, posterOf, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const TERM_LABEL = { consultar: "Não informar", sim: "Sim", nao: "Não", so: "Só um tipo de carro" };
 const GATE_CAR = PAGES["/admin"].picture;
@@ -466,6 +467,25 @@ function Editor({
   const cutInput = useRef<HTMLInputElement>(null);
   const imgs = useRef(v.imagens);
   imgs.current = v.imagens;
+
+  // The share image follows the listing: a moment after its name, year, colour or picture changes, a new one is drawn and saved.
+  const key = posterKey(v);
+  const ready = v.status !== "rascunho" && !posterOf(v);
+  const latest = useRef({ v, patch });
+  latest.current = { v, patch };
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        const blob = await drawPoster(latest.current.v);
+        const { ref } = await api<{ ref: string }>("/api/upload", { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
+        if (posterKey(latest.current.v) === key) latest.current.patch({ cartaz: `${ref}#${key}` }, 0);
+      } catch {
+        // Without a poster the link shows the first photo, as before.
+      }
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [ready, key]);
 
   const text = (k: "marca" | "modelo" | "versao" | "cor" | "descricao") => ({
     value: v[k],

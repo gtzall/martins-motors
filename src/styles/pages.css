@@ -297,6 +297,102 @@
   }
 }
 
+/* One car as a wall poster. The letters are sized by their number, so any name runs out of the paper. */
+.poster-wrap {
+  position: relative;
+  padding-top: clamp(1rem, 4vw, 4rem);
+}
+.poster {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 2.05;
+  overflow: clip;
+  border-radius: var(--r-sheet);
+  background: linear-gradient(#fbfcfd, #dbe0e7);
+  box-shadow: var(--shadow);
+}
+.poster--dusk {
+  background: linear-gradient(#c3c9d2, #a9b0bc);
+}
+.poster__name {
+  position: absolute;
+  left: 50%;
+  top: 4cqw;
+  color: var(--paint);
+  font-size: min(calc(212cqw / var(--letters)), 40cqw);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.poster__car {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5cqw;
+  width: 57cqw;
+  aspect-ratio: 4 / 3;
+  translate: -50% 0;
+}
+.poster__car--aside {
+  left: 62%;
+}
+.poster__foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2.4cqw;
+}
+.poster__foot > div {
+  max-width: 21cqw;
+}
+.poster h2 {
+  font-size: clamp(1.4rem, 2vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.poster h2 span {
+  display: block;
+  font-weight: 600;
+}
+.poster p {
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  /* The poster stands on the empty floor at the end of the row. */
+  .poster-wrap {
+    margin-top: -11dvh;
+    padding-top: 0;
+  }
+  .poster {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+  }
+  .poster__name {
+    top: 7cqw;
+  }
+  .poster__car {
+    position: relative;
+    left: 0;
+    bottom: 0;
+    width: 88cqw;
+    margin: 13cqw auto 0;
+    translate: 0 0;
+  }
+  .poster__foot {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 4px 20px 20px;
+  }
+  .poster__foot > div {
+    max-width: none;
+  }
+}
 .services {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

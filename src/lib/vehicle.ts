@@ -38,12 +38,22 @@ export type Vehicle = {
   imagens: string[];
   /** The car without its background, standing on the studio floor. Empty: the page uses the first photo. */
   recorte: string;
+  /** Share image drawn by the panel, with the key of the facts it shows after a "#". Empty: none yet. */
+  cartaz: string;
   createdAt: string;
   updatedAt: string;
 };
 
 /** Photo references: static real photos in /images, or admin uploads served by /api/image. */
 export const IMAGE_REF = /^(\/images\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)|\/api\/image\?p=images\/[a-f0-9]{24}\.(?:jpg|png|webp))$/;
+
+/** Changes whenever something drawn on the share image changes, so an old image is never shown for new facts. */
+export function posterKey(v: Pick<Vehicle, "marca" | "modelo" | "ano" | "cor" | "recorte" | "imagens">) {
+  let h = 5381;
+  for (const c of [v.marca, v.modelo, v.ano, v.cor, v.recorte || v.imagens.find((src) => !isIllustrative(src))].join("|")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+}
+export const posterOf = (v: Vehicle) => (v.cartaz.endsWith(`#${posterKey(v)}`) ? v.cartaz.split("#")[0] : undefined);
 
 export function vehicleTitle(v: Pick<Vehicle, "marca" | "modelo">) {
   return `${v.marca} ${v.modelo}`.trim();

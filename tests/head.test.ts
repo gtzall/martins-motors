@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import car from "../api/car";
+import estoque from "../api/estoque";
+import favoritos from "../api/favoritos";
 import { carData, carImage, withHead } from "../server/head";
 import { seedFromMock } from "../server/vehicles";
 import { carMeta, PAGES } from "../src/lib/pages";
@@ -41,6 +43,25 @@ describe("page heads", () => {
     expect(carImage({ ...uno, cartaz: "" })).toBeUndefined(); // the edited photo is never the share image
     expect(carImage(uno)).toBe("/images/cartaz-2.jpg");
     expect(carImage({ ...uno, ano: 2015 })).toBeUndefined(); // a poster made for other facts is not shown
+  });
+});
+
+describe("lists drawn before the script", () => {
+  const get = async (page: { fetch: (r: Request) => Promise<Response> }, path: string) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(shell)));
+    return (await page.fetch(new Request(`http://localhost:5182/api/${path}`))).text();
+  };
+  it("shows the stock the address asks for, first picture early", async () => {
+    const all = await get(estoque, "estoque");
+    expect(all).toMatch(/<div id="root"><div.*recorte-corolla-2009-480\.webp 480w.*fetchpriority="high"/);
+    expect(all.match(/<h2>/g)).toHaveLength(3);
+    const fiat = await get(estoque, "estoque?marca=Fiat");
+    expect(fiat).toContain("<h2>Uno</h2>");
+    expect(fiat).not.toContain("<h2>Corolla</h2>");
+    expect(await get(estoque, "estoque?marca=Nada")).not.toContain('class="stock"');
+  });
+  it("shows the yard in the garage", async () => {
+    expect(await get(favoritos, "favoritos")).toMatch(/Sua garagem<\/h1>.*<strong>Corolla<\/strong>/);
   });
 });
 

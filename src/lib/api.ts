@@ -28,6 +28,9 @@ const fetchVehicles = () =>
     .then((d) => (cache = d.vehicles))
     .finally(() => (inflight = null)));
 
+/** Settles when the stock is here, or did not come. */
+export const stockSettled = () => fetchVehicles().then(() => undefined, () => undefined);
+
 export function useVehicles() {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(cache);
   const [error, setError] = useState<string | null>(null);

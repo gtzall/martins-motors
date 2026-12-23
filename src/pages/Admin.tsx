@@ -64,20 +64,20 @@ export default function Admin() {
         </div>
       </Gate>
     );
-  if (!auth) return <div className="gate" aria-busy="true" />;
+  if (!auth) return <Gate />;
   if (!auth.authenticated) return auth.setup === "closed" ? <SetupClosed /> : <AuthForm setup={auth.setup} expired={expired} onDone={() => { setExpired(false); check(); }} />;
   return <Dashboard onLogout={check} onExpired={() => { setExpired(true); check(); }} />;
 }
 
 /** The shop before opening time: the shutter is down, a car waits behind it, and the right password rolls the shutter up. */
-function Gate({ lift = 0, children }: { /** 0 closed, 1 a gap while the password is typed, 2 open. */ lift?: number; children: ReactNode }) {
+function Gate({ lift = 0, children }: { /** 0 closed, 1 a gap while the password is typed, 2 open. */ lift?: number; children?: ReactNode }) {
   return (
     <div className="gate" data-lift={lift}>
       <div className="gate__floor" aria-hidden="true">
         <img src={GATE_CAR.src} srcSet={GATE_CAR.set} sizes={GATE_CAR.sizes} alt="" width={1200} height={900} />
       </div>
       <div className="gate__door">
-        <Logo className="gate__mm" />
+        {children && <Logo className="gate__mm" />}
         {children}
       </div>
     </div>

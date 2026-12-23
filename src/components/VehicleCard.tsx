@@ -3,7 +3,7 @@ import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { askUrl, photosUrl } from "../lib/site";
 import { statedTerms } from "../lib/terms";
-import { carName, PHONE, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { CARD_SIZES, carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { CompareToggle, FavButton } from "./SaveButtons";
 
@@ -58,7 +58,7 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
           {!preview && <FavButton v={v} />}
         </div>
         <div className="car__pic">
-          <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes={`${PHONE}(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw`} />
+          <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes={CARD_SIZES} />
         </div>
       </div>
       <div className="car__body">

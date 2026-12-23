@@ -14,7 +14,7 @@ import { comparePath, MAX_COMPARE, setCompare, toggleFav, useSaved } from "../li
 import { interestUrl } from "../lib/site";
 import { financeTerms } from "../lib/terms";
 import { useMeta } from "../lib/useMeta";
-import { carName, PHONE, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { carName, PHONE, STATUS_LABEL, vehiclePath, YARD_SIZES, type Vehicle } from "../lib/vehicle";
 
 const BAYS = 3;
 const from = "/favoritos";
@@ -93,7 +93,7 @@ export default function Favoritos() {
         <section className="others" aria-labelledby="no-patio">
           <h2 id="no-patio">{cars.length ? "Ainda no pátio" : "Estes estão no pátio"}</h2>
           <ul>
-            {others.map((v) => (
+            {others.map((v, i) => (
               <li key={v.id}>
                 <button
                   type="button"
@@ -105,7 +105,7 @@ export default function Favoritos() {
                   }}
                 >
                   <span className="car__floor">
-                    <CarPic v={v} sizes="260px" />
+                    <CarPic v={v} eager={i === 0 && !cars.length} sizes={YARD_SIZES} />
                   </span>
                   <strong>{v.modelo}</strong>
                   <small>{v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</small>

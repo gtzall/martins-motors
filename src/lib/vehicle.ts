@@ -90,6 +90,8 @@ export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${
 export const PHONE = "(max-width: 700px) and (min-resolution: 2.5dppx) 60vw, ";
 
 /** How wide the first picture of the car page is. The page and the early request of the server must agree. */
+export const CARD_SIZES = `${PHONE}(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw`;
+export const YARD_SIZES = "260px";
 export const CAR_SIZES = `${PHONE}(max-width: 860px) 100vw, 66vw`;
 
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */

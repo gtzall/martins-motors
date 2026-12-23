@@ -1,5 +1,5 @@
-import { fold } from "./paint";
-import type { Vehicle } from "./vehicle";
+import { fold } from "./paint.js";
+import type { Vehicle } from "./vehicle.js";
 
 export type SortKey = "relevancia" | "menor-preco" | "maior-preco" | "mais-novo" | "menor-km";
 

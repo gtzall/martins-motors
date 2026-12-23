@@ -3,6 +3,8 @@
   "framework": "vite",
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/estoque", "destination": "/api/estoque" },
+    { "source": "/favoritos", "destination": "/api/favoritos" },
     { "source": "/veiculo/:slug", "destination": "/api/car?slug=:slug" }
   ],
   "headers": [

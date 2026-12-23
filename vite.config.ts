@@ -5,7 +5,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { withHead } from "./server/head";
+import { drawIn } from "./server/shell";
 import { NOT_FOUND, PAGES, UNKNOWN_CAR } from "./src/lib/pages";
+
+/** The closed door of the panel, in the marks of Gate in Admin.tsx. */
+const { src, set, sizes } = PAGES["/admin"].picture;
+const GATE = `<div class="gate"><div class="gate__floor"><img src="${src}" srcset="${set}" sizes="${sizes}" alt="" width="1200" height="900" fetchpriority="high" /></div><div class="gate__door"></div></div>`;
 
 type FetchHandler = { default: { fetch: (req: Request) => Promise<Response> } };
 
@@ -99,17 +104,22 @@ function pageFiles(): Plugin {
       }
     },
     closeBundle() {
-      const shell = readFileSync(join(out, "index.html"), "utf8");
+      const file = join(out, "index.html");
+      const shell = readFileSync(file, "utf8");
       const write = (file: string, html: string) => {
         mkdirSync(dirname(join(out, file)), { recursive: true });
         writeFileSync(join(out, file), html);
       };
+      write("index.html", ahead(shell, "Home", true));
+      const DRAWN = ["/estoque", "/favoritos"];
       const STOCK = ["/estoque", "/comparar", "/favoritos", "/financiamento"];
       for (const [path, meta] of Object.entries(PAGES)) {
         if (path === "/") continue;
         const page = path[1].toUpperCase() + path.slice(2);
         if (!needs.has(page)) throw new Error(`no page file for ${path}`);
-        write(`${path.slice(1)}/index.html`, ahead(withHead(shell, { ...meta, path }), page, STOCK.includes(path)));
+        const html = ahead(withHead(shell, { ...meta, path }), page, STOCK.includes(path));
+        // The two that a function completes keep a name of their own, or Vercel would serve the file and never ask it.
+        write(DRAWN.includes(path) ? `${path.slice(1)}.html` : `${path.slice(1)}/index.html`, path === "/admin" ? drawIn(html, GATE) : html);
       }
       write("404.html", ahead(withHead(shell, NOT_FOUND), "NotFound", false));
       write("veiculo.html", ahead(withHead(shell, { ...UNKNOWN_CAR, noindex: true }), "Veiculo", true)); // api/car.ts fills in each car

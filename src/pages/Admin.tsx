@@ -20,10 +20,14 @@ type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?:
 type Trashed = { vehicle: Vehicle; deletedAt: string };
 type Toast = { text: string; undo?: () => void } | null;
 
+/** Changes the server has not confirmed. Kept outside the panel, so a session that ends in the middle of the work loses nothing. */
+const unsaved = new Map<string, { fields: Partial<Vehicle>; timer: number }>();
+
 export default function Admin() {
   useMeta(PAGES["/admin"], "/admin");
 
   const [auth, setAuth] = useState<Auth | null>(null);
+  const [expired, setExpired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const check = useCallback(() => {
     setError(null);
@@ -44,8 +48,8 @@ export default function Admin() {
       </Gate>
     );
   if (!auth) return <div className="gate" aria-busy="true" />;
-  if (!auth.authenticated) return auth.setup === "closed" ? <SetupClosed /> : <AuthForm setup={auth.setup} onDone={check} />;
-  return <Dashboard onLogout={check} />;
+  if (!auth.authenticated) return auth.setup === "closed" ? <SetupClosed /> : <AuthForm setup={auth.setup} expired={expired} onDone={() => { setExpired(false); check(); }} />;
+  return <Dashboard onLogout={check} onExpired={() => { setExpired(true); check(); }} />;
 }
 
 /** The shop before opening time: the shutter is down, a car waits behind it, and the right password rolls the shutter up. */
@@ -75,7 +79,7 @@ function SetupClosed() {
   );
 }
 
-function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void }) {
+function AuthForm({ setup, expired, onDone }: { setup: Auth["setup"]; expired: boolean; onDone: () => void }) {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -106,6 +110,7 @@ function AuthForm({ setup, onDone }: { setup: Auth["setup"]; onDone: () => void 
     <Gate lift={open ? 2 : password ? 1 : 0}>
       <form className={`gate__form ${falls % 2 ? "is-wrong" : falls ? "is-wrong is-wrong--again" : ""}`} onSubmit={submit}>
         <h1>{setup ? "Criar administrador" : "Abrir a loja"}</h1>
+        {expired && <p role="status">Sua entrada venceu. Digite a senha de novo{unsaved.size ? ": o que você mudou ficou guardado nesta aba e será salvo agora" : ""}.</p>}
         {setup && <p className="hint">Primeiro acesso. Escolha a senha do painel. Depois de criada, esta tela some e só essa senha entra.</p>}
         {setup === "code" && (
           <label className="field">
@@ -174,7 +179,7 @@ async function fitCutout(file: File): Promise<{ blob: Blob; clear: boolean }> {
   return { blob: blob!, clear: true };
 }
 
-function Dashboard({ onLogout }: { onLogout: () => void }) {
+function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: () => void }) {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -186,14 +191,17 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     listRef.current = vehicles;
   }, [vehicles]);
-  const pending = useRef(new Map<string, { fields: Partial<Vehicle>; timer: number }>());
+  const pending = useRef(unsaved);
   const toastTimer = useRef(0);
+  const flushNow = useRef<(id: string) => Promise<void>>(async () => undefined);
 
   const load = useCallback(() => {
     setLoadError(null);
     api<{ vehicles: Vehicle[] }>("/api/vehicles?all=1")
       .then((d) => {
-        setVehicles(d.vehicles);
+        // What a finished session left behind goes back on the screen and to the server.
+        setVehicles(d.vehicles.map((v) => ({ ...v, ...unsaved.get(v.id)?.fields })));
+        for (const id of [...unsaved.keys()]) if (d.vehicles.some((v) => v.id === id)) void flushNow.current(id); else unsaved.delete(id);
         setSelected((s) => s ?? d.vehicles[0]?.id ?? null);
       })
       .catch((e: Error) => setLoadError(e.message));
@@ -222,9 +230,14 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       const again = pending.current.get(id);
       pending.current.set(id, { fields: { ...entry.fields, ...again?.fields }, timer: 0 });
       setSave({ state: "error", message: (err as Error).message });
-      if (err instanceof ApiError && err.status === 401) onLogout();
+      if (err instanceof ApiError && err.status === 401) onExpired();
     }
-  }, [onLogout]);
+  }, [onExpired]);
+  useEffect(() => {
+    flushNow.current = flush;
+  }, [flush]);
+  /** Any other action that the server refuses: back to the door when the session ended, or the reason on the screen. */
+  const fail = (err: unknown, prefix = "") => (err instanceof ApiError && err.status === 401 ? onExpired() : showToast({ text: prefix + (err as Error).message }));
 
   const patch = useCallback(
     (id: string, fields: Partial<Vehicle>, delay = 700) => {
@@ -265,7 +278,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       show(vehicle.id);
       document.querySelector<HTMLInputElement>("#editor .form__row input")?.focus({ preventScroll: true });
     } catch (err) {
-      showToast({ text: (err as Error).message });
+      fail(err);
     }
   };
 
@@ -280,7 +293,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       });
       setTrash((t) => [{ vehicle: v, deletedAt: new Date().toISOString() }, ...t]);
     } catch (err) {
-      showToast({ text: (err as Error).message });
+      fail(err);
     }
   };
 
@@ -292,11 +305,14 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       show(vehicle.id);
       showToast({ text: "De volta ao estoque." });
     } catch (err) {
-      showToast({ text: (err as Error).message });
+      fail(err);
     }
   };
 
   const logout = async () => {
+    await Promise.all([...unsaved.keys()].map(flush));
+    if (unsaved.size && !window.confirm("Há mudanças que não foram salvas. Sair e perder essas mudanças?")) return;
+    unsaved.clear();
     await api("/api/auth", { method: "POST", body: JSON.stringify({ action: "logout" }) }).catch(() => undefined);
     onLogout();
   };
@@ -371,7 +387,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </section>
 
         {current ? (
-          <Editor key={current.id} v={current} patch={(f, d) => patch(current.id, f, d)} onDelete={() => remove(current)} showToast={showToast} />
+          <Editor key={current.id} v={current} patch={(f, d) => patch(current.id, f, d)} onDelete={() => remove(current)} showToast={showToast} fail={fail} />
         ) : (
           <div className="admin__empty state"><p>Escolha um veículo na lista ou crie um novo.</p></div>
         )}
@@ -408,11 +424,13 @@ function Editor({
   patch,
   onDelete,
   showToast,
+  fail,
 }: {
   v: Vehicle;
   patch: (f: Partial<Vehicle>, delay?: number) => void;
   onDelete: () => void;
   showToast: (t: Toast) => void;
+  fail: (err: unknown, prefix?: string) => void;
 }) {
   const [opcionais, setOpcionais] = useState(v.opcionais.join("\n"));
   const [uploading, setUploading] = useState(0);
@@ -443,7 +461,7 @@ function Editor({
         patch({ imagens: [...imgs.current, ref] }, 0);
         imgs.current = [...imgs.current, ref];
       } catch (err) {
-        showToast({ text: `${file.name}: ${(err as Error).message}` });
+        fail(err, `${file.name}: `);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -458,8 +476,9 @@ function Editor({
       if (!clear) throw new Error("essa imagem ainda tem fundo. Envie um PNG ou WebP com o fundo transparente.");
       const { ref } = await api<{ ref: string }>("/api/upload", { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
       patch({ recorte: ref }, 0);
+      showToast(null); // a refusal of the picture before this one no longer applies
     } catch (err) {
-      showToast({ text: `${file.name}: ${(err as Error).message}` });
+      fail(err, `${file.name}: `);
     } finally {
       setCutting(false);
     }

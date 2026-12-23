@@ -147,6 +147,16 @@ describe("admin setup and login", () => {
     for (const id of ["1", "3", "4", "5"]) expect(after.find((v) => v.id === id)?.cor).toBe(`cor ${id}`);
   });
 
+  it("ends a session after seven days, for the panel and for every write", async () => {
+    vi.useFakeTimers({ now: Date.now() + 7 * 86_400_000 - 60_000, toFake: ["Date"] });
+    expect((await (await auth.fetch(req("/api/auth", { cookie }))).json()).authenticated).toBe(true);
+    vi.setSystemTime(Date.now() + 120_000);
+    expect((await (await auth.fetch(req("/api/auth", { cookie }))).json()).authenticated).toBe(false);
+    expect((await vehicles.fetch(req("/api/vehicles?id=1", { method: "PATCH", cookie, body: { cor: "tarde demais" } }))).status).toBe(401);
+    expect((await upload.fetch(req("/api/upload", { method: "POST", cookie, raw: "x", type: "image/png" }))).status).toBe(401);
+    vi.useRealTimers();
+  });
+
   it("logout revokes the session", async () => {
     await auth.fetch(req("/api/auth", { method: "POST", cookie, body: { action: "logout" } }));
     const status = await (await auth.fetch(req("/api/auth", { cookie }))).json();

@@ -8,6 +8,6 @@
 | `favicon.svg`, `apple-touch-icon.png` | Vector redraw of `images/mm-logo.png`, in ink and white. | The shop's mark |
 | `images/mm-logo.png` | Previous version of the site. | The shop's mark |
 | `images/corolla-*`, `fox-*`, `freemont-*` | Car photos from the previous version of the site. | Supplied by the shop, not confirmed in writing |
-| `images/uno-verde-1.jpg`, `images/spin-2017-1.jpg` | Previous version of the site. Both carry a visible AI editing mark. | The site labels them, and their cutouts, "Imagem ilustrativa" until the shop sends originals |
+| `images/uno-verde-1.jpg`, `images/spin-2017-1.jpg` | Previous version of the site. Both carry a visible AI editing mark. | The site says "Foto editada. Peça as fotos reais" beside them and their cutouts until the shop sends originals |
 
 Font: Host Grotesk, SIL Open Font License 1.1, installed from Fontsource and served by the site itself.

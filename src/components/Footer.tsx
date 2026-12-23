@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { beep, hornOn, setHorn } from "../lib/horn";
 import { BUSINESS, HELLO_URL } from "../lib/site";
 import { RoadGame } from "./RoadGame";
@@ -15,15 +15,18 @@ const LINKS = [
 ];
 
 export function Footer() {
+  const onContact = useLocation().pathname === "/contato"; // that page already is the phone number
   const [horn, setHornState] = useState(hornOn);
   return (
     <footer className="footer">
       <div className="footer__info wrap">
-        <a className="footer__phone" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
-          {BUSINESS.phoneDisplay}
-        </a>
+        {!onContact && (
+          <a className="footer__phone" href={HELLO_URL} target="_blank" rel="noopener noreferrer">
+            {BUSINESS.phoneDisplay}
+          </a>
+        )}
         <p className="footer__line">
-          WhatsApp. {BUSINESS.name}, {BUSINESS.city}, {BUSINESS.state}.<br />
+          {!onContact && "WhatsApp. "}{BUSINESS.name}, {BUSINESS.city}, {BUSINESS.state}.<br />
           {BUSINESS.hours.map((h) => `${h.days}: ${h.time.toLowerCase()}`).join(". ")}.
         </p>
         <nav aria-label="Rodapé">

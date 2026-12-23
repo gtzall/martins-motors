@@ -12,6 +12,30 @@
 .pic--photo.is-whole {
   object-fit: contain;
 }
+/* A car whose nose the photo cut off drives out of a frame of its own: the edge of the picture is the edge of the frame. */
+.pic--bleed {
+  object-position: right center;
+  border-radius: var(--r-card);
+  background: var(--floor);
+}
+.car__floor .pic--bleed,
+.strip .pic--bleed {
+  border-radius: 0;
+  background: none;
+  transform-origin: 100% 85%;
+}
+.strip__slide:has(.pic--bleed) {
+  background: linear-gradient(#f9fafb, #d9dde5);
+}
+.edited {
+  color: var(--ink-2);
+  font-size: 0.97rem;
+}
+.car .edited {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+}
 .pic--none {
   display: grid;
   place-items: center;
@@ -59,12 +83,9 @@
 }
 .car__tag {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
-}
-.car__tag + .car__tag {
-  left: auto;
-  right: 14px;
+  left: 50%;
+  top: 14px;
+  translate: -50% 0;
 }
 .car--sold .pic {
   filter: grayscale(1) opacity(0.55);
@@ -489,13 +510,6 @@
   object-fit: contain;
   border-radius: 26px;
 }
-.strip__slide figcaption {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  translate: -50% 0;
-  white-space: nowrap;
-}
 .gallery__nav {
   position: absolute;
   top: calc(50% - 24px);
@@ -509,16 +523,30 @@
 .gallery__nav--next {
   right: 4px;
 }
+.gallery__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.gallery__row .gallery__nav {
+  position: static;
+  flex: none;
+}
+.gallery__row .gallery__nav--next {
+  order: 1;
+}
 .gallery__open {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  box-shadow: var(--shadow);
+  order: 2;
+}
+.gallery__note {
+  margin-top: 8px;
+  text-align: center;
 }
 .gallery__thumbs {
   display: flex;
   gap: 8px;
-  margin-top: 14px;
   padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -562,7 +590,8 @@
 }
 .lightbox[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-auto-rows: auto;
   animation: lightbox-in 0.35s var(--ease);
 }
 @keyframes lightbox-in {
@@ -670,7 +699,7 @@
 .duel__tag {
   position: absolute;
   left: 50%;
-  bottom: 9%;
+  top: 4%;
   translate: -50% 0;
 }
 .duel__slot {
@@ -735,6 +764,9 @@
   padding: 10px 0;
   border-bottom: 1.5px solid var(--line);
   text-align: center;
+}
+.duel__row:first-child {
+  align-items: start;
 }
 .duel--3 .duel__row {
   grid-template-columns: repeat(3, 1fr);
@@ -909,7 +941,7 @@
     position: static;
     margin-inline: calc(var(--pad) * -1);
   }
-  .strip {
+  .strip:not(.strip--full) {
     height: min(46dvh, 82vw);
     min-height: 260px;
     border-radius: 0;
@@ -917,9 +949,14 @@
   .strip__slide > img:not(.pic) {
     border-radius: 20px;
   }
-  .gallery__main .gallery__nav,
-  .gallery__main .gallery__open {
+  .gallery__row :is(.gallery__nav, .gallery__open) {
     display: none;
+  }
+  .gallery__row {
+    margin: 0;
+  }
+  .gallery__note {
+    margin: 0 0 14px;
   }
   .gallery__thumbs {
     gap: 0;
@@ -928,7 +965,7 @@
     justify-content: center;
   }
   /* Dots: a 44 px target around a small mark. */
-  .gallery:not(.lightbox) > .gallery__thumbs button {
+  .gallery__row > .gallery__thumbs button {
     position: relative;
     width: 24px;
     height: 44px;
@@ -937,7 +974,7 @@
     box-shadow: none;
     transition: width 0.3s var(--ease);
   }
-  .gallery > .gallery__thumbs button::after {
+  .gallery__row > .gallery__thumbs button::after {
     content: "";
     position: absolute;
     left: 50%;
@@ -949,14 +986,14 @@
     background: #9a9fa9;
     transition: width 0.3s var(--ease), background 0.2s;
   }
-  .gallery > .gallery__thumbs img {
+  .gallery__row > .gallery__thumbs img {
     display: none;
   }
-  .gallery > .gallery__thumbs button[aria-current="true"] {
+  .gallery__row > .gallery__thumbs button[aria-current="true"] {
     width: 36px;
     box-shadow: none;
   }
-  .gallery > .gallery__thumbs button[aria-current="true"]::after {
+  .gallery__row > .gallery__thumbs button[aria-current="true"]::after {
     width: 22px;
     background: var(--ink);
   }

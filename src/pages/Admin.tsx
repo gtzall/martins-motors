@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { IconPlus, IconTrash, IconUpload, IconChevron } from "../components/Icons";
 import { Logo } from "../components/Logo";
@@ -250,11 +251,19 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
+  /** On a phone the editor is below the list, so opening a car goes there. */
+  const show = (id: string) => {
+    flushSync(() => setSelected(id));
+    if (matchMedia("(max-width: 860px)").matches) document.getElementById("editor")?.scrollIntoView();
+  };
+
   const create = async () => {
     try {
       const { vehicle } = await api<{ vehicle: Vehicle }>("/api/vehicles", { method: "POST" });
       setVehicles((list) => [vehicle, ...(list ?? [])]);
-      setSelected(vehicle.id);
+      setQuery("");
+      show(vehicle.id);
+      document.querySelector<HTMLInputElement>("#editor .form__row input")?.focus({ preventScroll: true });
     } catch (err) {
       showToast({ text: (err as Error).message });
     }
@@ -280,7 +289,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       const { vehicle } = await api<{ vehicle: Vehicle }>(`/api/vehicles?restore=${id}`, { method: "POST" });
       setVehicles((list) => [vehicle, ...(list ?? [])]);
       setTrash((t) => t.filter((x) => x.vehicle.id !== id));
-      setSelected(vehicle.id);
+      show(vehicle.id);
       showToast({ text: "De volta ao estoque." });
     } catch (err) {
       showToast({ text: (err as Error).message });
@@ -321,10 +330,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <ul className="admin__rows">
             {shown.map((v) => (
               <li key={v.id} className={`admin__row ${v.id === selected ? "admin__row--on" : ""}`}>
-                <button className="admin__row-main" onClick={() => {
-                  setSelected(v.id);
-                  if (window.innerWidth < 860) requestAnimationFrame(() => document.getElementById("editor")?.scrollIntoView());
-                }} aria-current={v.id === selected}>
+                <button className="admin__row-main" onClick={() => show(v.id)} aria-current={v.id === selected}>
                   <span className="admin__thumb"><CarPic v={v} sizes="84px" still /></span>
                   <span>
                     <strong>{v.marca || "Sem marca"} {v.modelo}</strong>

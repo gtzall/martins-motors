@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { CAR_SIZES, cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { CAR_SIZES, cutSet, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
+import { EditedNote } from "./VehicleCard";
 import { IconChevron, IconClose, IconExpand } from "./Icons";
 
 /** A strip of photos that scrolls natively, so a swipe follows the finger. The arrows and thumbnails drive the same scroll. */
@@ -93,27 +94,29 @@ export function Gallery({ v, title }: { v: Vehicle; title: string }) {
           {v.recorte && (
             <figure className="strip__slide strip__slide--cut">
               <CarPic v={v} eager alt={title} sizes={CAR_SIZES} />
-              {isIllustrative(v.imagens[0]) && <figcaption className="tag">Imagem ilustrativa</figcaption>}
             </figure>
           )}
           {v.imagens.map((src, i) => (
             <figure key={src + i} className="strip__slide" onClick={() => enlarge(i)}>
               <img src={src} alt={`${title}, foto ${i + 1} de ${v.imagens.length}`} data-car={!shift && i === 0 ? v.id : undefined} width={960} height={1280} draggable={false} loading={i + shift > 0 ? "lazy" : "eager"} />
-              {isIllustrative(src) && <figcaption className="tag">Imagem ilustrativa. Peça fotos do carro pelo WhatsApp.</figcaption>}
             </figure>
           ))}
         </div>
+      </div>
+      {/* Everything to press or to read stays off the car. */}
+      <div className="gallery__row">
         <Controls n={n} index={index} go={go} />
+        <Thumbs images={slides} index={index} go={go} />
         {v.imagens.length > 0 && (
           <button type="button" className="btn btn--small btn--soft gallery__open" onClick={() => enlarge(Math.max(0, index - shift))}>
-            <IconExpand size={18} /> Ampliar fotos
+            <IconExpand size={18} /> Ampliar
           </button>
         )}
       </div>
-      <Thumbs images={slides} index={index} go={go} />
+      <EditedNote v={v} className="gallery__note" />
       {open && (
         <Lightbox
-          images={v.imagens}
+          v={v}
           title={title}
           first={last.current}
           onClose={(i) => {
@@ -126,7 +129,8 @@ export function Gallery({ v, title }: { v: Vehicle; title: string }) {
   );
 }
 
-function Lightbox({ images, title, first, onClose }: { images: string[]; title: string; first: number; onClose: (index: number) => void }) {
+function Lightbox({ v, title, first, onClose }: { v: Vehicle; title: string; first: number; onClose: (index: number) => void }) {
+  const images = v.imagens;
   const n = images.length;
   const dialog = useRef<HTMLDialogElement>(null);
   const { strip, index, go, onScroll, onKeyDown } = useStrip(n, first);
@@ -155,6 +159,7 @@ function Lightbox({ images, title, first, onClose }: { images: string[]; title: 
         </div>
         <Controls n={n} index={index} go={go} />
       </div>
+      <EditedNote v={v} className="gallery__note" />
       <Thumbs images={images} index={index} go={go} />
     </dialog>
   );

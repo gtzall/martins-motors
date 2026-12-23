@@ -166,6 +166,10 @@ describe("search by text", () => {
     expect(find("q=até R$ 32.000")).toEqual(["Fox", "Uno"]);
     expect(find("q=manual a partir de 2014")).toEqual(["Spin", "Uno"]);
     expect(find("q=ate 40")).toEqual(["Fox", "Uno"]);
+    for (const q of ["40 mil", "R$ 40.000", "40.000", "40k", "carro por 40 mil", "R$ 40 mil", "R$ 40.000,00"]) expect(find("q=" + encodeURIComponent(q)), q).toEqual(["Fox", "Uno"]);
+    expect(find("q=manual 40 mil")).toEqual(["Fox", "Uno"]);
+    expect(find("q=a partir de 40 mil")).toEqual(["Corolla", "Freemont", "Spin"]);
+    expect(find("q=2012")).toEqual(["Fox", "Freemont"]); // still a year
     expect(find("q=7 lugares")).toEqual(["Freemont"]); // the Spin is a 2017 with 5 seats
   });
   it("counts what each option would show and names the filter that empties the list", () => {

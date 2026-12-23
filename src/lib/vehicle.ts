@@ -73,6 +73,10 @@ export function idFromParam(param: string | undefined) {
 const ILLUSTRATIVE = new Set(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
 export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUSTRATIVE.has(src));
 
+/** The photo of these two cuts the nose off, so the car leaves its frame at the right edge (tools/build-cutouts.mjs, "bleeds"). */
+const BLEEDS = new Set(["/images/recorte-uno-2014.webp", "/images/recorte-spin-2017.webp"]);
+export const bleeds = (src: string) => BLEEDS.has(src);
+
 /** The cutouts made for the first stock come in three widths; one sent through the panel comes in one. */
 export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-320.webp")} 320w, ${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
 

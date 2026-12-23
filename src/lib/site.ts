@@ -43,6 +43,9 @@ export function whatsappUrl(message: string) {
 /** Where a listing has no value the site says "Consultar", and this is what asking opens. */
 export const askUrl = (what: string, car: string) => whatsappUrl(`Olá! Pode me informar ${what} do ${car} que está no site?`);
 
+/** For the cars whose only photo was edited by a machine. */
+export const photosUrl = (car: string) => whatsappUrl(`Olá! Pode me mandar as fotos reais do ${car}, como ele está hoje no pátio?`);
+
 export function interestUrl(v: Pick<Vehicle, "marca" | "modelo" | "versao" | "ano" | "preco" | "status">) {
   const name = `${v.marca} ${v.modelo} ${v.versao} ${v.ano}`.replace(/\s+/g, " ").trim();
   return whatsappUrl(

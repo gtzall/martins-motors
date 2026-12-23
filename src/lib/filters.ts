@@ -67,8 +67,11 @@ export function activeFilterCount(f: Filters) {
   );
 }
 
-const PLAIN = new Set(["carro", "carros", "de", "do", "da", "com", "e", "o", "a", "um", "r$", "reais", "ano", "cor", "cambio"]);
+const PLAIN = new Set(["carro", "carros", "de", "do", "da", "com", "e", "o", "a", "um", "r$", "reais", "ano", "cor", "cambio", "por"]);
 const LIMIT = /(?:^|\s)(ate|abaixo de|menos de|a partir de|acima de|mais de)\s+(?:r\$\s*)?(\d[\d.]*)(?:,\d+)?\s*(mil|k)?(?=\s|$)/g;
+
+/** A price with nothing before it is what the visitor can pay: "40 mil", "R$ 40.000", "40.000". */
+const AMOUNT = /(?:^|\s)(?:r\$\s*(\d[\d.]*)(?:,\d+)?\s*(mil|k)?|(\d[\d.]*)\s*(mil|k)|(\d{1,3}(?:\.\d{3})+)(?:,\d+)?)(?!\s*km)(?=\s|$)/g;
 
 /** "automatico ate 40 mil" is a gearbox and a price limit; "a partir de 2012" is a year. */
 export function readQuery(q: string) {
@@ -77,6 +80,10 @@ export function readQuery(q: string) {
     const n = Number(digits.replace(/\./g, ""));
     const isYear = !thousands && !digits.includes(".") && n >= 1950 && n <= 2100;
     limits.push({ of: isYear ? "ano" : "preco", max: /^(ate|abaixo|menos)/.test(word), value: thousands || n < 1000 ? n * 1000 : n });
+    return " ";
+  }).replace(AMOUNT, (_, a?: string, milA?: string, b?: string, milB?: string, c?: string) => {
+    const n = Number((a ?? b ?? c)!.replace(/\./g, ""));
+    limits.push({ of: "preco", max: true, value: milA || milB || n < 1000 ? n * 1000 : n });
     return " ";
   });
   return { limits, words: rest.split(/\s+/).filter((w) => w && !PLAIN.has(w)) };

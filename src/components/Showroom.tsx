@@ -202,7 +202,7 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
                 <span className="convoy__line">
                   <CarLine v={v} plain />
                   {v.status !== "disponivel" && ` ${STATUS_LABEL[v.status]}.`}
-                  {isIllustrative(v.imagens[0]) && " Imagem ilustrativa."}
+                  {isIllustrative(v.imagens[0]) && " Foto editada, peça as fotos reais."}
                 </span>
               </Link>
             </li>

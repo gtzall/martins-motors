@@ -1,4 +1,4 @@
-import { cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { bleeds, cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
 
 /** The car itself: its cutout standing on the page's floor, or the shop's plain photo when there is no cutout yet. */
 export function CarPic({ v, sizes, alt = "", eager = false, ahead = false, still = false, onReady }: { v: Vehicle; sizes: string; alt?: string; /** The picture the visitor came for. */ eager?: boolean; /** Needed soon, never before the main picture. */ ahead?: boolean; /** The picture is on the page, or will never be. */ onReady?: () => void; /** Stays home when the page changes. */ still?: boolean }) {
@@ -7,7 +7,7 @@ export function CarPic({ v, sizes, alt = "", eager = false, ahead = false, still
   return (
     <img
       key={src}
-      className={v.recorte ? "pic pic--cut" : `pic pic--photo ${isIllustrative(src) ? "is-whole" : ""}`}
+      className={v.recorte ? `pic pic--cut ${bleeds(src) ? "pic--bleed" : ""}` : `pic pic--photo ${isIllustrative(src) ? "is-whole" : ""}`}
       data-car={still ? undefined : v.id}
       src={src}
       srcSet={cutSet(src)}

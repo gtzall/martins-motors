@@ -5,7 +5,7 @@ import { IconClose, IconWhatsApp } from "../components/Icons";
 import { MoneyInput } from "../components/MoneyInput";
 import { Roll } from "../components/Roll";
 import { ShareButton } from "../components/ShareButton";
-import { Ask, LoadError } from "../components/VehicleCard";
+import { Ask, EditedNote, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { bothUrl, MEASURES, winner } from "../lib/compare";
 import { DEFAULT_ENTRY, DEFAULT_MONTHS, DEFAULT_RATE, parseRate, simulate, TERMS } from "../lib/finance";
@@ -17,7 +17,7 @@ import { interestUrl } from "../lib/site";
 import { financeTerms, tradeTerms } from "../lib/terms";
 import { useKept } from "../lib/useKept";
 import { useMeta } from "../lib/useMeta";
-import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { carName, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const ask = (what: string, v: Vehicle) => <Ask what={what} car={carName(v)} />;
 
@@ -87,7 +87,7 @@ export default function Comparar() {
                   <Link to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })} tabIndex={-1} aria-hidden="true">
                     <CarPic v={v} eager sizes={`(max-width: 700px) 55vw, ${Math.round(100 / places)}vw`} />
                   </Link>
-                  {(isIllustrative(v.imagens[0]) || v.status !== "disponivel") && <span className="tag duel__tag">{v.status !== "disponivel" ? STATUS_LABEL[v.status] : "Ilustrativa"}</span>}
+                  {v.status !== "disponivel" && <span className="tag tag--ink duel__tag">{STATUS_LABEL[v.status]}</span>}
                   <button type="button" className="square duel__out" aria-label={`Tirar ${carName(v)} da comparação`} onClick={() => change(v.id)}>
                     <IconClose size={18} />
                   </button>
@@ -155,10 +155,13 @@ function Table({ cars, setLead, onLink }: { cars: Vehicle[]; setLead: (id: strin
     <div className="sheet duel__sheet">
       <div role="table" aria-label="Comparação" onPointerLeave={(e) => e.pointerType === "mouse" && setLead(null)}>
         {line("", (v) => (
-          <Link className="duel__name" to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })}>
-            {v.modelo}
-            <span>{v.versao || v.marca}</span>
-          </Link>
+          <>
+            <Link className="duel__name" to={vehiclePath(v)} state={{ from }} onClick={onLink(vehiclePath(v), [v.id], { state: { from } })}>
+              {v.modelo}
+              <span>{v.versao || v.marca}</span>
+            </Link>
+            <EditedNote v={v} />
+          </>
         ))}
         {line("Preço", (v) => (v.preco > 0 ? formatPrice(v.preco) : ask("o preço", v)), winner(cars, MEASURES.preco))}
         {line("Ano", (v) => v.ano, winner(cars, MEASURES.ano))}

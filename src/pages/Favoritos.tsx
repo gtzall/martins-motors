@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CarPic } from "../components/CarPic";
 import { IconPlus, IconWhatsApp } from "../components/Icons";
 import { FavButton } from "../components/SaveButtons";
-import { CarLine, LoadError } from "../components/VehicleCard";
+import { CarLine, EditedNote, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
 import { bothUrl } from "../lib/compare";
 import { DEFAULT_ENTRY, DEFAULT_MONTHS, DEFAULT_RATE, parseRate, simulate } from "../lib/finance";
@@ -14,7 +14,7 @@ import { comparePath, MAX_COMPARE, setCompare, toggleFav, useSaved } from "../li
 import { interestUrl } from "../lib/site";
 import { financeTerms } from "../lib/terms";
 import { useMeta } from "../lib/useMeta";
-import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { carName, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const BAYS = 3;
 const from = "/favoritos";
@@ -131,7 +131,7 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
         <Link to={vehiclePath(v)} state={{ from }} onClick={link} tabIndex={-1} aria-hidden="true">
           <CarPic v={v} eager sizes="(max-width: 700px) 92vw, 33vw" />
         </Link>
-        {(v.status !== "disponivel" || isIllustrative(v.imagens[0])) && <span className="tag bay__tag">{v.status !== "disponivel" ? STATUS_LABEL[v.status] : "Imagem ilustrativa"}</span>}
+        {v.status !== "disponivel" && <span className="tag tag--ink bay__tag">{STATUS_LABEL[v.status]}</span>}
       </div>
       <div className="bay__text">
         <h2>
@@ -148,6 +148,7 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
             {financeTerms(v).lead} {DEFAULT_MONTHS}x de {formatMoney(run.installment)}, com 30% de entrada e taxa de exemplo de {DEFAULT_RATE}% ao mês.
           </p>
         )}
+        <EditedNote v={v} />
         <FavButton v={v} />
       </div>
     </li>

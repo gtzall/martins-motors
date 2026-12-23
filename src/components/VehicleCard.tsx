@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
-import { askUrl } from "../lib/site";
+import { askUrl, photosUrl } from "../lib/site";
 import { statedTerms } from "../lib/terms";
 import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
@@ -16,12 +16,25 @@ export function Ask({ what, car, children = "Consultar" }: { what: string; car: 
   );
 }
 
+/** Says that the picture above was edited and opens the request for the real ones. Never on top of the car. */
+export function EditedNote({ v, className = "" }: { v: Vehicle; className?: string }) {
+  if (!isIllustrative(v.imagens[0])) return null;
+  return (
+    <p className={`edited ${className}`}>
+      Foto editada.{" "}
+      <a className="ask" href={photosUrl(carName(v))} target="_blank" rel="noopener noreferrer" aria-label={`Peça as fotos reais do ${carName(v)} pelo WhatsApp`}>
+        Peça as fotos reais
+      </a>
+    </p>
+  );
+}
+
 /** What decides, in one line: version, year, gearbox, distance, and any limit the listing puts on the deal. */
 export function CarLine({ v, plain = false }: { v: Vehicle; plain?: boolean }) {
   return (
     <>
       {[v.versao, v.ano].filter(Boolean).join(", ")}. {v.cambio}.{" "}
-      {v.km != null ? `${formatNumber(v.km)} km.` : plain ? "Consultar km." : <Ask what="a quilometragem" car={carName(v)}>Consultar km</Ask>}
+      {v.km != null ? `${formatNumber(v.km)} km.` : plain ? "Consultar km." : <><Ask what="a quilometragem" car={carName(v)}>Consultar km</Ask>.</>}
       {v.status !== "vendido" && statedTerms(v) && ` ${statedTerms(v)}`}
     </>
   );
@@ -39,7 +52,6 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
     <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`}>
       <div className="car__floor">
         <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw" />
-        {isIllustrative(v.imagens[0]) && <span className="tag car__tag">Imagem ilustrativa</span>}
         {v.status !== "disponivel" && <strong className="tag tag--ink car__tag">{STATUS_LABEL[v.status]}</strong>}
       </div>
       <div className="car__body">
@@ -62,6 +74,7 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
         <p className="car__line">
           <CarLine v={v} plain={preview} />
         </p>
+        <EditedNote v={v} />
       </div>
       {!preview && (
         <>

@@ -5,11 +5,12 @@ import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { financeTerms, tradeTerms } from "../lib/terms";
 import type { Plan, usePlan } from "../lib/usePlan";
-import { carName, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { carName, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
 import { Roll } from "./Roll";
+import { EditedNote } from "./VehicleCard";
 
 /** The month first, as large as the page allows; what changes it on the sheet beside; every term below, to compare. */
 export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[]; plan: ReturnType<typeof usePlan> }) {
@@ -41,15 +42,15 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
         {!car && (picked || !cars || (chosenId === undefined && cars.length > 0)) && (
           <div className="sim__car">
             {picked && <CarPic v={picked} eager sizes="(max-width: 860px) 92vw, 50vw" />}
-            {picked && isIllustrative(picked.imagens[0]) && <span className="tag">Imagem ilustrativa</span>}
           </div>
         )}
+        {!car && picked && <EditedNote v={picked} />}
         <p className="sim__big">
           {tooMuch || covered || !price ? (
             <strong>{tooMuch ? "Confira a entrada" : covered ? "Sem parcela" : "Diga o valor"}</strong>
           ) : (
             <>
-              <span>{months}x de</span>
+              <span>{picked && picked.financia !== "sim" && "Se a loja financiar, "}{months}x de</span>
               <strong>
                 <Roll text={formatMoney(chosen.installment)} />
               </strong>

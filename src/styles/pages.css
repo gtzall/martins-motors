@@ -217,6 +217,9 @@
 .convoy__pic .pic {
   transition: scale 0.6s var(--ease);
 }
+.convoy__pic .pic--bleed {
+  width: calc(100% - 16px);
+}
 .convoy__pic .pic--photo {
   width: 64%;
   height: 82%;
@@ -388,6 +391,11 @@
 .bays:not(:has(.bay:not(.bay--free))) .bay__floor {
   aspect-ratio: 4 / 2.5;
 }
+/* A car on a board of its own needs no painted bay. */
+.bay__floor:has(.pic--bleed)::before,
+.bay__floor:has(.pic--bleed)::after {
+  display: none;
+}
 /* The painted lines run away from the visitor, wider at the front. */
 .bay__floor::before {
   content: "";
@@ -501,11 +509,8 @@
   aspect-ratio: 3 / 2;
   border-radius: var(--r-card);
 }
-.sim__car .tag {
-  position: absolute;
-  left: 50%;
-  top: 6%;
-  translate: -50% 0;
+.sim__stage > .edited {
+  margin: 0.5rem 0 1rem;
 }
 .sim__big {
   line-height: 1;
@@ -827,27 +832,63 @@
   margin-top: 1rem;
 }
 
-/* Legal */
+/* Legal: the promise stays in view, the sheet has the points. */
 .legal {
   display: grid;
-  max-width: 1180px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(1.5rem, 5vw, 6rem);
+  align-items: start;
+}
+.legal__stage {
+  position: sticky;
+  top: calc(var(--nav-h) + 1rem);
 }
 .legal__lede {
-  max-width: 34ch;
-  margin-bottom: clamp(2rem, 5vw, 4.5rem);
-  font-size: clamp(1.4rem, 2.5vw, 2.3rem);
+  max-width: 24ch;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  font-size: clamp(1.4rem, 2.3vw, 2.2rem);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: 1.2;
   letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.legal__sheet {
+  padding: clamp(16px, 2.2vw, 34px);
+}
+.legal__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.legal__facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 16px;
+  border-radius: var(--r-btn);
+  background: var(--soft);
+}
+.legal__facts dd {
+  font-size: clamp(1.25rem, 1.7vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.legal__facts dt {
+  margin-top: 4px;
+  color: var(--ink-2);
+  line-height: 1.25;
 }
 .legal__row {
-  display: grid;
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
-  gap: 0.6rem 2rem;
-  padding: 1.9rem 0 2.3rem;
-  border-top: 1.5px solid var(--soft-2);
+  padding: 1.6rem 6px;
+  border-bottom: 1.5px solid var(--line);
+}
+.legal__row:last-child {
+  border: 0;
+  padding-bottom: 0.5rem;
 }
 .legal__row h2 {
+  margin-bottom: 0.5rem;
   font-size: clamp(1.45rem, 2vw, 1.9rem);
 }
 .legal__row p {
@@ -1139,8 +1180,29 @@
   .contact__phone {
     font-size: 11.8vw;
   }
-  .legal__row {
+  .legal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legal__stage {
+    position: static;
+  }
+  .legal__facts {
     grid-template-columns: 1fr;
+  }
+  .legal__facts div {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 13px 16px;
+  }
+  .legal__facts dt {
+    margin: 0;
+    text-align: right;
+  }
+  .legal__sheet {
+    margin-inline: calc(var(--pad) * -1 + 8px);
+    border-radius: 28px;
   }
   .footer__info {
     grid-template-columns: minmax(0, 1fr);

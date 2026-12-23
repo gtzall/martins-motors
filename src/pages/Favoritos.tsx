@@ -14,7 +14,7 @@ import { comparePath, MAX_COMPARE, setCompare, toggleFav, useSaved } from "../li
 import { interestUrl } from "../lib/site";
 import { financeTerms } from "../lib/terms";
 import { useMeta } from "../lib/useMeta";
-import { carName, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { carName, PHONE, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const BAYS = 3;
 const from = "/favoritos";
@@ -129,7 +129,7 @@ function Bay({ v, link }: { v: Vehicle; link: ReturnType<ReturnType<typeof useMo
     <li className={`bay ${sold ? "car--sold" : ""}`}>
       <div className="bay__floor">
         <Link to={vehiclePath(v)} state={{ from }} onClick={link} tabIndex={-1} aria-hidden="true">
-          <CarPic v={v} eager sizes="(max-width: 700px) 92vw, 33vw" />
+          <CarPic v={v} eager sizes={`${PHONE}(max-width: 700px) 92vw, 33vw`} />
         </Link>
         {v.status !== "disponivel" && <span className="tag tag--ink bay__tag">{STATUS_LABEL[v.status]}</span>}
       </div>

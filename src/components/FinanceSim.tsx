@@ -5,7 +5,7 @@ import { formatMoney, formatPrice } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { financeTerms, tradeTerms } from "../lib/terms";
 import type { Plan, usePlan } from "../lib/usePlan";
-import { carName, type Vehicle } from "../lib/vehicle";
+import { carName, PHONE, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { IconWhatsApp } from "./Icons";
 import { MoneyInput } from "./MoneyInput";
@@ -41,7 +41,7 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
         {/* Its place is kept while the stock loads, so the figure below never jumps. */}
         {!car && (picked || !cars || (chosenId === undefined && cars.length > 0)) && (
           <div className="sim__car">
-            {picked && <CarPic v={picked} eager sizes="(max-width: 860px) 92vw, 50vw" />}
+            {picked && <CarPic v={picked} eager sizes={`${PHONE}(max-width: 860px) 92vw, 50vw`} />}
           </div>
         )}
         {!car && picked && <EditedNote v={picked} />}

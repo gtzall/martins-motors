@@ -3,7 +3,7 @@ import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { askUrl, photosUrl } from "../lib/site";
 import { statedTerms } from "../lib/terms";
-import { carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { carName, PHONE, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { CompareToggle, FavButton } from "./SaveButtons";
 
@@ -51,7 +51,7 @@ export function CarCard({ v, preview = false, eager = false, ahead = false, as: 
   return (
     <Tag className={`car ${v.status === "vendido" ? "car--sold" : ""}`}>
       <div className="car__floor">
-        <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw" />
+        <CarPic v={v} still={preview} eager={eager} ahead={ahead} alt={`${carName(v)}, ${v.cor.toLowerCase()}`} sizes={`${PHONE}(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 32vw`} />
         {v.status !== "disponivel" && <strong className="tag tag--ink car__tag">{STATUS_LABEL[v.status]}</strong>}
       </div>
       <div className="car__body">

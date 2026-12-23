@@ -1,6 +1,6 @@
 import { formatKm, formatPrice } from "./format.js";
 import { BUSINESS } from "./site.js";
-import { carName, cutSet, vehiclePath, type Vehicle } from "./vehicle.js";
+import { carName, cutSet, PHONE, vehiclePath, type Vehicle } from "./vehicle.js";
 
 export type PageMeta = { title: string; description: string; path?: string; image?: string; noindex?: boolean; /** The main picture, asked for before the script runs. */ picture?: { src: string; set?: string; sizes: string } };
 
@@ -17,7 +17,7 @@ export const PAGES = {
   "/contato": { title: "Contato", description: `WhatsApp e horário da MM Martins Multimarcas em Guarulhos: ${BUSINESS.phoneDisplay}.` },
   "/privacidade": { title: "Política de privacidade", description: "Como o site da MM Martins Multimarcas trata os seus dados." },
   "/termos": { title: "Termos de uso", description: "Condições de uso do site da MM Martins Multimarcas." },
-  "/admin": { title: "Painel", description: "Área administrativa da MM Martins Multimarcas.", noindex: true, picture: { src: GATE, set: cutSet(GATE), sizes: "(max-width: 812px) 128vw, 1040px" } },
+  "/admin": { title: "Painel", description: "Área administrativa da MM Martins Multimarcas.", noindex: true, picture: { src: GATE, set: cutSet(GATE), sizes: `${PHONE}(max-width: 812px) 96vw, 1040px` } },
 } satisfies Record<string, PageMeta>;
 
 export const NOT_FOUND: PageMeta = { title: "Página não encontrada", description: "Esta página não existe no site da MM Martins Multimarcas.", noindex: true };

@@ -80,8 +80,11 @@ export const bleeds = (src: string) => BLEEDS.has(src);
 /** The cutouts made for the first stock come in four widths; one sent through the panel comes in one. */
 export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${[320, 480, 800].map((w) => `${src.replace(".webp", `-${w}.webp`)} ${w}w`).join(", ")}, ${src} 1200w` : undefined);
 
+/** Goes before the sizes of a picture as wide as a phone: a 3x screen is sent the 800 px file, not the heavier 1200 px one. */
+export const PHONE = "(max-width: 700px) and (min-resolution: 2.5dppx) 60vw, ";
+
 /** How wide the first picture of the car page is. The page and the early request of the server must agree. */
-export const CAR_SIZES = "(max-width: 860px) 100vw, 66vw";
+export const CAR_SIZES = `${PHONE}(max-width: 860px) 100vw, 66vw`;
 
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
 export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {

@@ -1,3 +1,4 @@
+import { isMorphing } from "../lib/morph";
 import { cutSet, type Vehicle } from "../lib/vehicle";
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 export function CarPic({ v, sizes, alt = "", eager = false, ahead = false, still = false, onReady }: Props) {
   const src = v.recorte || v.imagens[0];
   if (!src) return <span className="pic pic--none">Sem foto</span>;
+  const now = isMorphing(); // the page being photographed for the move must already hold its pictures
   const img = (
     <img
       key={src}
@@ -30,12 +32,12 @@ export function CarPic({ v, sizes, alt = "", eager = false, ahead = false, still
       width={v.recorte ? 1200 : 900}
       height={v.recorte ? 900 : 1200}
       draggable={false}
-      loading={eager || ahead ? "eager" : "lazy"}
+      loading={eager || ahead || now ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : ahead ? "low" : undefined}
       ref={onReady && ((img) => void (img?.complete && onReady()))}
       onLoad={onReady}
       onError={onReady}
-      decoding="async"
+      decoding={now ? "sync" : "async"}
     />
   );
   return v.recorte ? img : <span className="print">{img}</span>;

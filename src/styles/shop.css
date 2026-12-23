@@ -219,6 +219,10 @@
   gap: 1.6rem;
   padding: 24px;
 }
+/* The button stays at the foot of the drawer: a field reached by Tab stops above it. */
+.filters :is(input, select) {
+  scroll-margin-block: 40px 130px;
+}
 .filters__top,
 .filters__end {
   display: flex;

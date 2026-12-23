@@ -307,6 +307,9 @@
 .admin__fieldset legend .hint {
   font-weight: 400;
 }
+.held {
+  display: contents;
+}
 .admin__check {
   display: flex;
   align-items: center;

@@ -108,8 +108,8 @@ export default function Avaliacao() {
         {line("ano", "Ano", field("ano", { inputMode: "numeric", maxLength: 4 }))}
         {line("km", "Km, se souber", <MoneyInput id="f-km" prefix="" suffix="km" maxDigits={7} value={f.km ? Number(f.km) : null} onChange={(v) => set("km", v == null ? "" : String(v))} />)}
         {line("cor", "Cor, se quiser", select("cor", PAINT_NAMES, "Escolha"))}
-        {line("cambio", "Câmbio", select("cambio", CAMBIOS))}
-        {line("combustivel", "Combustível", select("combustivel", COMBUSTIVEIS), true)}
+        {line("cambio", "Câmbio, se souber", select("cambio", CAMBIOS, "Escolha"))}
+        {line("combustivel", "Combustível, se souber", select("combustivel", COMBUSTIVEIS, "Escolha"), true)}
         {line("obs", "Observações, se houver", <textarea id="f-obs" className="input" maxLength={800} placeholder="Revisões, batidas, multas, financiamento em aberto" value={f.obs} onChange={(e) => set("obs", e.target.value)} />, true)}
         <button type="submit" className="btn field--wide">
           <IconWhatsApp /> Abrir a mensagem no WhatsApp

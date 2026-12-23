@@ -107,11 +107,13 @@ describe("footer drive", () => {
 });
 
 describe("appraisal", () => {
-  const ok = { ...EMPTY_APPRAISAL, nome: "Teste", marca: "Fiat", modelo: "Uno", ano: "2014", km: "90000", cor: "Prata" };
+  const ok = { ...EMPTY_APPRAISAL, nome: "Teste", marca: "Fiat", modelo: "Uno", ano: "2014", km: "90000", cor: "Prata", combustivel: "Flex", cambio: "Manual" };
   it("names every missing field and rejects odd years", () => {
     expect(Object.keys(validateAppraisal(EMPTY_APPRAISAL))).toEqual(["nome", "marca", "modelo", "ano"]);
     expect(validateAppraisal({ ...ok, ano: "1890" }).ano).toBeTruthy();
     expect(validateAppraisal(ok)).toEqual({});
+    // What the visitor did not say is not stated as a fact.
+    expect(appraisalMessage({ ...EMPTY_APPRAISAL, nome: "Ana" })).not.toMatch(/Combustível|Câmbio/);
   });
   it("writes the WhatsApp message", () => {
     expect(appraisalMessage({ ...ok, objetivo: "Trocar" })).toBe(

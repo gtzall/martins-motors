@@ -154,6 +154,7 @@ table {
 .page-title {
   font-size: clamp(2.75rem, 5.3vw, 5.5rem);
   line-height: 1;
+  letter-spacing: -0.028em; /* tighter than this, rr and ti touch */
   margin: 0 0 clamp(1.25rem, 2.2vw, 2.2rem) -0.03em;
 }
 .sheet {
@@ -229,6 +230,7 @@ table {
   text-decoration-color: rgb(17 19 23 / 0.3);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.24em;
+  padding-block: 5px; /* room for a finger; a line of text keeps its height */
   transition: text-decoration-color 0.15s;
 }
 .linkish {
@@ -524,9 +526,13 @@ textarea.input {
   animation-duration: 0.55s;
   animation-timing-function: var(--ease);
 }
-::view-transition-old(root),
+/* One page leaves before the other arrives, so no text is ever drawn over other text. */
+::view-transition-old(root) {
+  animation-duration: 0.1s;
+}
 ::view-transition-new(root) {
-  animation-duration: 0.22s;
+  animation-duration: 0.18s;
+  animation-delay: 0.05s;
 }
 
 @media (prefers-reduced-motion: reduce) {

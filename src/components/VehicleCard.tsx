@@ -92,7 +92,10 @@ export function CarSkeletons({ n = 3 }: { n?: number }) {
     <ul className="stock" aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
         <li key={i} className="car">
-          <div className="car__floor" />
+          <div className="car__floor">
+            <div className="car__strip" />
+            <div className="car__pic" />
+          </div>
           <div className="car__body">
             <div className="skeleton" style={{ height: 34, width: "62%", marginTop: 26 }} />
             <div className="skeleton" style={{ height: 18, width: "84%", marginTop: 16 }} />

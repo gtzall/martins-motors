@@ -155,7 +155,7 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
           <dl className="about__more">
             <div>
               <dt>Quilometragem</dt>
-              <dd>{v.km == null ? <>Não está no anúncio. <Ask what="a quilometragem" car={name}>Pedir foto do painel</Ask></> : formatKm(v.km)}</dd>
+              <dd>{v.km == null ? <>Não está no anúncio. <Ask what="a quilometragem, com uma foto do painel," car={name}>Pedir foto do painel</Ask></> : formatKm(v.km)}</dd>
             </div>
             <div>
               <dt>Câmbio</dt>

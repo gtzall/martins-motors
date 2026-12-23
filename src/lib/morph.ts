@@ -27,9 +27,11 @@ function tag(only?: string[]) {
   return () => tagged.forEach((el) => (el.style.viewTransitionName = ""));
 }
 
+const canMorph = () => "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Runs `change` with the photos of `only` (or of every car on screen) moving from their old place to the new one. */
 export function morph(change: () => void | Promise<void>, only?: string[]) {
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return void change();
+  if (!canMorph()) return void change();
   let clear = tag(only);
   const skip = () => t.skipTransition(); // a tap in the middle is an order, not something to wait for
   const t = document.startViewTransition(async () => {
@@ -71,6 +73,15 @@ const settled = (go: () => void) =>
     arrived = finish;
     go();
   });
+
+/** The browser's own Back and Forward move the photos too. Call before the router starts: the router hears of the change only when the old page has been photographed. */
+export function morphHistory() {
+  window.addEventListener("popstate", (e) => {
+    if (morphing || (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition || !canMorph()) return;
+    e.stopImmediatePropagation();
+    morph(() => settled(() => window.dispatchEvent(new PopStateEvent("popstate", { state: e.state }))));
+  });
+}
 
 export function useMorph() {
   const navigate = useNavigate();

@@ -18,9 +18,25 @@ const GATE_CAR = PAGES["/admin"].picture;
 type Auth = { adminExists: boolean; authenticated: boolean; setup?: "open" | "code" | "closed" };
 type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?: string };
 type Trashed = { vehicle: Vehicle; deletedAt: string };
-type Toast = { text: string; undo?: () => void } | null;
+type Toast = { text: string; undo?: () => void; /** The listing this asks to complete. */ needs?: string } | null;
 
 /** Changes the server has not confirmed. Kept outside the panel, so a session that ends in the middle of the work loses nothing. */
+const stillMissing = (fields: string[]) => `Para aparecer no site, falta preencher: ${fields.join(", ")}.`;
+
+/** A number still being typed is not a price: it is kept here and saved when the field is left or Enter is pressed. */
+function Held({ value, save, children }: { value: number | null; save: (v: number | null) => void; children: (value: number | null, hold: (v: number | null) => void) => ReactNode }) {
+  const [draft, setDraft] = useState<number | null | undefined>();
+  const done = () => {
+    if (draft !== undefined && draft !== value) save(draft);
+    setDraft(undefined);
+  };
+  return (
+    <span className="held" onBlur={done} onKeyDown={(e) => e.key === "Enter" && done()}>
+      {children(draft === undefined ? value : draft, setDraft)}
+    </span>
+  );
+}
+
 const unsaved = new Map<string, { fields: Partial<Vehicle>; timer: number }>();
 
 export default function Admin() {
@@ -83,6 +99,8 @@ function AuthForm({ setup, expired, onDone }: { setup: Auth["setup"]; expired: b
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [plain, setPlain] = useState(false);
+  const type = plain ? "text" : "password";
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [falls, setFalls] = useState(0);
@@ -115,21 +133,25 @@ function AuthForm({ setup, expired, onDone }: { setup: Auth["setup"]; expired: b
         {setup === "code" && (
           <label className="field">
             <span>Código de instalação</span>
-            <input className="input" type="password" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+            <input className="input" type={type} spellCheck={false} autoCapitalize="none" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
             <span className="hint">Quem publicou o site tem esse código.</span>
           </label>
         )}
         <label className="field">
           <span>Senha</span>
-          <input className="input" type="password" required minLength={setup ? 10 : 1} autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={setup !== "code"} />
+          <input className="input" type={type} spellCheck={false} autoCapitalize="none" required minLength={setup ? 10 : 1} autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={setup !== "code"} />
           {setup && <span className="hint">Mínimo de 10 caracteres.</span>}
         </label>
         {setup && (
           <label className="field">
             <span>Repita a senha</span>
-            <input className="input" type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <input className="input" type={type} spellCheck={false} autoCapitalize="none" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </label>
         )}
+        <label className="admin__check">
+          <input type="checkbox" checked={plain} onChange={(e) => setPlain(e.target.checked)} />
+          <span>Mostrar a senha</span>
+        </label>
         {error && <p className="error-text" role="alert">{error}</p>}
         <button className="btn" disabled={busy || open}>{open ? "Abrindo" : busy ? "Conferindo" : setup ? "Criar e entrar" : "Entrar no painel"}</button>
         <Link to="/" className="link">Voltar ao site</Link>
@@ -244,8 +266,11 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
       const before = listRef.current?.find((v) => v.id === id);
       if (before && fields.status && fields.status !== "rascunho") {
         const missing = missingToPublish({ ...before, ...fields });
-        if (missing.length) return showToast({ text: `Para aparecer no site, falta preencher: ${missing.join(", ")}.` });
+        if (missing.length) return showToast({ text: stillMissing(missing), needs: id });
       }
+      // What the notice asks for shrinks as it is filled in, and the notice leaves with the last item.
+      const left = before ? missingToPublish({ ...before, ...fields }) : [];
+      setToast((t) => (t?.needs === id ? (left.length ? { ...t, text: stillMissing(left) } : null) : t));
       setVehicles((list) => list?.map((v) => (v.id === id ? { ...v, ...fields } : v)) ?? list);
       const prev = pending.current.get(id);
       window.clearTimeout(prev?.timer);
@@ -258,6 +283,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
+      (document.activeElement as HTMLElement | null)?.blur(); // a number still being typed counts as a change
       if (pending.current.size) e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
@@ -355,7 +381,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
                 </button>
                 <label className="admin__inline">
                   <span className="sr-only">Preço de {v.marca} {v.modelo}</span>
-                  <MoneyInput value={v.preco} onChange={(preco) => patch(v.id, { preco: preco ?? 0 })} />
+                  <Held value={v.preco} save={(preco) => patch(v.id, { preco: preco ?? 0 }, 0)}>{(n, hold) => <MoneyInput value={n} onChange={hold} />}</Held>
                 </label>
                 <label className="admin__inline">
                   <span className="sr-only">Situação de {v.marca} {v.modelo}</span>
@@ -445,10 +471,6 @@ function Editor({
     value: v[k],
     onChange: (e: { target: { value: string } }) => patch({ [k]: e.target.value }),
   });
-  const int = (k: "ano" | "portas") => ({
-    value: v[k],
-    onChange: (e: { target: { value: string } }) => patch({ [k]: Math.round(Number(e.target.value) || 0) }),
-  });
 
   const upload = async (files: FileList | File[]) => {
     const list = [...files].filter((f) => f.type.startsWith("image/"));
@@ -533,16 +555,13 @@ function Editor({
         </div>
         <label className="field"><span>Versão</span><input className="input" maxLength={80} {...text("versao")} /></label>
         <div className="form__row">
-          <label className="field"><span>Preço</span><MoneyInput value={v.preco} onChange={(preco) => patch({ preco: preco ?? 0 })} /></label>
-          <label className="field"><span>Ano</span><input className="input" type="number" min={1950} max={new Date().getFullYear() + 1} {...int("ano")} /></label>
+          <label className="field"><span>Preço</span><Held value={v.preco} save={(preco) => patch({ preco: preco ?? 0 }, 0)}>{(n, hold) => <MoneyInput value={n} onChange={hold} />}</Held></label>
+          <label className="field"><span>Ano</span><Held value={v.ano} save={(ano) => patch({ ano: ano ?? 0 }, 0)}>{(n, hold) => <input className="input" type="number" min={1950} max={new Date().getFullYear() + 1} value={n ?? ""} onChange={(e) => hold(e.target.value ? Math.round(Number(e.target.value)) : null)} />}</Held></label>
         </div>
         <div className="form__row">
           <label className="field">
             <span>Quilometragem</span>
-            <input className="input" inputMode="numeric" placeholder="Deixe vazio se não souber" value={v.km ?? ""} onChange={(e) => {
-              const d = e.target.value.replace(/\D/g, "").slice(0, 7);
-              patch({ km: d ? Number(d) : null });
-            }} />
+            <Held value={v.km} save={(km) => patch({ km }, 0)}>{(n, hold) => <MoneyInput prefix="" suffix="km" maxDigits={7} placeholder="Vazio se não souber" value={n} onChange={hold} />}</Held>
           </label>
           <label className="field"><span>Cor</span><input className="input" maxLength={30} list="cores" {...text("cor")} /><datalist id="cores">{PAINT_NAMES.map((c) => <option key={c} value={c} />)}</datalist></label>
         </div>

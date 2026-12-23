@@ -34,8 +34,7 @@ export function Nav() {
   const forSale = vehicles?.filter((v) => v.status !== "vendido").length;
   // A saved car that left the stock no longer counts.
   const saved = vehicles ? favs.filter((id) => vehicles.some((v) => v.id === id)).length : favs.length;
-  // On the home page the white part waits on the stock, which is where the page leads.
-  const here = pathname === "/" ? LINKS[0] : LINKS.find((l) => pathname === l.to || l.also?.test(pathname));
+  const here = LINKS.find((l) => pathname === l.to || l.also?.test(pathname));
   const deep = /^\/(veiculo|comparar)/.test(pathname);
   const from = (state as { from?: string } | null)?.from;
 

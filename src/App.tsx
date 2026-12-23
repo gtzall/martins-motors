@@ -22,8 +22,16 @@ export default function App() {
   const isAdmin = useLocation().pathname.startsWith("/admin");
   useEffect(listenForHorn, []);
   useEffect(() => {
-    const timer = window.setTimeout(() => shop.forEach((load) => void load().catch(() => undefined)), 2500);
-    return () => window.clearTimeout(timer);
+    const all = () => shop.forEach((load) => void load().catch(() => undefined));
+    const timer = window.setTimeout(all, 2500);
+    // A finger or a pointer on a link of the shop does not wait for the timer.
+    const near = (e: Event) => (e.target as Element).closest?.('a[href^="/veiculo"], a[href^="/estoque"], a[href^="/comparar"]') && all();
+    const signs = ["pointerover", "pointerdown", "focusin"] as const;
+    signs.forEach((s) => document.addEventListener(s, near, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      signs.forEach((s) => document.removeEventListener(s, near));
+    };
   }, []);
   return (
     <>

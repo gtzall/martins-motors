@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { withHead } from "./server/head";
-import { NOT_FOUND, PAGES } from "./src/lib/pages";
+import { NOT_FOUND, PAGES, UNKNOWN_CAR } from "./src/lib/pages";
 
 type FetchHandler = { default: { fetch: (req: Request) => Promise<Response> } };
 
@@ -65,6 +65,13 @@ function devApi(): Plugin {
 /** One real file per fixed page, each with its own head, and a 404.html that Vercel serves with status 404. */
 function pageFiles(): Plugin {
   let out = "dist";
+  /** What each page of src/pages needs besides the entry, asked for with the HTML instead of after the script runs. */
+  const needs = new Map<string, string[]>();
+  const ahead = (html: string, page: string, stock: boolean) =>
+    html.replace(
+      "</head>",
+      () => `${(needs.get(page) ?? []).map((f) => `  <link rel="modulepreload" crossorigin href="/${f}" />\n`).join("")}${stock ? '  <link rel="preload" as="fetch" href="/api/vehicles" crossorigin />\n' : ""}  </head>`,
+    );
   return {
     name: "page-files",
     apply: "build",
@@ -77,14 +84,35 @@ function pageFiles(): Plugin {
           .filter((f) => /host-grotesk-latin-wght-normal.*\.woff2$/.test(f))
           .map((f) => ({ tag: "link", attrs: { rel: "preload", href: `/${f}`, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" as const })),
     },
+    generateBundle(_, bundle) {
+      const chunks = Object.values(bundle).filter((c) => c.type === "chunk");
+      const entry = chunks.find((c) => c.isEntry)?.fileName;
+      const reach = (file: string, seen = new Set<string>()): Set<string> => {
+        if (file === entry || seen.has(file)) return seen;
+        seen.add(file);
+        chunks.find((c) => c.fileName === file)?.imports.forEach((f) => reach(f, seen));
+        return seen;
+      };
+      for (const c of chunks) {
+        const page = c.facadeModuleId?.match(/src\/pages\/(\w+)\.tsx$/)?.[1];
+        if (page) needs.set(page, [...reach(c.fileName)]);
+      }
+    },
     closeBundle() {
       const shell = readFileSync(join(out, "index.html"), "utf8");
       const write = (file: string, html: string) => {
         mkdirSync(dirname(join(out, file)), { recursive: true });
         writeFileSync(join(out, file), html);
       };
-      for (const [path, meta] of Object.entries(PAGES)) if (path !== "/") write(`${path.slice(1)}/index.html`, withHead(shell, { ...meta, path }));
-      write("404.html", withHead(shell, NOT_FOUND));
+      const STOCK = ["/estoque", "/comparar", "/favoritos", "/financiamento"];
+      for (const [path, meta] of Object.entries(PAGES)) {
+        if (path === "/") continue;
+        const page = path[1].toUpperCase() + path.slice(2);
+        if (!needs.has(page)) throw new Error(`no page file for ${path}`);
+        write(`${path.slice(1)}/index.html`, ahead(withHead(shell, { ...meta, path }), page, STOCK.includes(path)));
+      }
+      write("404.html", ahead(withHead(shell, NOT_FOUND), "NotFound", false));
+      write("veiculo.html", ahead(withHead(shell, { ...UNKNOWN_CAR, noindex: true }), "Veiculo", true)); // api/car.ts fills in each car
     },
   };
 }

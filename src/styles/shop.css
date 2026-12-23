@@ -717,7 +717,6 @@
 }
 @keyframes arrive {
   from {
-    opacity: 0;
     translate: var(--from) 0;
   }
 }

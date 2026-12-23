@@ -131,7 +131,12 @@
 .show__turn {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 2px;
+  min-height: 90px; /* the place of the colours and of the button, so nothing above moves when they come */
+}
+.show--still .show__turn {
+  min-height: 44px;
 }
 .show__turn fieldset {
   display: flex;
@@ -218,6 +223,28 @@
   margin: 9% auto 0;
   border-radius: var(--r-card);
 }
+/* The car is the subject: its name, price and line wait for it. */
+.convoy__name,
+.convoy__price,
+.convoy__line {
+  transition: opacity 0.3s;
+}
+.convoy li.is-waiting :is(.convoy__name, .convoy__price, .convoy__line) {
+  opacity: 0;
+}
+/* Until then, its shade marks the place. */
+.convoy__pic {
+  position: relative;
+}
+.convoy li.is-waiting .convoy__pic::after {
+  content: "";
+  position: absolute;
+  inset: auto 14% 8%;
+  height: 9%;
+  border-radius: 50%;
+  background: rgb(17 19 23 / 0.2);
+  filter: blur(12px);
+}
 .convoy__name {
   padding-left: calc(var(--w) * 0.13);
   font-size: calc(5 * var(--u));
@@ -257,6 +284,7 @@
   height: auto;
   padding-top: 100dvh;
   overflow: visible;
+  overflow-x: clip; /* the car's box is wider than a phone */
 }
 .show--still .show__foot {
   inset: calc(100dvh - 28px) 0 auto;
@@ -267,6 +295,12 @@
   top: 0;
   translate: 0 0;
   overflow-x: auto;
+  padding-bottom: 24px;
+}
+@media (max-width: 860px) {
+  .show--still .convoy li {
+    --w: 84vw; /* the next car shows that the row goes on */
+  }
 }
 
 .services {
@@ -963,9 +997,9 @@
     top: calc(var(--nav-h) + var(--drop));
   }
   .show__car {
-    top: calc(var(--nav-h) + var(--drop) - 3 * var(--u));
-    width: calc(130 * var(--u));
-    margin-left: calc(-65 * var(--u));
+    top: calc(var(--nav-h) + var(--drop) + 5.8 * var(--u));
+    width: calc(116 * var(--u));
+    margin-left: calc(-58.5 * var(--u));
   }
   .show__foot {
     grid-template-columns: minmax(0, 1fr);

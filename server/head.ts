@@ -12,6 +12,8 @@ export const jsonForScript = (data: unknown) => JSON.stringify(data).replace(/[<
 const OPEN = "<!--page-->";
 const CLOSE = "<!--/page-->";
 
+const HOME = /<!--home-->.*?<!--\/home-->/s; // the opening drawn in the page itself, only for "/"
+
 /** Swaps the block between the page marks of index.html for the head of another page. */
 export function withHead(shell: string, meta: PageMeta, data?: unknown): string {
   const from = shell.indexOf(OPEN);
@@ -29,9 +31,10 @@ export function withHead(shell: string, meta: PageMeta, data?: unknown): string 
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${image}" />`,
+    meta.picture ? `<link rel="preload" as="image" href="${escapeHtml(meta.picture.src)}"${meta.picture.set ? ` imagesrcset="${escapeHtml(meta.picture.set)}" imagesizes="${escapeHtml(meta.picture.sizes)}"` : ""} fetchpriority="high" />` : "",
     data ? `<script type="application/ld+json">${jsonForScript(data)}</script>` : "",
   ];
-  return `${shell.slice(0, from + OPEN.length)}\n    ${lines.filter(Boolean).join("\n    ")}\n    ${shell.slice(to)}`;
+  return `${shell.slice(0, from + OPEN.length)}\n    ${lines.filter(Boolean).join("\n    ")}\n    ${shell.slice(to).replace(HOME, "")}`;
 }
 
 const AVAILABILITY = { disponivel: "InStock", reservado: "Reserved", vendido: "SoldOut", rascunho: "OutOfStock" } as const;

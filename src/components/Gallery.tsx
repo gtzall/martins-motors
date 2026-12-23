@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
+import { CAR_SIZES, cutSet, isIllustrative, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { IconChevron, IconClose, IconExpand } from "./Icons";
 
@@ -92,7 +92,7 @@ export function Gallery({ v, title }: { v: Vehicle; title: string }) {
         <div ref={strip} className="strip" tabIndex={n > 1 ? 0 : undefined} role="group" aria-label={`Fotos: ${title}`} onScroll={onScroll}>
           {v.recorte && (
             <figure className="strip__slide strip__slide--cut">
-              <CarPic v={v} eager alt={title} sizes="(max-width: 860px) 100vw, 66vw" />
+              <CarPic v={v} eager alt={title} sizes={CAR_SIZES} />
               {isIllustrative(v.imagens[0]) && <figcaption className="tag">Imagem ilustrativa</figcaption>}
             </figure>
           )}

@@ -224,7 +224,7 @@ export default function Estoque() {
         {vehicles && (
           <ul ref={list} className="stock" aria-hidden={result.length === 0}>
             {result.map((v, i) => (
-              <CarCard key={v.id} v={v} eager={i < 2} />
+              <CarCard key={v.id} v={v} eager={i === 0} ahead={i < 3} />
             ))}
             {result.length > 0 && (
               <li className="wanted">

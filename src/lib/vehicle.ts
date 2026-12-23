@@ -76,6 +76,9 @@ export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUST
 /** The cutouts made for the first stock come in three widths; one sent through the panel comes in one. */
 export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-320.webp")} 320w, ${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
 
+/** How wide the first picture of the car page is. The page and the early request of the server must agree. */
+export const CAR_SIZES = "(max-width: 860px) 100vw, 66vw";
+
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
 export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {
   return [!v.marca.trim() && "marca", !v.modelo.trim() && "modelo", !(v.preco > 0) && "preço"].filter((x): x is string => Boolean(x));

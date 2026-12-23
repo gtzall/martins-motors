@@ -2,11 +2,11 @@ import { carData, carImage, withHead } from "../server/head.js";
 import { listVehicles } from "../server/vehicles.js";
 import { carMeta, NOT_FOUND, UNKNOWN_CAR } from "../src/lib/pages.js";
 import { SITE_URL } from "../src/lib/site.js";
-import { idFromParam } from "../src/lib/vehicle.js";
+import { CAR_SIZES, cutSet, idFromParam } from "../src/lib/vehicle.js";
 
 let shell: string | undefined; // a deployment never changes its own index.html
 
-/** The built index.html of this same deployment. The host header is only followed when Vercel says it is ours. */
+/** The built page for cars (vite.config.ts) of this same deployment. The host header is only followed when Vercel says it is ours. */
 async function loadShell(req: Request): Promise<string> {
   if (shell) return shell;
   const { VERCEL, VERCEL_URL, VERCEL_BRANCH_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
@@ -15,9 +15,9 @@ async function loadShell(req: Request): Promise<string> {
   const origin = !VERCEL ? new URL(req.url).origin : ours ? `https://${host}` : SITE_URL;
   // Previews sit behind Vercel's own login, so the visitor's pass goes along to the same host.
   const cookie = ours && req.headers.get("cookie");
-  const res = await fetch(`${origin}/index.html`, { headers: cookie ? { cookie } : {} });
+  const res = await fetch(`${origin}/veiculo.html`, { headers: cookie ? { cookie } : {} });
   const html = await res.text();
-  if (!res.ok || !html.includes("<!--page-->")) throw new Error(`index.html answered ${res.status}`);
+  if (!res.ok || !html.includes("<!--page-->")) throw new Error(`veiculo.html answered ${res.status}`);
   return (shell = html);
 }
 
@@ -36,6 +36,7 @@ export default {
     if (!vehicles) return answer(withHead(html, UNKNOWN_CAR), 503);
     const car = vehicles.find((v) => v.id === id);
     if (!car) return answer(withHead(html, NOT_FOUND), 404);
-    return answer(withHead(html, { ...carMeta(car), image: carImage(car) }, carData(car)), 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+    const src = car.recorte || car.imagens[0];
+    return answer(withHead(html, { ...carMeta(car), image: carImage(car), picture: src ? { src, set: cutSet(src), sizes: CAR_SIZES } : undefined }, carData(car)), 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
   },
 };

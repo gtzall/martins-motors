@@ -11,7 +11,7 @@
     <meta property="og:description" content="Carros usados com foto, preço e ficha de cada um. Compra, venda, troca e financiamento, em até 18x no cartão." />
     <meta property="og:url" content="https://mm-ten-blond.vercel.app/" />
     <meta property="og:image" content="https://mm-ten-blond.vercel.app/og.jpg" />
-    <link rel="preload" href="/hero-poster.webp" imagesrcset="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" imagesizes="(max-width: 860px) 145vw, 88vw" as="image" type="image/webp" fetchpriority="high" />
+    <link rel="preload" href="/hero-poster.webp" imagesrcset="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" imagesizes="(max-width: 860px) 130vw, 88vw" as="image" type="image/webp" fetchpriority="high" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -44,7 +44,8 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The opening of the home page, drawn before any script: the same marks as Showroom.tsx, which takes its place. Other pages lose it in the build. -->
+    <div id="root"><!--home--><section class="show"><div class="show__stage"><h1 class="show__name"><span class="sr-only">MM Martins Multimarcas, carros usados em Guarulhos</span><span aria-hidden="true"><span style="margin-right:-0.05em">M</span><span style="margin-right:-0.052em">a</span><span style="margin-right:-0.012em">r</span><span style="margin-right:-0.016em">t</span><span style="margin-right:-0.036em">i</span><span style="margin-right:-0.036em">n</span><span style="margin-right:0em">s</span></span></h1><div class="show__car"><img src="/hero-poster.webp" srcset="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" sizes="(max-width: 860px) 130vw, 88vw" alt="" width="1600" height="800" fetchpriority="high" /></div></div></section><!--/home--></div>
     <noscript>Ative o JavaScript para ver o estoque da MM Martins Multimarcas. WhatsApp: (11) 95350-1557.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

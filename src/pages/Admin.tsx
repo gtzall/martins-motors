@@ -13,6 +13,7 @@ import { useMeta } from "../lib/useMeta";
 import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const TERM_LABEL = { consultar: "Não informar", sim: "Sim", nao: "Não", so: "Só um tipo de carro" };
+const GATE_CAR = PAGES["/admin"].picture;
 type Auth = { adminExists: boolean; authenticated: boolean; setup?: "open" | "code" | "closed" };
 type Save = { state: "idle" | "saving" | "saved" | "error"; at?: Date; message?: string };
 type Trashed = { vehicle: Vehicle; deletedAt: string };
@@ -51,7 +52,7 @@ function Gate({ lift = 0, children }: { /** 0 closed, 1 a gap while the password
   return (
     <div className="gate" data-lift={lift}>
       <div className="gate__floor" aria-hidden="true">
-        <img src="/images/recorte-freemont-2012.webp" alt="" width={1200} height={900} />
+        <img src={GATE_CAR.src} srcSet={GATE_CAR.set} sizes={GATE_CAR.sizes} alt="" width={1200} height={900} />
       </div>
       <div className="gate__door">
         <Logo className="gate__mm" />

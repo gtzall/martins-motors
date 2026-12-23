@@ -22,6 +22,7 @@ describe("page heads", () => {
     expect(html).toContain("<title>Estoque de carros usados | MM Martins Multimarcas</title>");
     expect(html).toContain('rel="canonical" href="https://mm-ten-blond.vercel.app/estoque"');
     expect(html).not.toContain("hero-poster");
+    expect(html).toContain('<div id="root"></div>'); // the drawn opening belongs to the home page only
   });
   it("escapes listing text in the tags and in the data", () => {
     const evil = { ...corolla, modelo: '"><script>alert(1)</script>', descricao: "</script><img src=x onerror=alert(1)> $& $1" };

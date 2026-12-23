@@ -1,8 +1,8 @@
-import { carData, carImage, withHead } from "../server/head.js";
+import { carData, carImage, escapeHtml, withHead } from "../server/head.js";
 import { listVehicles } from "../server/vehicles.js";
 import { carMeta, NOT_FOUND, UNKNOWN_CAR } from "../src/lib/pages.js";
 import { SITE_URL } from "../src/lib/site.js";
-import { CAR_SIZES, cutSet, idFromParam } from "../src/lib/vehicle.js";
+import { bleeds, CAR_SIZES, carName, cutSet, idFromParam, type Vehicle } from "../src/lib/vehicle.js";
 
 let shell: string | undefined; // a deployment never changes its own index.html
 
@@ -21,6 +21,14 @@ async function loadShell(req: Request): Promise<string> {
   return (shell = html);
 }
 
+/** Draws the car before any script runs, in the marks of Veiculo.tsx and Gallery.tsx, which take its place. */
+function withCar(html: string, car: Vehicle) {
+  const src = car.recorte;
+  const img = `<img class="pic pic--cut${bleeds(src) ? " pic--bleed" : ""}" src="${escapeHtml(src)}" srcset="${escapeHtml(cutSet(src) ?? src)}" sizes="${CAR_SIZES}" alt="${escapeHtml(carName(car))}" width="1200" height="900" fetchpriority="high" />`;
+  const drawn = `<article class="page wrap vehicle"><div class="crumbs"></div><div class="vd"><div class="gallery"><div class="gallery__main"><div class="strip"><figure class="strip__slide strip__slide--cut">${img}</figure></div></div></div></div></article>`;
+  return html.replace('<div id="root"></div>', () => `<div id="root">${drawn}</div>`);
+}
+
 /** /veiculo/:slug with the car's own title, description, image and data, for shared links and search engines. */
 export default {
   async fetch(req: Request): Promise<Response> {
@@ -37,6 +45,7 @@ export default {
     const car = vehicles.find((v) => v.id === id);
     if (!car) return answer(withHead(html, NOT_FOUND), 404);
     const src = car.recorte || car.imagens[0];
-    return answer(withHead(html, { ...carMeta(car), image: carImage(car), picture: src ? { src, set: cutSet(src), sizes: CAR_SIZES } : undefined }, carData(car)), 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+    const page = withHead(html, { ...carMeta(car), image: carImage(car), picture: src ? { src, set: cutSet(src), sizes: CAR_SIZES } : undefined }, carData(car));
+    return answer(car.recorte ? withCar(page, car) : page, 200, "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
   },
 };

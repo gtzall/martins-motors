@@ -58,6 +58,7 @@ describe("/veiculo", () => {
     expect(html).toContain("<title>Toyota Corolla 2009, ");
     expect(html).toContain('property="og:image" content="https://mm-ten-blond.vercel.app/images/corolla-2009-1.jpg"');
     expect(data(html).name).toBe("Toyota Corolla 2009 XEi 1.8");
+    expect(html).toMatch(/<div id="root"><article.*recorte-corolla-2009-480\.webp 480w.*<\/article><\/div>/); // the car shows before the script
     const gone = await open("777-nada");
     expect(gone.status).toBe(404);
     expect(await gone.text()).toContain('name="robots" content="noindex"');

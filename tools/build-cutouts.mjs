@@ -158,7 +158,7 @@ for (const [name, car] of Object.entries(CARS)) {
     .composite([{ input: await shade(34, 0.42, 14) }, { input: await shade(9, 0.62, 3) }, { input: body, left, top }])
     .png()
     .toBuffer();
-  for (const width of [W, 640, 320]) {
+  for (const width of [W, 800, 480, 320]) {
     const file = `recorte-${name}${width === W ? "" : `-${width}`}.webp`;
     const { size: bytes } = await sharp(picture).resize(width).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(IMAGES + file);
     console.log(file, `${Math.round(bytes / 1024)} KB`);

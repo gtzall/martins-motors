@@ -77,8 +77,8 @@ export const isIllustrative = (src: string | undefined) => Boolean(src && ILLUST
 const BLEEDS = new Set(["/images/recorte-uno-2014.webp", "/images/recorte-spin-2017.webp"]);
 export const bleeds = (src: string) => BLEEDS.has(src);
 
-/** The cutouts made for the first stock come in three widths; one sent through the panel comes in one. */
-export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${src.replace(".webp", "-320.webp")} 320w, ${src.replace(".webp", "-640.webp")} 640w, ${src} 1200w` : undefined);
+/** The cutouts made for the first stock come in four widths; one sent through the panel comes in one. */
+export const cutSet = (src: string) => (src.startsWith("/images/recorte-") ? `${[320, 480, 800].map((w) => `${src.replace(".webp", `-${w}.webp`)} ${w}w`).join(", ")}, ${src} 1200w` : undefined);
 
 /** How wide the first picture of the car page is. The page and the early request of the server must agree. */
 export const CAR_SIZES = "(max-width: 860px) 100vw, 66vw";

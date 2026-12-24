@@ -65,7 +65,8 @@ export function ScrollKeeper({ at: { key, pathname, search, hash } }: { at: Loca
     address.current = pathname + search;
     if (same && hash) return pageArrived(); // a place on the page already open: the browser goes there
     // A filter replaces the address of the same page and must not move it.
-    const stop = how === "REPLACE" ? undefined : reach(how === "POP" && !fresh ? (spots[spot] ?? 0) : 0);
+    // A visit starts where it is: whoever already scrolled the drawn page is not pulled back up.
+    const stop = how === "REPLACE" || (fresh && how === "POP") ? undefined : reach(how === "POP" && !fresh ? (spots[spot] ?? 0) : 0);
     fresh = false;
     pageArrived();
     return stop;

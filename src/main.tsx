@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { startTransition, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
@@ -35,12 +35,15 @@ function handOver() {
   return app;
 }
 const start = () =>
-  createRoot(root.querySelector(".show, .stock, .vehicle") ? handOver() : root).render(
-    <StrictMode>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </StrictMode>,
+  // As a transition the first render gives way to a finger that is already scrolling the drawn page.
+  startTransition(() =>
+    createRoot(root.querySelector(".show, .stock, .vehicle") ? handOver() : root).render(
+      <StrictMode>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </StrictMode>,
+    ),
   );
 // A first screen that came drawn stays until the app can show the same cars, instead of giving way to empty boxes. Not for long: a slow answer has its own message.
 const drawn = root.childElementCount ? loadCode(codeOf(location.pathname)) : undefined;

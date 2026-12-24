@@ -455,6 +455,10 @@
 .plan {
   margin-top: clamp(4.5rem, 9vw, 9rem);
   scroll-margin-top: 2rem;
+  margin-inline: calc(var(--pad) * -1); /* room for the shadows, which are cut at the edge of what is laid out late */
+  padding-inline: var(--pad);
+  content-visibility: auto; /* laid out when it comes near, so a slow phone opens the car sooner */
+  contain-intrinsic-block-size: auto 900px;
 }
 .plan > h2 {
   margin-bottom: clamp(1.5rem, 3vw, 2.75rem);

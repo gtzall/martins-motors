@@ -995,6 +995,8 @@
   background: var(--sheet);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 700px;
 }
 .footer__info {
   display: grid;
@@ -1247,7 +1249,7 @@
     width: 100%;
   }
   .sim__big strong {
-    font-size: min(16.4vw, 6rem);
+    font-size: min(16.4vw, 6rem, calc((100vw - 2 * var(--pad)) / var(--ems, 1)));
   }
   .terms {
     font-size: 1.1rem;

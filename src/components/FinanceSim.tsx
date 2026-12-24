@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { DEFAULT_ENTRY, parseRate, simulate, TERMS } from "../lib/finance";
 import { formatMoney, formatPrice } from "../lib/format";
+import { inEms } from "../lib/letters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { financeTerms, tradeTerms } from "../lib/terms";
 import type { Plan, usePlan } from "../lib/usePlan";
@@ -51,7 +52,7 @@ export function FinanceSim({ car, cars, plan }: { car?: Vehicle; cars?: Vehicle[
           ) : (
             <>
               <span>{picked && picked.financia !== "sim" && "Se a loja financiar, "}{months}x de</span>
-              <strong>
+              <strong style={{ "--ems": inEms(formatMoney(chosen.installment)) } as CSSProperties}>
                 <Roll text={formatMoney(chosen.installment)} />
               </strong>
             </>

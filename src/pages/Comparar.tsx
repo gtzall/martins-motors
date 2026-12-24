@@ -26,7 +26,7 @@ const FACTS: { label: string; text: (v: Vehicle) => string; empty?: (v: Vehicle)
   { label: "Câmbio", text: (v) => v.cambio },
   { label: "Combustível", text: (v) => v.combustivel },
   { label: "Cor", text: (v) => v.cor, empty: (v) => ask("a cor", v) },
-  { label: "Portas", text: (v) => `${v.portas} portas` },
+  { label: "Portas", text: (v) => (v.portas ? `${v.portas} portas` : ""), empty: (v) => ask("quantas portas tem", v) },
   { label: "Troca", text: (v) => tradeTerms(v).said, empty: (v) => ask("se aceita troca no negócio", v) },
   { label: "Financiamento", text: (v) => financeTerms(v).said, empty: (v) => ask("se pode ser financiado e as condições", v) },
 ];

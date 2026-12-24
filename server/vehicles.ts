@@ -15,13 +15,14 @@ export const vehicleFields = z.object({
   marca: text(40),
   modelo: text(60),
   versao: text(80),
-  ano: z.number().int().min(1950).max(new Date().getFullYear() + 1),
+  // Empty (0 or "") is what a new draft has: a fact nobody chose is never shown as one.
+  ano: z.union([z.literal(0), z.number().int().min(1950).max(new Date().getFullYear() + 1)]),
   km: z.number().int().min(0).max(2_000_000).nullable(),
   preco: z.number().int().min(0).max(20_000_000),
-  combustivel: z.enum(COMBUSTIVEIS),
-  cambio: z.enum(CAMBIOS),
+  combustivel: z.enum(["", ...COMBUSTIVEIS]),
+  cambio: z.enum(["", ...CAMBIOS]),
   cor: text(30),
-  portas: z.number().int().min(2).max(5),
+  portas: z.union([z.literal(0), z.number().int().min(2).max(5)]),
   destaque: z.boolean(),
   status: z.enum(STATUSES),
   troca: z.enum(TROCAS),
@@ -49,10 +50,10 @@ const WITHDRAWN = new Set(["/images/recorte-spin-2017.webp", "/images/recorte-un
 /** Share images of the first stock (tools/build-posters.mjs), by listing: the key of the facts each one shows. */
 const POSTERS: Record<string, string> = {
   "1": "1cmfarn",
-  "2": "1iji04o",
-  "3": "l4o84u",
-  "4": "1pl18zq",
-  "5": "1509g97",
+  "2": "14ow6ga",
+  "3": "1k87ufs",
+  "4": "gj8xn0",
+  "5": "179cqby",
 };
 const posterFor = (id: string) => (POSTERS[id] ? `/images/cartaz-${id}.jpg#${POSTERS[id]}` : "");
 type Seeded = Partial<Pick<Vehicle, "troca" | "trocaPor" | "financia">>;
@@ -61,12 +62,18 @@ const termsOf = (m: object): Pick<Vehicle, "troca" | "trocaPor" | "financia"> =>
   return { troca, trocaPor, financia };
 };
 /** Listings saved before cutouts and terms existed lack those fields. The first stock takes them from its own text, while that text is unchanged. */
-const complete = (v: Vehicle): Vehicle => ({
-  ...termsOf(mockVehicles.find((m) => m.id === v.id && m.descricao === v.descricao) ?? {}),
-  ...v,
-  recorte: WITHDRAWN.has(v.recorte) ? "" : (v.recorte ?? CUTOUTS[v.imagens[0]] ?? ""),
-  cartaz: v.cartaz || posterFor(v.id),
-});
+const complete = (v: Vehicle): Vehicle => {
+  const first = mockVehicles.find((m) => m.id === v.id && m.descricao === v.descricao);
+  return {
+    ...termsOf(first ?? {}),
+    ...v,
+    // The first import called the black Fox and the white Freemont "Prata". The shop confirmed both colours.
+    cor: first && v.cor === "Prata" ? first.cor : v.cor,
+    recorte: WITHDRAWN.has(v.recorte) ? "" : (v.recorte ?? CUTOUTS[v.imagens[0]] ?? ""),
+    // A shipped poster is replaced with each version of the site, so its key is the one shipped with it.
+    cartaz: v.cartaz && !v.cartaz.startsWith("/images/") ? v.cartaz : posterFor(v.id),
+  };
+};
 
 /** First run: the real stock in src/mock/vehicleData.js becomes the store's initial content. */
 export function seedFromMock(now = new Date().toISOString()): Vehicle[] {
@@ -133,13 +140,13 @@ export async function createVehicle(): Promise<Vehicle> {
     marca: "",
     modelo: "",
     versao: "",
-    ano: new Date().getFullYear(),
+    ano: 0,
     km: null,
     preco: 0,
-    combustivel: "Flex",
-    cambio: "Manual",
+    combustivel: "",
+    cambio: "",
     cor: "",
-    portas: 4,
+    portas: 0,
     destaque: false,
     status: "rascunho",
     ...termsOf({}),
@@ -155,7 +162,7 @@ export async function createVehicle(): Promise<Vehicle> {
   return vehicle;
 }
 
-/** A listing without brand, model or price may only exist as a draft. */
+/** A listing without brand, model, price, year, fuel or gearbox may only exist as a draft. */
 export class IncompleteError extends Error {}
 
 export function updateVehicle(id: string, patch: VehiclePatch): Promise<Vehicle | null> {

@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { resolvePath, useNavigate, type NavigateOptions, type To } from "react-router-dom";
-import { codeOf } from "./pageCode";
+import { codeOf, loadCode } from "./pageCode";
 
 /** Photos marked data-car="id" stand for the same car on every page, so on a page change the photo travels instead of the page cutting. */
 let arrived: (() => void) | null = null;
@@ -97,12 +97,23 @@ export function morphHistory() {
   });
 }
 
+/** The last thing asked for wins over one that was still waiting for its page. */
+let order = 0;
+
 export function useMorph() {
   const navigate = useNavigate();
   const go = (to: To | number, only?: string[], options?: NavigateOptions) => {
     if (typeof to === "number") return void navigate(to); // Back: morphHistory moves the photos
-    if (!codeOf(resolvePath(to).pathname).ready) return void navigate(to, options); // the page being read stays until the next one is here
-    morph(() => settled(() => void navigate(to, options)), only);
+    const page = codeOf(resolvePath(to).pathname);
+    const mine = ++order;
+    const leave = () => {
+      if (mine !== order) return;
+      if (!page.ready) return void navigate(to, options); // the page being read stays until the next one is here
+      morph(() => settled(() => void navigate(to, options)), only);
+    };
+    if (page.ready) return leave();
+    // The file is usually a moment away. Waiting for it lets the photo travel on the first tap too.
+    void Promise.race([loadCode(page).catch(() => undefined), new Promise((done) => setTimeout(done, 500))]).then(leave);
   };
   /** For links: new tabs and modified clicks stay with the browser. */
   const onLink = (to: To | number, only?: string[], options?: NavigateOptions) => (e: MouseEvent) => {

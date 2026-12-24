@@ -220,7 +220,7 @@
 .admin__row-main strong {
   display: block;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tight);
 }
 .admin__inline .input {
   min-height: 44px;

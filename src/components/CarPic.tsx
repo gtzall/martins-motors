@@ -37,7 +37,7 @@ export function CarPic({ v, sizes, alt = "", eager = false, ahead = false, still
       ref={onReady && ((img) => void (img?.complete && onReady()))}
       onLoad={onReady}
       onError={onReady}
-      decoding={now ? "sync" : "async"}
+      decoding={now || eager ? "sync" : "async"}
     />
   );
   return v.recorte ? img : <span className="print">{img}</span>;

@@ -263,7 +263,7 @@
   display: block;
   font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight);
   line-height: 1.15;
 }
 .suggest__name span {
@@ -273,7 +273,7 @@
 .suggest__price {
   font-size: 1.1rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tight-figures);
 }
 .suggest__all {
   grid-column: 1 / -1;
@@ -332,7 +332,7 @@
   font-size: clamp(2.3rem, 11.4vw, 3.4rem);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--tight);
   text-decoration: none;
 }
 .menu__link:not(.active) {

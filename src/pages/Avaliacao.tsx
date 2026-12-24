@@ -5,6 +5,7 @@ import { MoneyInput } from "../components/MoneyInput";
 import { useVehicles } from "../lib/api";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal, type Appraisal, type AppraisalErrors } from "../lib/appraisal";
 import { PAINT_NAMES, paintVars } from "../lib/paint";
+import { inEms } from "../lib/letters";
 import { BUSINESS, whatsappUrl } from "../lib/site";
 import { PAGES } from "../lib/pages";
 import { tradeTerms } from "../lib/terms";
@@ -79,13 +80,25 @@ export default function Avaliacao() {
         <h1 className="page-title">Venda o seu</h1>
         {/* What is being typed stands where the car will stand. */}
         <div className="sell__car" style={f.cor ? paintVars(f.cor) : undefined} aria-hidden="true">
-          <p className={`sell__name ${f.modelo ? "" : "is-empty"}`} style={{ "--letters": Math.max(6, (f.modelo || "Seu carro").length) } as CSSProperties}>
+          <p className={`sell__name ${f.modelo ? "" : "is-empty"}`} style={{ "--ems": Math.max(2.6, inEms(f.modelo || "Seu carro")) } as CSSProperties}>
             {f.modelo || "Seu carro"}
           </p>
           <span className="sell__shade" />
         </div>
+        <dl className="facts sell__facts" aria-hidden="true">
+          {[
+            ["ano", f.ano],
+            ["km rodados", f.km && Number(f.km).toLocaleString("pt-BR")],
+            ["câmbio", f.cambio],
+          ].map(([what, value]) => (
+            <div key={what} className={value ? undefined : "is-empty"}>
+              <dt>{what}</dt>
+              <dd>{value || "Falta"}</dd>
+            </div>
+          ))}
+        </dl>
         <p className="sell__line">
-          {!f.marca && !f.modelo ? "O que você preencher aparece aqui. O valor, a loja avalia." : `${[f.marca, f.ano, f.km && `${Number(f.km).toLocaleString("pt-BR")} km`, f.cor && f.cor.toLowerCase(), f.cambio.toLowerCase()].filter(Boolean).join(", ")}. O valor, a loja avalia.`}
+          {!f.marca && !f.cor ? "O que você preencher aparece aqui." : `${[f.marca, f.cor.toLowerCase(), f.combustivel.toLowerCase()].filter(Boolean).join(", ")}.`} O valor, a loja avalia.
         </p>
       </div>
 

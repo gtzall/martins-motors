@@ -167,7 +167,7 @@ function Car({ v, vehicles }: { v: Vehicle; vehicles: Vehicle[] }) {
             </div>
             <div>
               <dt>Portas</dt>
-              <dd>{v.portas}</dd>
+              <dd>{v.portas || <Ask what="o número de portas" car={name} />}</dd>
             </div>
             {!sold && (
               <>

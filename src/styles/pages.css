@@ -244,18 +244,21 @@
   font-size: calc(5 * var(--u));
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--tight);
 }
 .convoy__price {
   font-size: calc(2.6 * var(--u));
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--tight-figures);
   white-space: nowrap;
 }
 .convoy__line {
   grid-column: 1 / -1;
   padding: 10px calc(var(--w) * 0.08) 0 calc(var(--w) * 0.13);
   color: var(--ink-2);
+}
+.convoy__go {
+  display: none;
 }
 .convoy__end {
   align-self: center;
@@ -322,7 +325,7 @@
   font-size: min(calc(212cqw / var(--letters)), 40cqw);
   font-weight: 800;
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--tight);
   white-space: nowrap;
   translate: -50% 0;
 }
@@ -352,7 +355,7 @@
 .poster h2 {
   font-size: clamp(1.4rem, 2vw, 2rem);
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight);
 }
 .poster h2 span {
   display: block;
@@ -413,7 +416,7 @@
   font-size: clamp(2.6rem, 5.4vw, 5.6rem);
   font-weight: 800;
   line-height: 0.95;
-  letter-spacing: -0.055em;
+  letter-spacing: var(--tight);
 }
 .service span {
   max-width: 34ch;
@@ -500,7 +503,7 @@
   font-size: clamp(2.6rem, 6.2vw, 6.4rem);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.055em;
+  letter-spacing: 0.02em; /* lying on the floor, the letters come closer */
   color: #fff;
   transform: perspective(420px) rotateX(48deg);
   transform-origin: 50% 100%;
@@ -526,7 +529,7 @@
   font-size: clamp(1.5rem, 2.1vw, 2rem);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--tight-figures);
 }
 .bay__line {
   color: var(--ink-2);
@@ -577,7 +580,7 @@
   display: block;
   font-size: clamp(1.4rem, 2.2vw, 2rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--tight);
   color: var(--ink-2);
 }
 .sim__big strong {
@@ -585,7 +588,7 @@
   margin-left: -0.03em;
   font-size: clamp(3.1rem, min(8.4vw, 13dvh), 8.6rem);
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: var(--tight-figures);
 }
 .sim__note {
   max-width: 46ch;
@@ -639,7 +642,7 @@
   grid-column: 1 / -1;
   margin-top: 1rem;
   font-size: clamp(1.05rem, 1.7vw, 1.5rem);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight-figures);
 }
 .terms .roll__face {
   justify-content: flex-end;
@@ -718,10 +721,10 @@
 .sell__name {
   position: relative;
   z-index: 1;
-  font-size: min(calc(168cqw / var(--letters)), 15rem);
+  font-size: min(calc(96cqw / var(--ems)), 19rem);
   font-weight: 800;
   line-height: 0.8;
-  letter-spacing: -0.055em;
+  letter-spacing: var(--tight);
   white-space: nowrap;
   overflow: clip;
   overflow-clip-margin: 0.3em;
@@ -749,6 +752,13 @@
   border-radius: 50%;
   background: rgb(17 19 23 / 0.34);
   filter: blur(13px);
+}
+.sell__facts div {
+  background: var(--sheet);
+}
+.sell__facts .is-empty dd {
+  color: #6b717d;
+  font-weight: 500;
 }
 .sell__line {
   font-size: 1.15rem;
@@ -793,9 +803,9 @@
 }
 .contact__phone {
   margin: 0.12em 0 0.14em -0.035em;
-  font-size: min(11.9vw, 13.2rem);
+  font-size: min(11.1vw, 12.3rem);
   line-height: 0.92;
-  letter-spacing: -0.065em;
+  letter-spacing: var(--tight-figures);
   white-space: nowrap;
 }
 .contact__phone a {
@@ -829,7 +839,7 @@
   min-height: 78px;
   font-size: clamp(1.15rem, 1.7vw, 1.5rem);
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight);
   line-height: 1.15;
   text-decoration: none;
   transition: padding 0.3s var(--ease);
@@ -907,7 +917,7 @@
   font-size: clamp(1.4rem, 2.3vw, 2.2rem);
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight);
   text-wrap: balance;
 }
 .legal__sheet {
@@ -930,7 +940,7 @@
   font-size: clamp(1.25rem, 1.7vw, 1.6rem);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--tight-figures);
 }
 .legal__facts dt {
   margin-top: 4px;
@@ -998,7 +1008,7 @@
   font-size: clamp(2.4rem, 6.2vw, 6.2rem);
   font-weight: 800;
   line-height: 0.95;
-  letter-spacing: -0.06em;
+  letter-spacing: var(--tight-figures);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1082,9 +1092,6 @@
     grid-area: 1 / 1 / 2 / 3;
     justify-self: center;
   }
-  .sell__name {
-    font-size: calc(160cqw / var(--letters));
-  }
 }
 /* Phones and upright tablets: the name spans the screen, the car is as wide as the screen, everything to do sits under the thumb. */
 @media (max-width: 860px), (max-aspect-ratio: 1) {
@@ -1132,7 +1139,33 @@
     padding-inline: clamp(8px, 3.4vw, 15px);
   }
   .convoy {
-    top: calc(var(--nav-h) + 13dvh);
+    top: calc(var(--nav-h) + var(--drop));
+  }
+  /* Each car takes the whole screen the way the opening does: its name behind it, what to read and to tap under the thumb. */
+  .convoy a:not(.btn) {
+    align-content: start;
+  }
+  .show:not(.show--still) .convoy a:not(.btn) {
+    height: calc(100dvh - var(--nav-h) - var(--drop) - 28px);
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+  .convoy__name {
+    grid-row: 1;
+    padding-left: 0;
+    font-size: min(calc(var(--w) * 0.9 / var(--ems)), 24dvh);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .convoy__pic {
+    grid-row: 2;
+    margin-top: calc(var(--w) * -0.09);
+  }
+  .convoy__price {
+    align-self: end;
+  }
+  .convoy__go {
+    display: inline-flex;
+    margin: 16px calc(var(--w) * 0.06) 0;
   }
   .convoy li {
     --w: min(98vw, 60dvh);
@@ -1140,12 +1173,14 @@
   .convoy a:not(.btn) {
     grid-template-columns: 1fr;
   }
-  .convoy__name {
-    font-size: 3.3rem;
-  }
   .convoy__price {
-    padding: 6px 0 0 calc(var(--w) * 0.13);
-    font-size: 1.75rem;
+    padding: 6px 0 0 calc(var(--w) * 0.06);
+    font-size: 2.3rem;
+    font-weight: 700;
+  }
+  .convoy__line {
+    padding-inline: calc(var(--w) * 0.06);
+    font-size: 1.1rem;
   }
   .convoy__end {
     padding-inline: 6vw 2vw;
@@ -1232,11 +1267,14 @@
     height: 14px;
     filter: blur(7px);
   }
+  .sell__facts {
+    display: none;
+  }
   .sell__line {
     margin-top: 0.75rem;
   }
   .contact__phone {
-    font-size: 11.8vw;
+    font-size: 11vw;
   }
   .legal {
     grid-template-columns: minmax(0, 1fr);
@@ -1273,7 +1311,7 @@
     margin-block: 0.5rem;
   }
   .footer__phone {
-    font-size: 11.6vw;
+    font-size: 11vw;
   }
   .road__bar .hint {
     flex-basis: 100%;

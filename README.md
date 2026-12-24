@@ -30,7 +30,9 @@ Tentativas de entrar são contadas no banco, para todas as instâncias juntas: 5
 
 Cada carro diz se aceita troca (sim, não, ou só um tipo de carro) e se pode ser financiado. Em "Não informar", o site não promete nada: manda perguntar à loja. Marque sempre o mesmo que está na descrição.
 
-Um carro só sai de rascunho com marca, modelo e preço preenchidos. A API recusa o resto.
+Um carro novo começa vazio e só sai de rascunho com marca, modelo, preço, ano, combustível e câmbio escolhidos. A API recusa o resto.
+
+A busca (`src/lib/search.ts`) lê preço e ano escritos em palavras, perdoa erro de digitação e palavra escrita como se fala ("corrola", "foks"), ordena por "barato", "novo" e "menor km", e só responde a "família", "grande" ou "primeiro carro" com o que está escrito no anúncio. Sem resultado, mostra os carros mais próximos e o WhatsApp. Carro vendido nunca entra em contagem.
 
 ## Visual
 
@@ -38,7 +40,7 @@ Estúdio claro: chão cinza, tinta preta, folhas brancas, uma família de letra.
 
 ### Carro recortado
 
-Cada carro pode ter um recorte: a foto sem o fundo, em pé no chão do site. Três dos primeiros foram contornados à mão em `tools/build-cutouts.mjs`, que roda fora do site e não entra no `package.json`. Todos usam a mesma escala, a partir do comprimento real de cada carro (medidas e fontes no próprio arquivo). As fotos do Uno e da Spin cortam a frente do carro, então esses dois não têm recorte: a foto original aparece inteira. Para um carro novo, envie no painel um PNG ou WebP com fundo transparente: o painel acerta o tamanho, a linha do chão e a sombra. O cartaz de cada carro (a imagem que aparece ao compartilhar o link) é desenhado pelo próprio painel, com o nome do modelo na cor do carro, e refeito sozinho quando nome, ano, cor ou foto mudam. Os dos cinco primeiros saem de `tools/build-posters.mjs`. Foto editada não entra no cartaz.
+Cada carro pode ter um recorte: a foto sem o fundo, em pé no chão do site. Três dos primeiros foram contornados à mão em `tools/build-cutouts.mjs`, que roda fora do site e não entra no `package.json`. Todos usam a mesma escala, a partir do comprimento real de cada carro (medidas e fontes no próprio arquivo). As fotos do Uno e da Spin cortam a frente do carro, então esses dois não têm recorte: a foto original aparece inteira. Para um carro novo, envie no painel um PNG ou WebP com fundo transparente: o painel acerta o tamanho, a linha do chão e a sombra. O cartaz de cada carro (a imagem que aparece ao compartilhar o link) é desenhado pelo próprio painel, com o nome do modelo na cor do carro, e refeito sozinho quando nome, ano, cor ou foto mudam. Os dos cinco primeiros saem de `tools/build-posters.mjs`, que lê o estoque do repositório e anota a chave de cada um; um teste avisa se algum ficar para trás. Sem recorte, a foto inteira entra no cartaz como na página do carro, e se for editada o cartaz diz.
 
 Sem recorte, a primeira foto aparece inteira, em pé no mesmo chão, seja qual for o formato dela. Nenhum botão fica em cima do carro: os controles têm uma faixa própria acima dele. As fotos originais continuam na galeria.
 

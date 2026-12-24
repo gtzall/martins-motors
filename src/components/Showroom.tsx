@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { canRun3D, prefersStill, useCarDrag } from "../lib/carControl";
 import { openCar, type CarPose, type RemoteCar } from "../lib/carRemote";
 import { formatPrice } from "../lib/format";
+import { inEms } from "../lib/letters";
 import { useMorph } from "../lib/morph";
 import { paintHex, paintVars, strongestPaint } from "../lib/paint";
 import { carName, PHONE, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
@@ -150,7 +151,7 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
         </h1>
 
         <div className="show__car" aria-hidden="true">
-          <img src="/hero-poster.webp" srcSet="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" sizes="(max-width: 860px) 130vw, 88vw" alt="" width={1600} height={800} fetchPriority="high" draggable={false} ref={(img) => void (img?.complete && setFirst(true))} onLoad={() => setFirst(true)} onError={() => setFirst(true)} />
+          <img src="/hero-poster.webp" srcSet="/hero-poster-800.webp 800w, /hero-poster.webp 1600w" sizes="(max-width: 860px) 130vw, 88vw" alt="" width={1600} height={800} fetchPriority="high" decoding="sync" draggable={false} ref={(img) => void (img?.complete && setFirst(true))} onLoad={() => setFirst(true)} onError={() => setFirst(true)} />
           <div ref={host} className="show__canvas" {...(still ? {} : drag)} />
         </div>
 
@@ -192,7 +193,7 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
 
         <ul ref={row} className="convoy" aria-label="Carros no pátio">
           {cars.map((v) => (
-            <li key={v.id} className={shown.has(v.id) ? undefined : "is-waiting"} style={{ "--paint": paintHex(v.cor) } as CSSProperties} onFocus={(e) => bring(e.currentTarget)}>
+            <li key={v.id} className={shown.has(v.id) ? undefined : "is-waiting"} style={{ "--paint": paintHex(v.cor), "--ems": Math.max(2.3, inEms(v.modelo)) } as CSSProperties} onFocus={(e) => bring(e.currentTarget)}>
               <Link to={vehiclePath(v)} state={{ from: "/" }} onClick={onLink(vehiclePath(v), [v.id], { state: { from: "/" } })} aria-label={`${carName(v)}, ${v.preco > 0 ? formatPrice(v.preco) : "preço a consultar"}`}>
                 <span className="convoy__pic">
                   {first && <CarPic v={v} ahead onReady={() => setShown((s) => (s.has(v.id) ? s : new Set(s).add(v.id)))} sizes={`${PHONE}(max-width: 860px) 84vw, 46vw`} />}
@@ -203,6 +204,9 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
                   <CarLine v={v} plain />
                   {v.status !== "disponivel" && ` ${STATUS_LABEL[v.status]}.`}
                   {isIllustrative(v.imagens[0]) && " Foto editada, peça as fotos reais."}
+                </span>
+                <span className="btn convoy__go" aria-hidden="true">
+                  Ver este {v.modelo}
                 </span>
               </Link>
             </li>

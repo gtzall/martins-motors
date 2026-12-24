@@ -35,5 +35,6 @@ export const loadCode = (p: PageCode): Promise<void> =>
 export async function loadAhead() {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (link?.saveData || (link?.effectiveType && link.effectiveType !== "4g")) return;
-  for (const p of PAGE_CODE) if (p.path !== "/admin") await loadCode(p).catch(() => undefined);
+  const cars = codeOf("/veiculo/0"); // where most first taps go
+  for (const p of [cars, ...PAGE_CODE]) if (p.path !== "/admin") await loadCode(p).catch(() => undefined);
 }

@@ -7,23 +7,16 @@ import { Roll } from "../components/Roll";
 import { CompareTray } from "../components/CompareTray";
 import { CarCard, CarSkeletons, LoadError } from "../components/VehicleCard";
 import { useVehicles } from "../lib/api";
-import { activeFilterCount, applyFilters, filtersToParams, optionCounts, parseFilters, SORT_LABEL, waysOut, type Filters, type SortKey } from "../lib/filters";
-import { BUSINESS, whatsappUrl } from "../lib/site";
+import { activeFilterCount, applyFilters, filtersToParams, optionCounts, parseFilters, quickFilters, SORT_LABEL, waysOut, type Filters, type SortKey } from "../lib/filters";
+import { gearsOf, nearestCars } from "../lib/search";
+import { BUSINESS, wantedUrl } from "../lib/site";
+import { isForSale } from "../lib/vehicle";
 import { useFlip } from "../lib/useFlip";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-const WANTED = "Olá! Não achei no site o carro que procuro. Estou atrás de: ";
 type ListKey = "marca" | "combustivel" | "cambio";
-
-/** The questions most people arrive with. One tap turns each on or off, and only those with an answer in the stock are shown. */
-const QUICK: { label: string; on: (f: Filters) => boolean; add: Partial<Filters>; drop: Partial<Filters> }[] = [
-  { label: "Automático", on: (f) => f.cambio.join() === "Automático", add: { cambio: ["Automático"] }, drop: { cambio: [] } },
-  { label: "Manual", on: (f) => f.cambio.join() === "Manual", add: { cambio: ["Manual"] }, drop: { cambio: [] } },
-  { label: "Até 40 mil", on: (f) => f.precoMax === 40_000, add: { precoMax: 40_000 }, drop: { precoMax: null } },
-  { label: "7 lugares", on: (f) => f.q === "7 lugares", add: { q: "7 lugares" }, drop: { q: "" } },
-];
 
 /** Commits only a full four digit year, so typing 2012 does not filter by 2, 20 and 201. */
 function YearInput({ value, label, placeholder, onChange }: { value: number | null; label: string; placeholder: string; onChange: (v: number | null) => void }) {
@@ -57,16 +50,18 @@ export default function Estoque() {
 
   const options = useMemo(
     () => ({
-      marca: unique(vehicles?.map((v) => v.marca) ?? []),
-      combustivel: unique(vehicles?.map((v) => v.combustivel) ?? []),
-      cambio: unique(vehicles?.map((v) => v.cambio) ?? []),
+      marca: unique(vehicles?.filter(isForSale).map((v) => v.marca) ?? []),
+      combustivel: unique(vehicles?.filter(isForSale).map((v) => v.combustivel) ?? []),
+      cambio: unique(vehicles?.filter(isForSale).flatMap(gearsOf) ?? []),
     }),
     [vehicles],
   );
   const result = useMemo(() => (vehicles ? applyFilters(vehicles, filters) : []), [vehicles, filters]);
+  const sale = result.filter(isForSale).length;
+  const near = useMemo(() => (vehicles && !sale && filters.q.trim() ? nearestCars(vehicles, filters.q) : null), [vehicles, sale, filters.q]);
   const count = activeFilterCount(filters);
-  const quick = QUICK.filter((o) => o.on(filters) || (vehicles && applyFilters(vehicles, { ...parseFilters(new URLSearchParams()), ...o.add }).length > 0));
-  const quickOn = QUICK.filter((o) => o.on(filters)).length;
+  const quick = quickFilters(vehicles, filters);
+  const quickOn = quick.filter((o) => o.on(filters)).length;
   const search = filters.q.trim() && filters.q !== "7 lugares" ? filters.q.trim() : "";
   const ways = vehicles && !result.length ? waysOut(vehicles, filters) : [];
   useFlip(list, result.map((v) => v.id).join());
@@ -112,7 +107,7 @@ export default function Estoque() {
         <h1 className="page-title" aria-live="polite">
           {vehicles ? (
             <>
-              <Roll text={String(result.length)} /> {result.length === 1 ? "carro" : "carros"} {count ? "assim" : "no pátio"}
+              <Roll text={String(sale)} /> {sale === 1 ? "carro" : "carros"} {count ? "assim" : "no pátio"}
             </>
           ) : (
             "Carros no pátio"
@@ -191,7 +186,7 @@ export default function Estoque() {
               </button>
             )}
             <button type="submit" className="btn">
-              {result.length === 1 ? "Ver 1 carro" : result.length ? `Ver ${result.length} carros` : "Nenhum carro assim"}
+              {sale === 1 ? "Ver 1 carro" : sale ? `Ver ${sale} carros` : result.length ? "Ver os vendidos" : "Nenhum carro assim"}
             </button>
           </div>
         </form>
@@ -215,7 +210,7 @@ export default function Estoque() {
                   Ver todos os carros
                 </button>
               )}
-              <a className="link" href={whatsappUrl(WANTED)} target="_blank" rel="noopener noreferrer">
+              <a className="link" href={wantedUrl(filters.q)} target="_blank" rel="noopener noreferrer">
                 Contar no WhatsApp {BUSINESS.phoneDisplay}
               </a>
             </div>
@@ -229,12 +224,22 @@ export default function Estoque() {
             {result.length > 0 && (
               <li className="wanted">
                 <p>Não achou o seu?</p>
-                <a className="btn btn--soft" href={whatsappUrl(WANTED)} target="_blank" rel="noopener noreferrer">
+                <a className="btn btn--soft" href={wantedUrl(filters.q)} target="_blank" rel="noopener noreferrer">
                   <IconWhatsApp /> Contar o que procuro
                 </a>
               </li>
             )}
           </ul>
+        )}
+        {near && near.cars.length > 0 && (
+          <>
+            <h2 className="near">{near.close ? "O que chega mais perto" : "Estes estão no pátio"}</h2>
+            <ul className="stock">
+              {near.cars.map((v) => (
+                <CarCard key={v.id} v={v} as="h3" ahead />
+              ))}
+            </ul>
+          </>
         )}
         {vehicles && <CompareTray vehicles={vehicles} />}
       </section>

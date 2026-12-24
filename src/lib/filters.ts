@@ -1,5 +1,5 @@
-import { fold } from "./paint.js";
-import type { Vehicle } from "./vehicle.js";
+import { gearsOf, readSearch } from "./search.js";
+import { isForSale, type Vehicle } from "./vehicle.js";
 
 export type SortKey = "relevancia" | "menor-preco" | "maior-preco" | "mais-novo" | "menor-km";
 
@@ -67,59 +67,10 @@ export function activeFilterCount(f: Filters) {
   );
 }
 
-const PLAIN = new Set(["carro", "carros", "de", "do", "da", "com", "e", "o", "a", "um", "r$", "reais", "ano", "cor", "cambio", "por"]);
-const LIMIT = /(?:^|\s)(ate|abaixo de|menos de|a partir de|acima de|mais de)\s+(?:r\$\s*)?(\d[\d.]*)(?:,\d+)?\s*(mil|k)?(?=\s|$)/g;
-
-/** A price with nothing before it is what the visitor can pay: "40 mil", "R$ 40.000", "40.000". */
-const AMOUNT = /(?:^|\s)(?:r\$\s*(\d[\d.]*)(?:,\d+)?\s*(mil|k)?|(\d[\d.]*)\s*(mil|k)|(\d{1,3}(?:\.\d{3})+)(?:,\d+)?)(?!\s*km)(?=\s|$)/g;
-
-/** "automatico ate 40 mil" is a gearbox and a price limit; "a partir de 2012" is a year. */
-export function readQuery(q: string) {
-  const limits: { of: "preco" | "ano"; max: boolean; value: number }[] = [];
-  const rest = fold(q).replace(LIMIT, (_, word: string, digits: string, thousands?: string) => {
-    const n = Number(digits.replace(/\./g, ""));
-    const isYear = !thousands && !digits.includes(".") && n >= 1950 && n <= 2100;
-    limits.push({ of: isYear ? "ano" : "preco", max: /^(ate|abaixo|menos)/.test(word), value: thousands || n < 1000 ? n * 1000 : n });
-    return " ";
-  }).replace(AMOUNT, (_, a?: string, milA?: string, b?: string, milB?: string, c?: string) => {
-    const n = Number((a ?? b ?? c)!.replace(/\./g, ""));
-    limits.push({ of: "preco", max: true, value: milA || milB || n < 1000 ? n * 1000 : n });
-    return " ";
-  });
-  return { limits, words: rest.split(/\s+/).filter((w) => w && !PLAIN.has(w)) };
-}
-
-/** Letters added, dropped, changed or swapped between two words. */
-function typos(a: string, b: string) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => i || j) as number[]);
-  for (let i = 0; i <= a.length; i++) d[i][0] = i;
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++) {
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + Number(a[i - 1] !== b[j - 1]));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-    }
-  return d[a.length][b.length];
-}
-
-/** Every word typed must appear somewhere in the listing's own fields. A word no car has may carry a typing error. */
-export function textMatcher(vehicles: Vehicle[], q: string): (v: Vehicle) => boolean {
-  const { limits, words } = readQuery(q);
-  if (!limits.length && !words.length) return () => true;
-  const texts = new Map(vehicles.map((v) => [v, fold([v.marca, v.modelo, v.versao, v.ano, v.cor, v.combustivel, v.cambio, ...v.opcionais].join(" "))]));
-  const tests = words.map((word) => {
-    // "7 lugares" is not a 2017 car with 5 seats: a short number has to be the whole word.
-    if (/^\d{1,2}$/.test(word)) return (t: string) => t.split(/\s+/).includes(word);
-    if ([...texts.values()].some((t) => t.includes(word))) return (t: string) => t.includes(word);
-    const slack = /\d/.test(word) || word.length < 4 ? 0 : word.length < 8 ? 1 : 2;
-    return (t: string) => slack > 0 && t.split(/\s+/).some((w) => typos(word, w) <= slack || typos(word, w.slice(0, word.length)) <= slack);
-  });
-  return (v) => tests.every((has) => has(texts.get(v)!)) && limits.every((l) => (l.max ? v[l.of] <= l.value : v[l.of] >= l.value));
-}
-
-/** How many cars each option of a group would show with the other filters as they are. */
+/** How many cars for sale each option of a group would show with the other filters as they are. */
 export function optionCounts(vehicles: Vehicle[], f: Filters, key: "marca" | "combustivel" | "cambio", favs: string[] = []) {
   const counts = new Map<string, number>();
-  for (const v of applyFilters(vehicles, { ...f, [key]: [] }, favs)) counts.set(v[key], (counts.get(v[key]) ?? 0) + 1);
+  for (const v of applyFilters(vehicles, { ...f, [key]: [] }, favs)) for (const o of isForSale(v) ? (key === "cambio" ? gearsOf(v) : [v[key]]) : []) counts.set(o, (counts.get(o) ?? 0) + 1);
   return counts;
 }
 
@@ -133,7 +84,7 @@ export function waysOut(vehicles: Vehicle[], f: Filters, favs: string[] = []) {
     ...(f.anoMin != null || f.anoMax != null ? [{ label: "o limite de ano", patch: { anoMin: null, anoMax: null } }] : []),
   ];
   return ways
-    .map((w) => ({ ...w, n: applyFilters(vehicles, { ...f, ...w.patch }, favs).length }))
+    .map((w) => ({ ...w, n: applyFilters(vehicles, { ...f, ...w.patch }, favs).filter(isForSale).length }))
     .filter((w) => w.n > 0)
     .sort((a, b) => b.n - a.n)
     .slice(0, 3);
@@ -150,14 +101,14 @@ export function similarCars(car: Vehicle, all: Vehicle[], n = 3): Vehicle[] {
 }
 
 export function applyFilters(vehicles: Vehicle[], f: Filters, favs: string[] = []): Vehicle[] {
-  const saysSo = textMatcher(vehicles, f.q);
+  const search = readSearch(vehicles, f.q);
   const out = vehicles.filter(
     (v) =>
-      saysSo(v) &&
+      search.matches(v) &&
       (!f.favoritos || favs.includes(v.id)) &&
       (!f.marca.length || f.marca.includes(v.marca)) &&
       (!f.combustivel.length || f.combustivel.includes(v.combustivel)) &&
-      (!f.cambio.length || f.cambio.includes(v.cambio)) &&
+      (!f.cambio.length || gearsOf(v).some((c) => f.cambio.includes(c))) &&
       (f.precoMin == null || v.preco >= f.precoMin) &&
       (f.precoMax == null || v.preco <= f.precoMax) &&
       (f.anoMin == null || v.ano >= f.anoMin) &&
@@ -171,6 +122,18 @@ export function applyFilters(vehicles: Vehicle[], f: Filters, favs: string[] = [
     "mais-novo": (a, b) => b.ano - a.ano,
     "menor-km": (a, b) => (a.km ?? Infinity) - (b.km ?? Infinity),
   };
+  const order = f.ordem === "relevancia" ? (search.sort ?? f.ordem) : f.ordem;
   // Sold cars always sink to the end, whatever the sort.
-  return out.sort((a, b) => sold(a) - sold(b) || by[f.ordem](a, b));
+  return out.sort((a, b) => sold(a) - sold(b) || by[order](a, b));
 }
+
+/** The questions most people arrive with. One tap turns each on or off, and only those with an answer in the stock are shown. */
+const QUICK: { label: string; on: (f: Filters) => boolean; add: Partial<Filters>; drop: Partial<Filters> }[] = [
+  { label: "Automático", on: (f) => f.cambio.join() === "Automático", add: { cambio: ["Automático"] }, drop: { cambio: [] } },
+  { label: "Manual", on: (f) => f.cambio.join() === "Manual", add: { cambio: ["Manual"] }, drop: { cambio: [] } },
+  { label: "Até 40 mil", on: (f) => f.precoMax === 40_000, add: { precoMax: 40_000 }, drop: { precoMax: null } },
+  { label: "7 lugares", on: (f) => f.q === "7 lugares", add: { q: "7 lugares" }, drop: { q: "" } },
+];
+
+export const quickFilters = (vehicles: Vehicle[] | null, f: Filters) =>
+  QUICK.filter((o) => o.on(f) || (vehicles && applyFilters(vehicles, { ...parseFilters(new URLSearchParams()), ...o.add }).some(isForSale)));

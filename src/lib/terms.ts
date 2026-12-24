@@ -18,6 +18,9 @@ export function financeTerms(v: Terms) {
   return { said: "", no: false, lead: "Se a loja financiar, em", note: `O anúncio não diz se o ${carName(v)} pode ser financiado. A conta serve para você se planejar; confirme antes com a loja.` };
 }
 
+/** The line under a car's name begins the same in the page drawn by the server and in the app. */
+export const lineStart = (v: Pick<Vehicle, "versao" | "ano" | "cambio">) => `${[[v.versao, v.ano].filter(Boolean).join(", "), v.cambio].filter(Boolean).join(". ")}.`;
+
 /** Only what the listing states, for the line under the car's name. */
 export const statedTerms = (v: Terms) => [v.troca === "sim" ? "" : tradeTerms(v).said, v.financia === "sim" ? "" : financeTerms(v).said].filter(Boolean).map((s) => `${s}.`).join(" ");
 

@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { formatNumber, formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
 import { askUrl, photosUrl } from "../lib/site";
-import { statedTerms } from "../lib/terms";
+import { lineStart, statedTerms } from "../lib/terms";
 import { CARD_SIZES, carName, isIllustrative, STATUS_LABEL, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { CompareToggle, FavButton } from "./SaveButtons";
@@ -33,7 +33,7 @@ export function EditedNote({ v, className = "" }: { v: Vehicle; className?: stri
 export function CarLine({ v, plain = false }: { v: Vehicle; plain?: boolean }) {
   return (
     <>
-      {[v.versao, v.ano].filter(Boolean).join(", ")}. {v.cambio}.{" "}
+      {lineStart(v)}{" "}
       {v.km != null ? `${formatNumber(v.km)} km.` : plain ? "Consultar km." : <><Ask what="a quilometragem" car={carName(v)}>Consultar km</Ask>.</>}
       {v.status !== "vendido" && statedTerms(v) && ` ${statedTerms(v)}`}
     </>

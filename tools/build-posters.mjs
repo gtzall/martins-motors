@@ -1,14 +1,19 @@
-// Draws the share images of the first stock (public/images/cartaz-*.jpg) with the same code the panel uses for every other car.
-// Run against the dev server (npm run dev) after changing src/lib/poster.ts, then copy the printed keys into POSTERS in server/vehicles.ts:
-//   BROWSER=path/to/chromium node tools/build-posters.mjs http://localhost:5182
+// Draws the share images of the first stock (public/images/cartaz-*.jpg) with the same code the panel uses for every other car,
+// from the stock in the repository, never from a local store. It also writes the key of each one into POSTERS in server/vehicles.ts.
+// Run after changing src/lib/poster.ts or src/mock/vehicleData.js:
+//   BROWSER=path/to/chromium node tools/build-posters.mjs
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
 
 if (!process.env.BROWSER) throw new Error("set BROWSER to the path of a Chromium based browser");
-const url = process.argv[2] ?? "http://localhost:5182";
+const site = await createServer({ server: { port: 5189 }, logLevel: "error" });
+await site.listen();
+const url = site.resolvedUrls.local[0].replace(/\/$/, "");
+const { seedFromMock } = await site.ssrLoadModule("/server/vehicles.ts");
 const PORT = 9489;
 const proc = spawn(process.env.BROWSER, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "cartaz-"))}`, "--no-first-run", `${url}/termos`], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,9 +30,8 @@ const answer = new Promise((r) => (ws.onmessage = (m) => r(JSON.parse(m.data))))
 ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { awaitPromise: true, returnByValue: true, expression: `(async () => {
   const { drawPoster } = await import("/src/lib/poster.ts");
   const { posterKey } = await import("/src/lib/vehicle.ts");
-  const { vehicles } = await fetch("/api/vehicles").then((r) => r.json());
   const out = [];
-  for (const v of vehicles.filter((v) => /^[1-5]$/.test(v.id))) {
+  for (const v of ${JSON.stringify(seedFromMock())}) {
     const bytes = new Uint8Array(await (await drawPoster(v)).arrayBuffer());
     out.push({ id: v.id, key: posterKey(v), data: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")) });
   }
@@ -35,9 +39,13 @@ ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { awaitPromi
 })()` } }));
 const { result, error } = await answer;
 if (error || result.exceptionDetails) throw new Error(JSON.stringify(error ?? result.exceptionDetails));
+const file = fileURLToPath(new URL("../server/vehicles.ts", import.meta.url));
+let code = readFileSync(file, "utf8");
 for (const { id, key, data } of result.result.value) {
   writeFileSync(fileURLToPath(new URL(`../public/images/cartaz-${id}.jpg`, import.meta.url)), Buffer.from(data, "base64"));
-  console.log(`  "${id}": "${key}",`);
+  code = code.replace(new RegExp(`(const POSTERS[^}]*"${id}": ")[^"]*`), `$1${key}`);
 }
+writeFileSync(file, code);
 ws.close();
 proc.kill();
+await site.close();

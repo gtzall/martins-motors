@@ -126,7 +126,10 @@ describe("admin setup and login", () => {
     expect(xssImage.status).toBe(400);
 
     const created = (await (await vehicles.fetch(req("/api/vehicles", { method: "POST", cookie }))).json()).vehicle;
-    expect(created.status).toBe("rascunho");
+    // Nothing a new listing starts with may be read as a fact.
+    expect(created).toMatchObject({ status: "rascunho", ano: 0, cambio: "", combustivel: "", portas: 0, km: null, preco: 0 });
+    const half = await vehicles.fetch(req(`/api/vehicles?id=${created.id}`, { method: "PATCH", cookie, body: { marca: "Honda", modelo: "Fit", preco: 40000, status: "disponivel" } }));
+    expect((await half.json()).error).toContain("ano, combustível, câmbio");
     const empty = await vehicles.fetch(req(`/api/vehicles?id=${created.id}`, { method: "PATCH", cookie, body: { status: "disponivel" } }));
     expect(empty.status).toBe(400);
     expect((await empty.json()).error).toContain("marca, modelo, preço");

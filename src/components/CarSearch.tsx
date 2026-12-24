@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { applyFilters, parseFilters } from "../lib/filters";
 import { formatPrice } from "../lib/format";
 import { useMorph } from "../lib/morph";
-import { isIllustrative, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { nearestCars } from "../lib/search";
+import { wantedUrl } from "../lib/site";
+import { isForSale, isIllustrative, vehiclePath, type Vehicle } from "../lib/vehicle";
 import { CarPic } from "./CarPic";
 import { IconClose, IconSearch } from "./Icons";
 
@@ -20,9 +22,12 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
   const morph = useMorph();
   const text = q.trim();
   const found = vehicles ? applyFilters(vehicles, { ...parseFilters(new URLSearchParams()), q: text }) : [];
-  const cars = found.slice(0, MAX);
-  const all = text ? `/estoque?q=${encodeURIComponent(text)}` : "/estoque";
-  const targets = [...cars.map(vehiclePath), ...(text && !found.length ? [] : [all])];
+  const sale = found.filter(isForSale).length;
+  // Nobody leaves the search with nothing: the closest cars, the whole stock and the shop itself.
+  const near = vehicles && text && !sale ? nearestCars(vehicles, text) : null;
+  const cars = [...found.slice(0, near ? 2 : MAX), ...(near?.cars ?? [])];
+  const all = text && !near ? `/estoque?q=${encodeURIComponent(text)}` : "/estoque";
+  const targets = [...cars.map(vehiclePath), all, ...(near ? [wantedUrl(text)] : [])];
 
   useEffect(() => {
     if (onClose) input.current?.focus();
@@ -37,6 +42,7 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
 
   // The photos of the list grow into the page they lead to: the car alone, or every car found.
   const go = (to: string) => {
+    if (to.startsWith("http")) return void window.open(to, "_blank", "noopener,noreferrer");
     morph.go(to, to.startsWith("/veiculo") ? [cars[targets.indexOf(to)].id] : cars.map((v) => v.id));
   };
   const onKeyDown = (e: KeyboardEvent) => {
@@ -110,7 +116,7 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
         </div>
         <div className="suggest" tabIndex={-1} inert={!open}>
           <p className="suggest__status" role="status">
-            {!open ? "" : !vehicles ? "Carregando o estoque" : !text ? "No pátio agora" : found.length === 1 ? "1 carro encontrado" : found.length ? `${found.length} carros encontrados` : `Nenhum carro com “${text}” no pátio.`}
+            {!open ? "" : !vehicles ? "Carregando o estoque" : !text ? "No pátio agora" : sale === 1 ? "1 carro encontrado" : sale ? `${sale} carros encontrados` : `${found.length ? "Já foi vendido." : `Nenhum carro com “${text}” no pátio.`}${!cars.length ? "" : near?.close ? " Estes chegam mais perto:" : " Estes estão à venda:"}`}
           </p>
           <ul id={`${id}-lista`} role="listbox" aria-label="Carros">
             {open &&
@@ -123,15 +129,20 @@ export function CarSearch({ vehicles, onClose, closing = false }: { vehicles: Ve
                     <strong>{v.modelo}</strong>
                     <span>
                       {v.marca}, {v.ano}, {v.cor.toLowerCase() || "cor a consultar"}
-                      {isIllustrative(v.imagens[0]) && ", foto ilustrativa"}
+                      {isIllustrative(v.imagens[0]) && ", foto editada"}
                     </span>
                   </span>
                   <span className="suggest__price">{v.status === "vendido" ? "Vendido" : v.preco > 0 ? formatPrice(v.preco) : "Consultar"}</span>
                 </li>
               ))}
-            {open && vehicles && targets.length > cars.length && (
+            {open && vehicles && (
               <li {...option(cars.length)}>
-                <span className="suggest__all">{text ? "Ver no estoque com filtros" : "Ver o estoque inteiro"}</span>
+                <span className="suggest__all">{text && !near ? "Ver no estoque com filtros" : "Ver o estoque inteiro"}</span>
+              </li>
+            )}
+            {open && near && (
+              <li {...option(cars.length + 1)}>
+                <span className="suggest__all">Contar à loja no WhatsApp o que procuro</span>
               </li>
             )}
           </ul>

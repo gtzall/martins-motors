@@ -26,6 +26,7 @@ export type Vehicle = {
   combustivel: string;
   cambio: string;
   cor: string;
+  /** 0: the listing does not say. */
   portas: number;
   destaque: boolean;
   status: Status;
@@ -50,7 +51,7 @@ export const IMAGE_REF = /^(\/images\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)|\/api\
 /** Changes whenever something drawn on the share image changes, so an old image is never shown for new facts. */
 export function posterKey(v: Pick<Vehicle, "marca" | "modelo" | "ano" | "cor" | "recorte" | "imagens">) {
   let h = 5381;
-  for (const c of [v.marca, v.modelo, v.ano, v.cor, v.recorte || v.imagens.find((src) => !isIllustrative(src))].join("|")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  for (const c of [v.marca, v.modelo, v.ano, v.cor, v.recorte || v.imagens[0]].join("|")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
   return h.toString(36);
 }
 export const posterOf = (v: Vehicle) => (v.cartaz.endsWith(`#${posterKey(v)}`) ? v.cartaz.split("#")[0] : undefined);
@@ -59,8 +60,11 @@ export function vehicleTitle(v: Pick<Vehicle, "marca" | "modelo">) {
   return `${v.marca} ${v.modelo}`.trim();
 }
 
-/** Name with year, as visitors read it in messages and links. */
-export const carName = (v: Pick<Vehicle, "marca" | "modelo" | "ano">) => `${vehicleTitle(v)} ${v.ano}`;
+/** Name with year, as visitors read it in messages and links. A draft may have no year yet. */
+export const carName = (v: Pick<Vehicle, "marca" | "modelo" | "ano">) => `${vehicleTitle(v)} ${v.ano || ""}`.trim();
+
+/** Every count of "carros no pátio" uses this one rule. A sold car may still be shown, and is never counted. */
+export const isForSale = (v: Pick<Vehicle, "status">) => v.status !== "vendido";
 
 export function slugify(text: string) {
   return text
@@ -95,6 +99,6 @@ export const YARD_SIZES = "260px";
 export const CAR_SIZES = `${PHONE}(max-width: 860px) 100vw, 66vw`;
 
 /** What a listing still needs before visitors can see it. Used by the panel and enforced by the API. */
-export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco">): string[] {
-  return [!v.marca.trim() && "marca", !v.modelo.trim() && "modelo", !(v.preco > 0) && "preço"].filter((x): x is string => Boolean(x));
+export function missingToPublish(v: Pick<Vehicle, "marca" | "modelo" | "preco" | "ano" | "cambio" | "combustivel">): string[] {
+  return [!v.marca.trim() && "marca", !v.modelo.trim() && "modelo", !(v.preco > 0) && "preço", !v.ano && "ano", !v.combustivel && "combustível", !v.cambio && "câmbio"].filter((x): x is string => Boolean(x));
 }

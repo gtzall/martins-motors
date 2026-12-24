@@ -58,7 +58,7 @@ export function carData(v: Vehicle) {
     color: v.cor || undefined,
     fuelType: v.combustivel,
     vehicleTransmission: v.cambio,
-    numberOfDoors: v.portas,
+    numberOfDoors: v.portas || undefined,
     description: claimsKm(v) ? undefined : v.descricao || undefined, // a mileage claim with no number stays off the search results
     additionalProperty: terms.length ? terms : undefined,
     image: photos.length ? photos : undefined,

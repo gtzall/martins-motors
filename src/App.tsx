@@ -26,6 +26,17 @@ function jump(e: MouseEvent) {
   place.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
 
+/** What the finger is on goes down with it, and stays down until the finger moves away or the page changes. */
+function press(e: PointerEvent) {
+  const link = (e.target as Element).closest<HTMLElement>("a, button");
+  const card = link?.closest<HTMLElement>(link.matches(".car__link") ? ".car" : ".convoy a, .service, .others button");
+  if (!card) return;
+  card.dataset.down = "";
+  const up = () => window.setTimeout(() => delete card.dataset.down, 350);
+  window.addEventListener("pointerup", up, { once: true });
+  window.addEventListener("pointercancel", () => delete card.dataset.down, { once: true });
+}
+
 /** Pictures that failed say what they show, and come back with the connection. */
 function keepPictures() {
   const mark = (e: Event) => e.target instanceof HTMLImageElement && (e.type === "error" ? (e.target.dataset.missing = "") : delete e.target.dataset.missing);
@@ -53,11 +64,18 @@ export default function App() {
   useEffect(keepPictures, []);
   useEffect(() => {
     document.addEventListener("click", jump);
-    return () => document.removeEventListener("click", jump);
+    document.addEventListener("pointerdown", press);
+    return () => {
+      document.removeEventListener("click", jump);
+      document.removeEventListener("pointerdown", press);
+    };
   }, []);
   useEffect(keepStockFresh, []);
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadAhead(), 2500);
+    // Once the pictures of the first screen are in, the line is free.
+    const ahead = () => void loadAhead();
+    if (document.readyState === "complete") ahead();
+    else window.addEventListener("load", ahead, { once: true });
     // A finger or a pointer on a link does not wait for the timer.
     const near = (e: Event) => {
       const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/"]');
@@ -66,7 +84,7 @@ export default function App() {
     const signs = ["pointerover", "pointerdown", "focusin"] as const;
     signs.forEach((s) => document.addEventListener(s, near, { passive: true }));
     return () => {
-      window.clearTimeout(timer);
+      window.removeEventListener("load", ahead);
       signs.forEach((s) => document.removeEventListener(s, near));
     };
   }, []);

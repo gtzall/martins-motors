@@ -55,4 +55,7 @@ export function interestUrl(v: Pick<Vehicle, "marca" | "modelo" | "versao" | "an
   );
 }
 
+/** The way on when the stock has no answer: the shop hears what was searched for. */
+export const wantedUrl = (q = "") => whatsappUrl(`Olá! Não achei no site o carro que procuro. Estou atrás de: ${q.trim()}`);
+
 export const HELLO_URL = whatsappUrl("Olá! Vim pelo site da MM Martins.");

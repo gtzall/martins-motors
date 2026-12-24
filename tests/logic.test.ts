@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { installment, simulate } from "../src/lib/finance";
 import { claimsKm, statedTerms, tradeTerms } from "../src/lib/terms";
 import { applyFilters, filtersToParams, optionCounts, parseFilters, similarCars, waysOut } from "../src/lib/filters";
+import { nearestCars } from "../src/lib/search";
 import { seedFromMock } from "../server/vehicles";
 import { appraisalMessage, EMPTY_APPRAISAL, validateAppraisal } from "../src/lib/appraisal";
 import { paintHex, strongestPaint } from "../src/lib/paint";
-import { cutSet } from "../src/lib/vehicle";
+import { cutSet, posterOf } from "../src/lib/vehicle";
 import { opaqueBox } from "../src/lib/cutout";
 import { comparePath, MAX_COMPARE, parseIds, parseSaved, toggled } from "../src/lib/saved";
 import { shopNow } from "../src/lib/site";
@@ -62,6 +63,15 @@ describe("paint", () => {
 describe("cutouts of the first stock", () => {
   it("every one named by the stock exists, in every width the pages ask for", () => {
     for (const v of seedFromMock()) for (const file of cutSet(v.recorte)?.split(", ") ?? []) expect(existsSync(`public${file.split(" ")[0]}`), file).toBe(true);
+  });
+});
+
+describe("share images of the first stock", () => {
+  it("every poster in the repository was drawn for the facts of the seed", () => {
+    for (const v of seedFromMock()) {
+      expect(posterOf(v), v.modelo).toBe(`/images/cartaz-${v.id}.jpg`); // else: node tools/build-posters.mjs
+      expect(existsSync(`public/images/cartaz-${v.id}.jpg`)).toBe(true);
+    }
   });
 });
 
@@ -163,6 +173,36 @@ describe("search by text", () => {
     expect(find("q=2013")).toEqual([]);
     expect(find("q=preto")).toEqual(["Corolla", "Fox"]);
   });
+  it("hears words written as they sound, and the short names of the brands", () => {
+    expect(find("q=corrola")).toEqual(["Corolla"]);
+    for (const q of ["foks", "fóx", "vw", "volks"]) expect(find("q=" + q), q).toEqual(["Fox"]);
+    for (const q of ["frimont", "fremont", "friimont"]) expect(find("q=" + q), q).toEqual(["Freemont"]);
+    expect(find("q=chevrole")).toEqual(["Spin"]);
+    expect(find("q=xevrolet")).toEqual(["Spin"]);
+    for (const q of ["moto", "gol", "onix", "caminhonete", "ka"]) expect(find("q=" + q), q).toEqual([]);
+  });
+  it("answers a wish only from what the listing says, and orders by words of comparison", () => {
+    const order = (q: string) => applyFilters(stock, parseFilters(new URLSearchParams("q=" + q))).map((v) => v.modelo);
+    expect(order("carro barato")).toEqual(["Uno", "Fox", "Spin", "Corolla", "Freemont"]);
+    expect(order("automatico mais barato")).toEqual(["Corolla", "Freemont"]);
+    expect(order("menor km")[0]).toBe("Corolla"); // the only one with a number
+    expect(order("carro novo")[0]).toBe("Spin");
+    expect(find("q=carro para familia")).toEqual(["Freemont", "Spin"]);
+    expect(find("q=carro grande")).toEqual(["Freemont", "Spin"]); // the Fox is "espaçoso para um compacto"
+    expect(find("q=primeiro carro")).toEqual(["Fox"]);
+    expect(find("q=economico")).toEqual(["Uno"]);
+    const cvt = stock.map((v) => (v.modelo === "Fox" ? { ...v, cambio: "CVT" } : v));
+    for (const f of ["q=automatico", "cambio=Automático"]) expect(applyFilters(cvt, parseFilters(new URLSearchParams(f))).length, f).toBe(3);
+  });
+  it("always has a way on: the closest cars for sale, sold ones never", () => {
+    const cars = stock.map((v) => (v.modelo === "Spin" ? { ...v, status: "vendido" as const } : v));
+    expect(nearestCars(cars, "ferrari")).toMatchObject({ close: false });
+    expect(nearestCars(cars, "ferrari").cars).toHaveLength(3);
+    expect(nearestCars(cars, "fiat automatico ate 20 mil").cars[0].marca).toBe("Fiat");
+    expect(nearestCars(cars, "ate 10 mil").cars[0].modelo).toBe("Uno");
+    expect(nearestCars(cars, "spin").cars.map((v) => v.modelo)).not.toContain("Spin");
+    expect(optionCounts(cars, parseFilters(new URLSearchParams()), "marca").get("Chevrolet")).toBeUndefined();
+  });
   it("reads a price or a year limit written in words", () => {
     expect(find("q=carro automático até 60 mil")).toEqual(["Corolla"]);
     expect(find("q=até R$ 32.000")).toEqual(["Fox", "Uno"]);
@@ -245,8 +285,8 @@ describe("listing rules", () => {
     expect(flagged).toEqual(["/images/uno-verde-1.jpg", "/images/spin-2017-1.jpg"]);
   });
   it("lists what a draft still needs", () => {
-    expect(missingToPublish({ marca: " ", modelo: "", preco: 0 })).toEqual(["marca", "modelo", "preço"]);
-    expect(missingToPublish({ marca: "Fiat", modelo: "Uno", preco: 1 })).toEqual([]);
+    expect(missingToPublish({ marca: " ", modelo: "", preco: 0, ano: 0, combustivel: "", cambio: "" })).toEqual(["marca", "modelo", "preço", "ano", "combustível", "câmbio"]);
+    expect(missingToPublish({ marca: "Fiat", modelo: "Uno", preco: 1, ano: 2014, combustivel: "Flex", cambio: "Manual" })).toEqual([]);
   });
 });
 

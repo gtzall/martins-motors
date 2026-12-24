@@ -12,7 +12,7 @@ import { PAINT_NAMES } from "../lib/paint";
 import { drawPoster } from "../lib/poster";
 import { PAGES } from "../lib/pages";
 import { useMeta } from "../lib/useMeta";
-import { CAMBIOS, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, posterKey, posterOf, vehiclePath, type Vehicle } from "../lib/vehicle";
+import { CAMBIOS, carName, COMBUSTIVEIS, FINANCIAS, STATUSES, TROCAS, STATUS_LABEL, missingToPublish, posterKey, posterOf, vehiclePath, type Vehicle } from "../lib/vehicle";
 
 const TERM_LABEL = { consultar: "Não informar", sim: "Sim", nao: "Não", so: "Só um tipo de carro" };
 const GATE_CAR = PAGES["/admin"].picture;
@@ -345,7 +345,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
   };
 
   const current = vehicles?.find((v) => v.id === selected) ?? null;
-  const shown = vehicles?.filter((v) => `${v.marca} ${v.modelo} ${v.ano}`.toLowerCase().includes(query.toLowerCase())) ?? [];
+  const shown = vehicles?.filter((v) => carName(v).toLowerCase().includes(query.toLowerCase())) ?? [];
 
   return (
     <div className="admin">
@@ -377,7 +377,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
                   <span className="admin__thumb"><CarPic v={v} sizes="84px" still /></span>
                   <span>
                     <strong>{v.marca || "Sem marca"} {v.modelo}</strong>
-                    <span className="hint">{v.ano}{v.destaque ? ", destaque" : ""}</span>
+                    <span className="hint">{v.ano || "Ano a preencher"}{v.destaque ? ", destaque" : ""}</span>
                   </span>
                 </button>
                 <label className="admin__inline">
@@ -402,7 +402,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
                 {trash.map(({ vehicle: v, deletedAt }) => (
                   <li key={v.id}>
                     <span>
-                      <strong>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Sem nome"} {v.ano}</strong>
+                      <strong>{v.marca || v.modelo ? `${v.marca} ${v.modelo}` : "Sem nome"} {v.ano || ""}</strong>
                       <span className="hint">Excluído em {new Date(deletedAt).toLocaleDateString("pt-BR")}</span>
                     </span>
                     <button className="btn btn--soft btn--small" onClick={() => restore(v.id)}>Restaurar</button>
@@ -576,7 +576,7 @@ function Editor({
         <label className="field"><span>Versão</span><input className="input" maxLength={80} {...text("versao")} /></label>
         <div className="form__row">
           <label className="field"><span>Preço</span><Held value={v.preco} save={(preco) => patch({ preco: preco ?? 0 }, 0)}>{(n, hold) => <MoneyInput value={n} onChange={hold} />}</Held></label>
-          <label className="field"><span>Ano</span><Held value={v.ano} save={(ano) => patch({ ano: ano ?? 0 }, 0)}>{(n, hold) => <input className="input" type="number" min={1950} max={new Date().getFullYear() + 1} value={n ?? ""} onChange={(e) => hold(e.target.value ? Math.round(Number(e.target.value)) : null)} />}</Held></label>
+          <label className="field"><span>Ano</span><Held value={v.ano || null} save={(ano) => patch({ ano: ano ?? 0 }, 0)}>{(n, hold) => <input className="input" type="number" min={1950} max={new Date().getFullYear() + 1} value={n ?? ""} onChange={(e) => hold(e.target.value ? Math.round(Number(e.target.value)) : null)} />}</Held></label>
         </div>
         <div className="form__row">
           <label className="field">
@@ -588,17 +588,20 @@ function Editor({
         <div className="form__row">
           <label className="field"><span>Combustível</span>
             <select className="input" value={v.combustivel} onChange={(e) => patch({ combustivel: e.target.value }, 0)}>
+              {!v.combustivel && <option value="">Escolha</option>}
               {COMBUSTIVEIS.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <label className="field"><span>Câmbio</span>
             <select className="input" value={v.cambio} onChange={(e) => patch({ cambio: e.target.value }, 0)}>
+              {!v.cambio && <option value="">Escolha</option>}
               {CAMBIOS.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
         </div>
         <label className="field"><span>Portas</span>
           <select className="input" value={v.portas} onChange={(e) => patch({ portas: Number(e.target.value) }, 0)}>
+            <option value={0}>Não informar</option>
             {[2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>

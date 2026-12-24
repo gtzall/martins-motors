@@ -13,8 +13,29 @@ import "./styles/admin.css";
 
 morphHistory();
 const root = document.getElementById("root")!;
+/** The drawn screen stays under the app until the app has painted its own pictures: replacing one by the other showed an empty floor in between on a slow phone. */
+function handOver() {
+  const app = document.createElement("div");
+  app.id = "root";
+  root.removeAttribute("id");
+  root.className = "drawn";
+  root.inert = true;
+  root.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  root.after(app);
+  const signs = ["scroll", "pointerdown", "keydown"] as const;
+  const leave = () => {
+    root.remove();
+    signs.forEach((s) => window.removeEventListener(s, leave));
+  };
+  signs.forEach((s) => window.addEventListener(s, leave, { passive: true }));
+  new MutationObserver((_, seen) => {
+    seen.disconnect();
+    window.setTimeout(leave, 900);
+  }).observe(app, { childList: true });
+  return app;
+}
 const start = () =>
-  createRoot(root).render(
+  createRoot(root.querySelector(".show, .stock, .vehicle") ? handOver() : root).render(
     <StrictMode>
       <BrowserRouter>
         <App />

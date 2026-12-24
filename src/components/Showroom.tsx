@@ -193,7 +193,7 @@ export function Showroom({ vehicles }: { vehicles: Vehicle[] | null }) {
 
         <ul ref={row} className="convoy" aria-label="Carros no pátio">
           {cars.map((v) => (
-            <li key={v.id} className={shown.has(v.id) ? undefined : "is-waiting"} style={{ "--paint": paintHex(v.cor), "--ems": Math.max(2.3, inEms(v.modelo)) } as CSSProperties} onFocus={(e) => bring(e.currentTarget)}>
+            <li key={v.id} className={shown.has(v.id) || !(v.recorte || v.imagens[0]) ? undefined : "is-waiting"} style={{ "--paint": paintHex(v.cor), "--ems": Math.max(2.3, inEms(v.modelo)) } as CSSProperties} onFocus={(e) => bring(e.currentTarget)}>
               <Link to={vehiclePath(v)} state={{ from: "/" }} onClick={onLink(vehiclePath(v), [v.id], { state: { from: "/" } })} aria-label={`${carName(v)}, ${v.preco > 0 ? formatPrice(v.preco) : "preço a consultar"}`}>
                 <span className="convoy__pic">
                   {first && <CarPic v={v} ahead onReady={() => setShown((s) => (s.has(v.id) ? s : new Set(s).add(v.id)))} sizes={`${PHONE}(max-width: 860px) 84vw, 46vw`} />}

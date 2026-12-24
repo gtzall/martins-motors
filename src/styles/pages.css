@@ -995,6 +995,8 @@
   background: var(--sheet);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   overflow: hidden;
+}
+html:not(.is-settled) .footer {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 700px;
 }
@@ -1162,6 +1164,9 @@
     grid-row: 2;
     margin-top: calc(var(--w) * -0.09);
   }
+  .convoy__pic:has(.print) {
+    margin-top: 4px; /* a whole photo would cover the letters a cutout only steps in front of */
+  }
   .convoy__price {
     align-self: end;
   }
@@ -1276,7 +1281,7 @@
     margin-top: 0.75rem;
   }
   .contact__phone {
-    font-size: 11vw;
+    font-size: 10.6vw;
   }
   .legal {
     grid-template-columns: minmax(0, 1fr);
@@ -1313,7 +1318,7 @@
     margin-block: 0.5rem;
   }
   .footer__phone {
-    font-size: 11vw;
+    font-size: 10.6vw;
   }
   .road__bar .hint {
     flex-basis: 100%;

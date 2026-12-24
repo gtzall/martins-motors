@@ -47,5 +47,7 @@ const start = () =>
   );
 // A first screen that came drawn stays until the app can show the same cars, instead of giving way to empty boxes. Not for long: a slow answer has its own message.
 const drawn = root.childElementCount ? loadCode(codeOf(location.pathname)) : undefined;
+// The far sections, left out of the first layout.
+window.addEventListener("load", () => setTimeout(() => document.documentElement.classList.add("is-settled"), 3000));
 if (drawn) void Promise.race([Promise.allSettled([drawn, /^\/(estoque|favoritos|veiculo)/.test(location.pathname) && stockSettled()]), new Promise((done) => setTimeout(done, 4000))]).then(start);
 else start();

@@ -589,7 +589,6 @@ textarea.input {
   }
 }
 
-/* A picture that did not come says what it shows. */
 .drawn .fav {
   visibility: hidden; /* its heart belongs to the app */
 }
@@ -599,15 +598,9 @@ textarea.input {
   z-index: 1; /* its car stands in front of the new name too */
 }
 
+/* A drawing in place of the browser's own broken picture; the alt text stays for screen readers. */
 img[data-missing] {
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--soft);
-  color: var(--ink-2);
-  font-size: 0.95rem;
-  text-align: center;
-}
-img[data-missing][alt=""] {
-  visibility: hidden;
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90' fill='none' stroke='%238a909b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='46' y='34' width='28' height='22' rx='4'/%3E%3Cpath d='m48 53 8-8 6 6 4-4 7 6M42 30l36 30'/%3E%3C/svg%3E");
+  object-fit: contain;
+  box-shadow: none !important;
 }

@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BackSide,
   BoxGeometry,
   CanvasTexture,
@@ -180,7 +179,11 @@ export async function createCarScene(canvas: OffscreenCanvas, opts: { paint: str
     }
   });
   // Glass is drawn twice: a tint that lets the cabin through, and the room mirrored on top of it.
-  const mirror = new MeshPhysicalMaterial({ color: "#000000", roughness: 0.02, ior: 1.75, transparent: true, blending: AdditiveBlending, depthWrite: false });
+  const mirror = new MeshPhysicalMaterial({ color: "#000000", roughness: 0.02, ior: 1.75, transparent: true, premultipliedAlpha: true, depthWrite: false });
+  // The canvas is see-through: a reflection covers the page only as much as it shines, or every pane turns black.
+  mirror.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <premultiplied_alpha_fragment>", "gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));");
+  };
   for (const pane of panes) {
     const shine = new Mesh(pane.geometry, mirror);
     shine.renderOrder = 2;

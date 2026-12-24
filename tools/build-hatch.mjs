@@ -188,13 +188,15 @@ for (const ax of [AXF, AXR]) {
   F = F.filter((f) => f[3] !== "Hole");
 }
 // side glass: one black frame, three panes
-carve(S2(fillet([[0.9, 0.972, 0.02], [0.66, 1.125, 0.3], [0.33, 1.3, 0.3], [0.1, 1.362, 0.3], [-0.4, 1.385, 0.5], [-1.0, 1.362, 0.4], [-1.36, 1.29, 0.1], [-1.47, 1.135, 0.05], [-1.36, 1.04, 0.12], [-0.4, 0.99, 0.5]])), "Trim");
+const frame = fillet([[0.9, 0.972, 0.02], [0.66, 1.125, 0.3], [0.33, 1.3, 0.3], [0.1, 1.362, 0.3], [-0.4, 1.385, 0.5], [-1.0, 1.362, 0.4], [-1.36, 1.29, 0.1], [-1.47, 1.135, 0.05], [-1.36, 1.04, 0.12], [-0.4, 0.99, 0.5]]);
+carve(S2(frame), "Trim");
 carve(S2(fillet([[0.8, 0.997, 0.025], [0.62, 1.118, 0.3], [0.3, 1.278, 0.3], [0.09, 1.336, 0.3], [-0.29, 1.358, 0.03], [-0.29, 1.012, 0.025]])), "Glass", ["Trim"]);
 carve(S2(fillet([[-0.37, 1.014, 0.025], [-0.37, 1.36, 0.03], [-0.8, 1.348, 0.3], [-1.0, 1.332, 0.03], [-1.07, 1.044, 0.03]])), "Glass", ["Trim"]);
 carve(S2(fillet([[-1.13, 1.054, 0.025], [-1.065, 1.318, 0.03], [-1.33, 1.264, 0.05], [-1.42, 1.135, 0.04], [-1.34, 1.066, 0.06]])), "Glass", ["Trim"]);
 // windscreen and rear glass, with black borders
 const screen = (m) => { const f = fillet([[-1, 0.995 + m], [0.735 - m * 1.15, 0.995 + m, 0.05], [0.578 - m * 1.15, 1.352 - m, 0.05], [-1, 1.4 - m]]); return (x, y, z) => Math.max(f(x, y), 0.2 - z); };
 carve(screen(0), "Trim");
+carve(both(S2((z, y) => frame(z, y) - 0.035), screen(-0.035), (x, y, z) => 0.3 - z), "Trim"); // the pillar between the two frames is black too
 carve(screen(0.02), "Glass", ["Trim"]);
 const rear = (m) => { const f = fillet([[-1, 0.985 + m], [0.6 - m, 1.0 + m, 0.05], [0.535 - m, 1.3 - m, 0.05], [-1, 1.31 - m]]); return (x, y, z) => Math.max(f(x, y), z + 1.45); };
 carve(rear(0), "Trim");
@@ -248,7 +250,7 @@ const doc = new Document();
 const buf = doc.createBuffer();
 const scene = doc.createScene("hatch");
 const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-const MAT = { Paint: ["#b7c0c6", 0.2, 0.35], Glass: ["#0a0f13", 0, 0.05], Cover: ["#ffffff", 0, 0.05], Cabin: ["#15181d", 0, 0.9], Seat: ["#3a4049", 0, 0.85], Trim: ["#0d1013", 0, 0.42], Dark: ["#08090a", 0, 0.95], Gap: ["#07080a", 0, 0.9], Lens: ["#8a939c", 0.95, 0.24], Bulb: ["#fff9ee", 0, 0.2], Chrome: ["#dfe5e9", 1, 0.12], Tail: ["#6e0705", 0, 0.12], Tire: ["#111315", 0, 0.85], Rim: ["#c9d0d5", 0.9, 0.24], RimDark: ["#1d2125", 0.5, 0.42] };
+const MAT = { Paint: ["#b7c0c6", 0.2, 0.35], Glass: ["#0a0f13", 0, 0.05], Cover: ["#ffffff", 0, 0.05], Cabin: ["#4a4f58", 0, 0.9], Seat: ["#4b515b", 0, 0.85], Trim: ["#0d1013", 0, 0.42], Dark: ["#08090a", 0, 0.95], Gap: ["#07080a", 0, 0.9], Lens: ["#8a939c", 0.95, 0.24], Bulb: ["#fff9ee", 0, 0.2], Chrome: ["#dfe5e9", 1, 0.12], Tail: ["#6e0705", 0, 0.12], Tire: ["#111315", 0, 0.85], Rim: ["#c9d0d5", 0.9, 0.24], RimDark: ["#1d2125", 0.5, 0.42] };
 const mats = {};
 const mat = (n) => (mats[n] ??= doc.createMaterial(n).setBaseColorFactor([...lin(MAT[n][0]), 1]).setMetallicFactor(MAT[n][1]).setRoughnessFactor(MAT[n][2]));
 const prim = (name, pos, nor, idx) => doc.createPrimitive().setMaterial(mat(name))
@@ -292,7 +294,7 @@ function add(mesh, name, geo, m4) {
   mesh.addPrimitive(prim(name, [...g.attributes.position.array], [...g.attributes.normal.array], idx));
 }
 const M = (p, r = [0, 0, 0], s = [1, 1, 1]) => new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s));
-const superball = (n = 3) => { const g = new T.SphereGeometry(1, 20, 14), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const v = [a.getX(i), a.getY(i), a.getZ(i)], l = (Math.abs(v[0]) ** n + Math.abs(v[1]) ** n + Math.abs(v[2]) ** n) ** (1 / n); a.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); } g.computeVertexNormals(); return g; };
+const superball = (n = 3, across = 20, up = 14) => { const g = new T.SphereGeometry(1, across, up), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const v = [a.getX(i), a.getY(i), a.getZ(i)], l = (Math.abs(v[0]) ** n + Math.abs(v[1]) ** n + Math.abs(v[2]) ** n) ** (1 / n); a.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); } g.computeVertexNormals(); return g; };
 const extras = doc.createMesh("Extras");
 scene.addChild(doc.createNode("Extras").setMesh(extras));
 const wellBack = () => { const g = new T.CircleGeometry(ARCH, 40), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, Math.max(a.getY(i), 0.21 - WR)); return g; }; // nothing hangs below the floor
@@ -305,14 +307,16 @@ for (const s of [1, -1]) {
     add(extras, "Gap", superball(2.4), M([s * (width(z, y) - 0.004), y - 0.004, z + 0.015], [0, 0, 0], [0.008, 0.02, 0.06])); // the hollow for the hand
     add(extras, "Paint", superball(2.8), M([s * (width(z, y) + 0.016), y, z], [0, 0, 0], [0.012, 0.012, 0.092]));
   }
-  // cabin
-  const seat = (x, z, w) => {
-    add(extras, "Seat", superball(4), M([x, 0.56, z + 0.22], [-0.12, 0, 0], [w, 0.09, 0.26]));
-    add(extras, "Seat", superball(4), M([x, 0.84, z - 0.08], [-0.25, 0, 0], [w, 0.32, 0.075]));
+  // cabin: a cushion, a back with shoulders and side bolsters, a head rest on two posts
+  const soft = (n, bend) => { const g = superball(n, 28, 20), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, ...bend(a.getX(i), a.getY(i), a.getZ(i))); g.computeVertexNormals(); return g; };
+  const seat = (x, z, w, headW) => {
+    add(extras, "Seat", soft(3, (u, v, q) => [u, v + 0.35 * u * u * sstep(-0.2, 1, v), q]), M([x, 0.56, z + 0.22], [-0.12, 0, 0], [w, 0.085, 0.26]));
+    add(extras, "Seat", soft(3, (u, v, q) => [u * (1 - 0.3 * sstep(0.1, 1, v)), v, q + 0.55 * u * u * (1 - sstep(0.4, 1, v))]), M([x, 0.83, z - 0.08], [-0.2, 0, 0], [w, 0.31, 0.07]));
+    add(extras, "Seat", soft(2.7, (u, v, q) => [u * (1 - 0.12 * v), v, q + 0.25 * u * u]), M([x, 1.19, z - 0.165], [-0.14, 0, 0], [headW, 0.07, 0.042]));
+    for (const o of [-0.045, 0.045]) add(extras, "RimDark", new T.CylinderGeometry(0.006, 0.006, 0.12, 10), M([x + o, 1.11, z - 0.15], [-0.14, 0, 0]));
   };
-  seat(s * 0.36, -0.22, 0.235);
-  seat(s * 0.34, -1.02, 0.33);
-  for (const z of [-0.4, -1.2]) add(extras, "Seat", superball(3.4), M([s * 0.36, 1.19, z], [-0.2, 0, 0], [0.125, 0.075, 0.045]));
+  seat(s * 0.36, -0.22, 0.235, 0.12);
+  seat(s * 0.33, -1.02, 0.31, 0.115);
 }
 add(extras, "Cabin", superball(5), M([0, 0.86, 0.7], [0, 0, 0], [0.68, 0.13, 0.2]));
 add(extras, "Seat", new T.TorusGeometry(0.175, 0.014, 8, 32), M([0.36, 0.93, 0.42], [-0.45, 0, 0]));

@@ -560,3 +560,17 @@ textarea.input {
     transition-delay: 0s !important;
   }
 }
+
+/* A picture that did not come says what it shows. */
+img[data-missing] {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  text-align: center;
+}
+img[data-missing][alt=""] {
+  visibility: hidden;
+}

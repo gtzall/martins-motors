@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, type Location } from "react-router-dom";
 import { useVehicles } from "../lib/api";
 import { useMorph } from "../lib/morph";
 import { useSaved } from "../lib/saved";
@@ -17,7 +17,7 @@ const LINKS = [
 ];
 
 /** The menu is one piece: a white part slides along a grey track to the page in use, and the same track widens into the search. */
-export function Nav() {
+export function Nav({ at: { pathname, state } }: { /** The page on the screen, which may not be the one just asked for. */ at: Location }) {
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState<false | "open" | "closing">(false);
   const [away, setAway] = useState(false);
@@ -26,7 +26,7 @@ export function Nav() {
   const track = useRef<HTMLElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const { pathname, key, state } = useLocation();
+  const { key } = useLocation();
   const { vehicles } = useVehicles();
   const { favs } = useSaved();
   const { onLink } = useMorph();

@@ -1,5 +1,5 @@
-import { useLayoutEffect } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
+import { useLayoutEffect, useRef } from "react";
+import { useNavigationType, type Location } from "react-router-dom";
 import { pageArrived } from "./morph";
 
 const KEY = "mm-rolagem";
@@ -35,11 +35,11 @@ function reach(y: number) {
 }
 
 /** A new page opens at the top; back and refresh return to where the visitor was. */
-export function ScrollKeeper() {
-  const { key, pathname, search } = useLocation();
+export function ScrollKeeper({ at: { key, pathname, search, hash } }: { at: Location }) {
   // The first page of a visit has no key of its own, so its address stands for it.
   const spot = key === "default" ? pathname + search : key;
   const how = useNavigationType();
+  const address = useRef("");
 
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
@@ -61,11 +61,14 @@ export function ScrollKeeper() {
 
   useLayoutEffect(() => {
     here = spot;
+    const same = address.current === pathname + search;
+    address.current = pathname + search;
+    if (same && hash) return pageArrived(); // a place on the page already open: the browser goes there
     // A filter replaces the address of the same page and must not move it.
     const stop = how === "REPLACE" ? undefined : reach(how === "POP" && !fresh ? (spots[spot] ?? 0) : 0);
     fresh = false;
     pageArrived();
     return stop;
-  }, [spot, how]);
+  }, [spot, how, pathname, search, hash]);
   return null;
 }

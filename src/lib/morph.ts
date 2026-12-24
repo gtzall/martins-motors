@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
-import { useNavigate, type NavigateOptions, type To } from "react-router-dom";
+import { resolvePath, useNavigate, type NavigateOptions, type To } from "react-router-dom";
+import { codeOf } from "./pageCode";
 
 /** Photos marked data-car="id" stand for the same car on every page, so on a page change the photo travels instead of the page cutting. */
 let arrived: (() => void) | null = null;
@@ -76,7 +77,20 @@ const settled = (go: () => void) =>
 
 /** The browser's own Back and Forward move the photos too. Call before the router starts: the router hears of the change only when the old page has been photographed. */
 export function morphHistory() {
+  let address = location.pathname + location.search;
+  // The address before each change, so that a step to a place of the same page is known for what it is.
+  for (const name of ["pushState", "replaceState"] as const) {
+    const real = history[name].bind(history);
+    history[name] = (...args) => {
+      real(...args);
+      address = location.pathname + location.search;
+    };
+  }
   window.addEventListener("popstate", (e) => {
+    const before = address;
+    address = location.pathname + location.search;
+    // A place on the same page, or a page still on its way: nothing travels, and the screen must not wait.
+    if (before === address || !codeOf(location.pathname).ready) return;
     if (morphing || (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition || !canMorph()) return;
     e.stopImmediatePropagation();
     morph(() => settled(() => window.dispatchEvent(new PopStateEvent("popstate", { state: e.state }))));
@@ -85,7 +99,11 @@ export function morphHistory() {
 
 export function useMorph() {
   const navigate = useNavigate();
-  const go = (to: To | number, only?: string[], options?: NavigateOptions) => morph(() => settled(() => void (typeof to === "number" ? navigate(to) : navigate(to, options))), only);
+  const go = (to: To | number, only?: string[], options?: NavigateOptions) => {
+    if (typeof to === "number") return void navigate(to); // Back: morphHistory moves the photos
+    if (!codeOf(resolvePath(to).pathname).ready) return void navigate(to, options); // the page being read stays until the next one is here
+    morph(() => settled(() => void navigate(to, options)), only);
+  };
   /** For links: new tabs and modified clicks stay with the browser. */
   const onLink = (to: To | number, only?: string[], options?: NavigateOptions) => (e: MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

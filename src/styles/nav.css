@@ -293,10 +293,20 @@
   align-content: space-between;
   gap: 2rem;
   padding: calc(var(--nav-h) + 1rem) 24px 28px;
-  background: linear-gradient(var(--bg-top), var(--bg-low));
   overflow-y: auto;
   pointer-events: auto;
+}
+/* Only the ground opens as a circle: a clipped link would not feel a quick finger. */
+.menu::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--bg-top), var(--bg-low));
   animation: menu-open 0.5s var(--ease);
+}
+.menu > * {
+  animation: menu-words 0.3s 0.06s both;
 }
 .menu[hidden] {
   display: none;
@@ -307,6 +317,11 @@
   }
   to {
     clip-path: circle(150% at calc(100% - 44px) 36px);
+  }
+}
+@keyframes menu-words {
+  from {
+    opacity: 0;
   }
 }
 .menu__link {
@@ -397,4 +412,87 @@
       opacity: 0;
     }
   }
+}
+
+/* A page on its way: a line of ink runs along the top of the one being read. Fast pages arrive before it shows. */
+.going {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 41;
+  height: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: going 6s 0.1s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes going {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 0.92 1;
+  }
+}
+
+.notice {
+  position: fixed;
+  top: calc(var(--nav-h) - 6px);
+  left: 50%;
+  z-index: 38;
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  width: max-content;
+  max-width: min(780px, 100vw - 24px);
+  padding: 12px 12px 12px 22px;
+  border-radius: 24px;
+  background: var(--sheet);
+  box-shadow: var(--shadow-up);
+  translate: -50% 0;
+  animation: notice-in 0.45s var(--spring);
+}
+.notice p {
+  padding-block: 4px;
+}
+.notice__act {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    translate: -50% -14px;
+  }
+}
+@media (max-width: 860px) {
+  .notice {
+    display: grid;
+    width: calc(100vw - 24px);
+    padding: 14px 16px 16px;
+  }
+  .notice__act > .btn {
+    flex: 1;
+  }
+}
+
+/* Without a connection the page still works; this line says how old its prices are. It has a place of its own, never on top of a title. */
+.stale {
+  width: 100%;
+  max-width: 1720px;
+  margin-inline: auto;
+  padding: calc(var(--nav-h) + 4px) var(--pad) 0;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+.stale strong {
+  color: var(--ink);
+}
+.stale + .page {
+  padding-top: 14px;
+}
+.stale + .show {
+  margin-top: calc(-1 * (var(--nav-h) + 4px + 1.45em));
+}
+.stale:has(+ .show) {
+  padding-top: calc(var(--nav-h) - 10px);
 }

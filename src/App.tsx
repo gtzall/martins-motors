@@ -1,46 +1,68 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
-import { Nav } from "./components/Nav";
+import { useEffect } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import { Footer } from "./components/Footer";
+import { Nav } from "./components/Nav";
+import { Guard, Notice } from "./components/Notice";
+import { keepStockFresh, useVehicles } from "./lib/api";
 import { listenForHorn } from "./lib/horn";
+import { codeOf, loadAhead, loadCode, PAGE_CODE } from "./lib/pageCode";
 import { ScrollKeeper } from "./lib/ScrollKeeper";
+import { usePage } from "./lib/usePage";
 
-/** A page in a file of its own. Once its code is here it renders at once: React.lazy would first show an empty page, even for code already loaded. */
-function page(get: () => Promise<{ default: ComponentType }>) {
-  let ready: ComponentType | undefined;
-  const load = () => get().then((m) => ((ready = m.default), m));
-  const Later = lazy(load);
-  const Page = () => {
-    const [Now] = useState<ComponentType>(() => ready ?? Later); // the same one for as long as the page is open
-    return <Now />;
-  };
-  return Object.assign(Page, { load });
+const WHY = {
+  slow: "A conexão está lenta. Pode continuar aqui, ela abre assim que chegar.",
+  offline: "Você está sem conexão. Pode continuar aqui, ela abre sozinha quando a internet voltar.",
+  lost: "O site não achou essa parte agora. Tente de novo em um minuto.",
+};
+
+/** A link to a place on this same page: it goes there and takes the focus along, without counting as a change of page. */
+function jump(e: MouseEvent) {
+  const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+  const place = link && document.getElementById(link.hash.slice(1));
+  if (!place || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  if (!place.hasAttribute("tabindex")) place.tabIndex = -1;
+  place.focus({ preventScroll: true });
+  place.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
-const Home = page(() => import("./pages/Home"));
-const Estoque = page(() => import("./pages/Estoque"));
-const Veiculo = page(() => import("./pages/Veiculo"));
-const Comparar = page(() => import("./pages/Comparar"));
-const Favoritos = page(() => import("./pages/Favoritos"));
-const Financiamento = page(() => import("./pages/Financiamento"));
-const Avaliacao = page(() => import("./pages/Avaliacao"));
-const Contato = page(() => import("./pages/Contato"));
-const Privacidade = page(() => import("./pages/Privacidade"));
-const Termos = page(() => import("./pages/Termos"));
-const Admin = page(() => import("./pages/Admin"));
-const NotFound = page(() => import("./pages/NotFound"));
 
-/** The code of a page whose first screen comes drawn in the HTML. */
-export const drawnPage = (path: string) => [{ at: /^\/$/, Page: Home }, { at: /^\/estoque/, Page: Estoque }, { at: /^\/veiculo\//, Page: Veiculo }, { at: /^\/favoritos/, Page: Favoritos }, { at: /^\/admin/, Page: Admin }].find((p) => p.at.test(path))?.Page.load();
+/** Pictures that failed say what they show, and come back with the connection. */
+function keepPictures() {
+  const mark = (e: Event) => e.target instanceof HTMLImageElement && (e.type === "error" ? (e.target.dataset.missing = "") : delete e.target.dataset.missing);
+  const again = () =>
+    document.querySelectorAll<HTMLImageElement>("img[data-missing]").forEach((img) => {
+      img.src = img.getAttribute("src")!;
+    });
+  document.addEventListener("error", mark, true);
+  document.addEventListener("load", mark, true);
+  window.addEventListener("online", again);
+  return () => {
+    document.removeEventListener("error", mark, true);
+    document.removeEventListener("load", mark, true);
+    window.removeEventListener("online", again);
+  };
+}
 
 export default function App() {
-  const isAdmin = useLocation().pathname.startsWith("/admin");
+  const { here, asked, code, trouble, waiting, retry } = usePage();
+  const { stale } = useVehicles();
+  const navigate = useNavigate();
+  const isAdmin = (here ?? asked).pathname.startsWith("/admin");
+
   useEffect(listenForHorn, []);
+  useEffect(keepPictures, []);
   useEffect(() => {
-    // The home page and the three pages of a purchase are fetched ahead, so opening a car never waits for code.
-    const all = () => [Home, Estoque, Veiculo, Comparar].forEach((p) => void p.load().catch(() => undefined));
-    const timer = window.setTimeout(all, 2500);
-    // A finger or a pointer on a link of the shop does not wait for the timer.
-    const near = (e: Event) => (e.target as Element).closest?.('a[href^="/veiculo"], a[href^="/estoque"], a[href^="/comparar"], a[href="/"]') && all();
+    document.addEventListener("click", jump);
+    return () => document.removeEventListener("click", jump);
+  }, []);
+  useEffect(keepStockFresh, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadAhead(), 2500);
+    // A finger or a pointer on a link does not wait for the timer.
+    const near = (e: Event) => {
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/"]');
+      if (link) loadCode(codeOf(link.pathname)).catch(() => undefined);
+    };
     const signs = ["pointerover", "pointerdown", "focusin"] as const;
     signs.forEach((s) => document.addEventListener(s, near, { passive: true }));
     return () => {
@@ -48,32 +70,54 @@ export default function App() {
       signs.forEach((s) => document.removeEventListener(s, near));
     };
   }, []);
+
   return (
     <>
       <a className="skip-link" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <ScrollKeeper />
-      {!isAdmin && <Nav />}
-      <main id="conteudo">
-        <Suspense fallback={<div className="page" aria-busy="true" />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/estoque" element={<Estoque />} />
-            <Route path="/veiculo/:slug" element={<Veiculo />} />
-            <Route path="/favoritos" element={<Favoritos />} />
-            <Route path="/financiamento" element={<Financiamento />} />
-            <Route path="/avaliacao" element={<Avaliacao />} />
-            <Route path="/contato" element={<Contato />} />
-            <Route path="/comparar" element={<Comparar />} />
-            <Route path="/privacidade" element={<Privacidade />} />
-            <Route path="/termos" element={<Termos />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+      {here && <ScrollKeeper at={here} />}
+      {!isAdmin && <Nav at={here ?? asked} />}
+      {waiting && <div className="going" aria-hidden="true" />}
+      <main id="conteudo" aria-busy={waiting}>
+        {!isAdmin && stale && (
+          <p className="stale" role="status">
+            <strong>Sem conexão.</strong> Carros e preços das {stale}.
+          </p>
+        )}
+        {here ? (
+          <Guard key={here.pathname}>
+            <Routes location={here}>
+              {PAGE_CODE.map((p) => (
+                <Route key={p.path} path={p.path} element={p.ready && <p.ready />} />
+              ))}
+            </Routes>
+          </Guard>
+        ) : (
+          <div className="page wrap">
+            {trouble && (
+              <div className="state" role="alert">
+                <h1>{code.name} não abriu.</h1>
+                <p>{WHY[trouble].replace("Pode continuar aqui, ela abre", "A página abre")}</p>
+                <button type="button" className="btn" onClick={retry}>
+                  Tentar de novo
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </main>
       {!isAdmin && <Footer />}
+      {here && trouble && (
+        <Notice title={`${code.name} ainda não abriu.`} text={WHY[trouble]}>
+          <button type="button" className="btn btn--small" onClick={trouble === "lost" ? () => location.reload() : retry}>
+            Tentar de novo
+          </button>
+          <button type="button" className="btn btn--small btn--soft" onClick={() => navigate(here, { replace: true, state: here.state })}>
+            Ficar aqui
+          </button>
+        </Notice>
+      )}
     </>
   );
 }
